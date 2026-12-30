@@ -187,7 +187,38 @@
     updateCoinsUI();
   }
 
+  const TRIAL_STORAGE_KEY = 'gammit_trial_v1';
+
+  function getTodayUtc() {
+    return new Date().toISOString().slice(0, 10);
+  }
+
+  function loadLocalTrialUsed() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(TRIAL_STORAGE_KEY) || 'null');
+      if (raw && raw.utcDate === getTodayUtc() && typeof raw.secondsUsed === 'number') {
+        return Math.min(900, Math.max(0, Math.floor(raw.secondsUsed)));
+      }
+    } catch {}
+    return 0;
+  }
+
+  function saveLocalTrialUsed(secondsUsed) {
+    try {
+      localStorage.setItem(TRIAL_STORAGE_KEY, JSON.stringify({
+        utcDate: getTodayUtc(),
+        secondsUsed: Math.min(900, Math.max(0, Math.floor(secondsUsed))),
+      }));
+    } catch {}
+  }
+
   async function syncSessionAndTrial() {
+    const localUsed = loadLocalTrialUsed();
+    authState.trial.secondsUsed = localUsed;
+    authState.trial.secondsRemaining = Math.max(0, 900 - localUsed);
+    authState.trial.allowed = authState.trial.secondsRemaining > 0;
+    updateAuthAndTrialUI();
+
     try {
       const res = await apiFetch('/api/auth/me', { method: 'GET' });
       if (!res.ok) {
@@ -195,7 +226,16 @@
         return;
       }
       if (res.data.user !== undefined) authState.user = res.data.user;
-      if (res.data.trial) authState.trial = res.data.trial;
+      if (res.data.trial) {
+        const mergedUsed = Math.max(localUsed, Number(res.data.trial.secondsUsed || 0));
+        authState.trial = {
+          ...res.data.trial,
+          secondsUsed: res.data.trial.unlimited ? 0 : mergedUsed,
+          secondsRemaining: res.data.trial.unlimited ? res.data.trial.dailyLimit : Math.max(0, (res.data.trial.dailyLimit || 900) - mergedUsed),
+          allowed: res.data.trial.unlimited || mergedUsed < (res.data.trial.dailyLimit || 900),
+        };
+        if (!res.data.trial.unlimited) saveLocalTrialUsed(mergedUsed);
+      }
       const coinRes = await apiFetch('/api/coins/status', { method: 'GET' });
       if (coinRes.ok && coinRes.data) authState.coins = coinRes.data;
       updateAuthAndTrialUI();
@@ -233,13 +273,25 @@
     heartbeatTimer = setInterval(sendHeartbeats, HEARTBEAT_INTERVAL_MS);
     localCountdownTimer = setInterval(() => {
       if (!authState.trial.unlimited && authState.trial.allowed && authState.trial.secondsRemaining > 0) {
-        authState.trial.secondsRemaining = Math.max(0, authState.trial.secondsRemaining - 1);
+        authState.trial.secondsUsed = Math.min(900, (authState.trial.secondsUsed || 0) + 1);
+        authState.trial.secondsRemaining = Math.max(0, 900 - authState.trial.secondsUsed);
+        authState.trial.allowed = authState.trial.secondsRemaining > 0;
+        saveLocalTrialUsed(authState.trial.secondsUsed);
         updateAuthAndTrialUI();
         if (authState.trial.secondsRemaining === 0) {
           sendHeartbeats();
         }
       }
     }, 1000);
+
+    window.addEventListener('pagehide', () => {
+      if (!authState.trial.unlimited) {
+        saveLocalTrialUsed(authState.trial.secondsUsed || 0);
+        if (authState.apiAvailable && navigator.sendBeacon) {
+          navigator.sendBeacon('/api/trial/heartbeat', '{}');
+        }
+      }
+    });
   }
 
   window.setGammitPlayingActive = function (active) {
