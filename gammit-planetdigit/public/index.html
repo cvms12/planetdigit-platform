@@ -510,7 +510,7 @@
                 </section>
 
                 <!-- ==================== CINEMATIC HERO SPOTLIGHT CAROUSEL ==================== -->
-                <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+                <section id="hero-section" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
                     <div class="lg:col-span-8 relative min-h-[280px] sm:min-h-[310px] rounded-3xl overflow-hidden theme-card border group shadow-2xl">
                         <img id="hero-cover-img" src="./assets/covers/wordle.jpg" alt="Featured Game" class="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105">
                         <div class="absolute inset-0 bg-gradient-to-r from-[#0E0C1A] via-[#0E0C1A]/75 to-transparent"></div>
@@ -599,7 +599,7 @@
                 </section>
 
                 <!-- ==================== POPULAR GAMES CATALOG ==================== -->
-                <section class="space-y-4">
+                <section id="catalog-section" class="space-y-4">
                     <div class="flex items-center justify-between gap-4">
                         <div class="flex items-center gap-2.5">
                             <h2 id="catalog-heading" class="font-display font-bold text-xl sm:text-2xl text-white">Popular Games</h2>
@@ -1089,10 +1089,18 @@
             });
             const headings = { home: 'Home — Featured & All Games', rewards: 'Rewards & Gammit Coins', games: 'Popular Games', featured: 'Trending & Featured', favorites: 'Your Favorite Games', embedded: 'Max-Screen Instant Games', external: 'Multiplayer Live Arenas' };
             document.getElementById('catalog-heading').textContent = headings[navKey] || 'Popular Games';
-            document.getElementById('gc-dashboard-section').classList.toggle('hidden', navKey !== 'rewards');
+            const isRewards = navKey === 'rewards';
+            document.getElementById('gc-dashboard-section').classList.toggle('hidden', !isRewards);
+            document.getElementById('hero-section')?.classList.toggle('hidden', isRewards);
+            document.getElementById('catalog-section')?.classList.toggle('hidden', isRewards);
+            if (isRewards) {
+                document.getElementById('recent-section')?.classList.add('hidden');
+            } else {
+                renderRecentRail();
+            }
             const sidebar = document.getElementById('sidebar');
             if (!sidebar.classList.contains('-translate-x-full') && window.innerWidth < 1024) toggleMobileSidebar();
-            renderGamesGrid();
+            if (!isRewards) renderGamesGrid();
         }
 
         function handleSearch(val) { state.searchQuery = val.trim().toLowerCase(); document.getElementById('clear-search-btn').classList.toggle('hidden', !state.searchQuery); renderGamesGrid(); }
