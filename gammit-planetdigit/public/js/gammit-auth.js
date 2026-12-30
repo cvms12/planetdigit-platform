@@ -120,19 +120,21 @@
 
     const { user, trial } = authState;
 
+    const userPill = document.getElementById('header-user-pill');
+
     if (user) {
       if (userLabel) userLabel.textContent = user.displayName || user.email;
       if (userAvatar) userAvatar.textContent = (user.displayName || user.email).slice(0, 2).toUpperCase();
+      if (userPill) userPill.classList.remove('hidden');
       if (authBtn) {
-        authBtn.innerHTML = `<i class="ph-bold ph-user-circle text-base text-emerald-400"></i><span class="hidden sm:inline">Account</span>`;
+        authBtn.innerHTML = `<i class="ph-bold ph-user-circle text-base text-emerald-500"></i><span class="hidden sm:inline">Account</span>`;
       }
       if (redeemLoginReq) redeemLoginReq.classList.add('hidden');
       if (redeemFormBox) redeemFormBox.classList.remove('hidden');
     } else {
-      if (userLabel) userLabel.textContent = 'Guest (Trial)';
-      if (userAvatar) userAvatar.textContent = 'GP';
+      if (userPill) userPill.classList.add('hidden');
       if (authBtn) {
-        authBtn.innerHTML = `<i class="ph-bold ph-sign-in text-base text-pink-400"></i><span class="hidden sm:inline">Sign In</span>`;
+        authBtn.innerHTML = `<i class="ph-bold ph-sign-in text-base text-sky-500"></i><span class="hidden sm:inline">Sign In</span>`;
       }
       if (redeemLoginReq) redeemLoginReq.classList.remove('hidden');
       if (redeemFormBox) redeemFormBox.classList.add('hidden');
@@ -152,8 +154,8 @@
       const low = trial.secondsRemaining <= 120;
       if (pill) {
         pill.className = low
-          ? 'flex items-center gap-2 px-3 py-2 rounded-2xl bg-rose-500/20 border border-rose-500/50 text-rose-300 text-xs font-bold animate-pulse'
-          : 'flex items-center gap-2 px-3 py-2 rounded-2xl bg-gammit-card border border-gammit-border/70 text-amber-300 text-xs font-bold';
+          ? 'flex items-center gap-2 px-3 py-2 rounded-xl bg-rose-500/20 border border-rose-500/50 text-rose-400 text-xs font-bold animate-pulse'
+          : 'flex items-center gap-2 px-3 py-2 rounded-xl theme-card border text-amber-400 text-xs font-bold';
       }
       if (sideStatus) sideStatus.textContent = `Daily Free Trial: ${rem} left`;
 
@@ -274,8 +276,8 @@
       if (panel) panel.classList.toggle('hidden', t !== tab);
       if (btn) {
         btn.className = t === tab
-          ? 'px-3 py-2 rounded-xl text-xs font-bold bg-gammit-gradient text-white'
-          : 'px-3 py-2 rounded-xl text-xs font-semibold bg-gammit-card text-gammit-muted hover:text-white';
+          ? 'px-3 py-2 rounded-xl text-xs font-bold bg-gammit-gradient text-white shadow'
+          : 'px-3 py-2 rounded-xl text-xs font-semibold theme-card border text-gammit-muted hover:opacity-90';
       }
     });
     const err = document.getElementById('auth-error-msg');
