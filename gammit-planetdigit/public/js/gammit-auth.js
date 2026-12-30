@@ -45,13 +45,21 @@
     }
   }
 
+  const API_BASE = (
+    location.hostname.endsWith('workers.dev') ||
+    location.hostname === 'localhost' ||
+    location.hostname === '127.0.0.1' ||
+    location.hostname === 'gammit.planetdigit.com'
+  ) ? '' : 'https://gammit-planetdigit.collabs-vms.workers.dev';
+
   async function apiFetch(url, options = {}) {
+    const targetUrl = url.startsWith('/api/') ? `${API_BASE}${url}` : url;
     const headers = {
       'Content-Type': 'application/json',
       'X-Gammit-FP': getClientFingerprint(),
       ...(options.headers || {}),
     };
-    const res = await fetch(url, {
+    const res = await fetch(targetUrl, {
       ...options,
       credentials: 'include',
       headers,
@@ -341,7 +349,7 @@
       if (!authState.trial.unlimited) {
         saveLocalTrialUsed(authState.trial.secondsUsed || 0);
         if (authState.apiAvailable && navigator.sendBeacon) {
-          navigator.sendBeacon('/api/trial/heartbeat', '{}');
+          navigator.sendBeacon(`${API_BASE}/api/trial/heartbeat`, '{}');
         }
       }
     });
@@ -488,8 +496,69 @@
     if (typeof window.showToast === 'function') window.showToast('Signed out');
   };
 
+  async function detectIncognitoMode() {
+    try {
+      // 1. Firefox Private Browsing blocks IndexedDB
+      if (navigator.userAgent.includes('Firefox')) {
+        const blocked = await new Promise((resolve) => {
+          try {
+            const req = indexedDB.open('gammit_priv_check');
+            req.onerror = () => resolve(true);
+            req.onsuccess = () => {
+              try { req.result.close(); indexedDB.deleteDatabase('gammit_priv_check'); } catch {}
+              resolve(false);
+            };
+          } catch {
+            resolve(true);
+          }
+        });
+        if (blocked) return true;
+      }
+      // 2. Chromium Incognito caps temporary storage quota (usually <= ~120-500 MB)
+      if (navigator.storage && navigator.storage.estimate) {
+        const est = await navigator.storage.estimate();
+        if (typeof est.quota === 'number' && est.quota > 0 && est.quota < 500 * 1024 * 1024) {
+          return true;
+        }
+      }
+      // 3. Legacy WebKit FileSystem check
+      if (window.webkitRequestFileSystem) {
+        const blockedFs = await new Promise((resolve) => {
+          window.webkitRequestFileSystem(window.TEMPORARY, 100, () => resolve(false), () => resolve(true));
+        });
+        if (blockedFs) return true;
+      }
+    } catch {}
+    return false;
+  }
+
+  function showIncognitoBlockedOverlay() {
+    if (typeof window.closeEmbedPlayer === 'function') window.closeEmbedPlayer();
+    const el = document.createElement('div');
+    el.id = 'gammit-incognito-block';
+    el.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(8,7,16,0.98);backdrop-filter:blur(14px);display:flex;align-items:center;justify-content:center;padding:24px;color:#fff;font-family:Inter,sans-serif;text-align:center;';
+    el.innerHTML = `
+      <div style="max-width:440px;width:100%;background:#151226;border:1px solid rgba(244,63,94,0.35);border-radius:24px;padding:30px;box-shadow:0 24px 60px rgba(0,0,0,0.7);">
+        <div style="font-size:36px;margin-bottom:10px;">🚫</div>
+        <h2 style="font-size:20px;font-weight:800;margin:0 0 10px;color:#fda4af;">Incognito / Private Mode Not Allowed</h2>
+        <p style="font-size:13px;color:#cbd5e1;line-height:1.6;margin:0;">
+          Gammit cannot be opened in Incognito or Private browsing mode. Please close this private window and open Gammit in a normal browser window.
+        </p>
+      </div>
+    `;
+    document.body.innerHTML = '';
+    document.body.appendChild(el);
+  }
+
   window.addEventListener('DOMContentLoaded', async () => {
+    if (await detectIncognitoMode()) {
+      showIncognitoBlockedOverlay();
+      return;
+    }
     await syncSessionAndTrial();
+    if (!authState.trial.unlimited) {
+      await sendHeartbeats();
+    }
     startTrialTimers();
   });
 })();

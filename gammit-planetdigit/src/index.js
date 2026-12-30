@@ -23,7 +23,11 @@ export default {
 
     // Handle API routes
     if (url.pathname.startsWith('/api/')) {
-      return handleApiRequest(request, url, env, ctx);
+      const resp = await handleApiRequest(request, url, env, ctx);
+      const h = new Headers(resp.headers);
+      const ch = corsHeaders(request);
+      Object.entries(ch).forEach(([k, v]) => { if (!h.has(k)) h.set(k, v); });
+      return new Response(resp.body, { status: resp.status, statusText: resp.statusText, headers: h });
     }
 
     // Serve static files smoothly from Cloudflare's edge CDN
