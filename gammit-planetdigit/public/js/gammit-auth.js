@@ -60,6 +60,7 @@
     try {
       if (tok) localStorage.setItem(SESSION_TOKEN_KEY, tok);
       else localStorage.removeItem(SESSION_TOKEN_KEY);
+      if (trialChannel) trialChannel.postMessage({ type: 'auth_sync' });
     } catch {}
   }
 
@@ -169,6 +170,7 @@
       }
       if (sideStatus) sideStatus.textContent = badgeLabel;
       if (lockOverlay) lockOverlay.classList.add('hidden');
+      ensureDynamicLockOverlay(false);
     } else {
       const rem = formatSeconds(trial.secondsRemaining);
       if (trialText) trialText.textContent = `Free Trial: ${rem}`;
@@ -263,6 +265,10 @@
   if (trialChannel) {
     trialChannel.onmessage = (ev) => {
       const msg = ev.data;
+      if (msg && msg.type === 'auth_sync') {
+        syncSessionAndTrial();
+        return;
+      }
       if (msg && msg.type === 'trial_sync' && msg.utcDate === getTodayUtc() && !authState.trial.unlimited) {
         if (msg.secondsUsed > (authState.trial.secondsUsed || 0)) {
           authState.trial.secondsUsed = msg.secondsUsed;
@@ -275,6 +281,10 @@
   }
 
   window.addEventListener('storage', (ev) => {
+    if (ev.key === SESSION_TOKEN_KEY) {
+      syncSessionAndTrial();
+      return;
+    }
     if (ev.key === TRIAL_STORAGE_KEY && !authState.trial.unlimited) {
       const used = loadLocalTrialUsed();
       if (used > (authState.trial.secondsUsed || 0)) {
@@ -288,15 +298,19 @@
 
   async function syncSessionAndTrial() {
     const localUsed = loadLocalTrialUsed();
-    authState.trial.secondsUsed = localUsed;
-    authState.trial.secondsRemaining = Math.max(0, 900 - localUsed);
-    authState.trial.allowed = authState.trial.secondsRemaining > 0;
-    updateAuthAndTrialUI();
+    const hasToken = Boolean(getStoredSessionToken());
+    if (!hasToken) {
+      authState.trial.secondsUsed = localUsed;
+      authState.trial.secondsRemaining = Math.max(0, 900 - localUsed);
+      authState.trial.allowed = authState.trial.secondsRemaining > 0;
+      updateAuthAndTrialUI();
+    }
 
     try {
       const res = await apiFetch('/api/auth/me', { method: 'GET' });
       if (!res.ok) {
         authState.apiAvailable = false;
+        updateAuthAndTrialUI();
         return;
       }
       if (res.data.user !== undefined) authState.user = res.data.user;
