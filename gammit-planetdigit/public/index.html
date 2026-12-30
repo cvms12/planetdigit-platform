@@ -135,10 +135,10 @@
         body.theme-light .text-white { color: var(--g-text) !important; }
         body.theme-light .text-slate-200, body.theme-light .text-slate-300 { color: #334155 !important; }
         body.theme-light .text-gammit-muted { color: var(--g-muted) !important; }
-        body.theme-light .bg-gammit-input, body.theme-light .bg-gammit-input\/90 { background-color: var(--g-input) !important; color: #0F172A !important; }
+        body.theme-light .bg-gammit-input, body.theme-light .bg-gammit-input\/90, body.theme-light .bg-gammit-card { background-color: var(--g-input) !important; color: #0F172A !important; }
         body.theme-light .bg-black\/25, body.theme-light .bg-black\/40 { background-color: rgba(15, 23, 42, 0.05) !important; }
         body.theme-light .border-white\/\[0\.07\], body.theme-light .border-white\/\[0\.06\], body.theme-light .border-white\/10 { border-color: var(--g-border) !important; }
-        body.theme-light .nav-item.active, body.theme-light .nav-item.active span, body.theme-light .bg-gammit-gradient, body.theme-light .bg-gammit-gradient span { color: #FFFFFF !important; }
+        body.theme-light .nav-item.active, body.theme-light .nav-item.active span, body.theme-light .bg-gammit-gradient, body.theme-light .bg-gammit-gradient span, body.theme-light button.bg-indigo-600, body.theme-light button.bg-gammit-green, body.theme-light button.bg-rose-600 { color: #FFFFFF !important; }
         body.theme-light .glass-pill, body.theme-light .glass-pill span { background: rgba(15, 23, 42, 0.78); color: #FFFFFF !important; }
         body.theme-light #hero-title, body.theme-light #hero-desc, body.theme-light #hero-meta { color: #FFFFFF !important; }
         body.theme-light #hero-fav-btn, body.theme-light #hero-fav-btn span { color: #FFFFFF !important; }
@@ -705,9 +705,9 @@
 
             <div class="grid grid-cols-4 gap-1.5 mb-4">
                 <button id="auth-tab-login" onclick="switchAuthTab('login')" class="px-3 py-2 rounded-xl text-xs font-bold bg-gammit-gradient text-white">Sign In</button>
-                <button id="auth-tab-register" onclick="switchAuthTab('register')" class="px-3 py-2 rounded-xl text-xs font-semibold bg-gammit-card text-gammit-muted">Sign Up</button>
-                <button id="auth-tab-mathipie" onclick="switchAuthTab('mathipie')" class="px-3 py-2 rounded-xl text-xs font-semibold bg-gammit-card text-gammit-muted">Mathipie</button>
-                <button id="auth-tab-redeem" onclick="switchAuthTab('redeem')" class="px-3 py-2 rounded-xl text-xs font-semibold bg-gammit-card text-gammit-muted">Code</button>
+                <button id="auth-tab-register" onclick="switchAuthTab('register')" class="px-3 py-2 rounded-xl text-xs font-semibold theme-card border text-gammit-muted">Sign Up</button>
+                <button id="auth-tab-mathipie" onclick="switchAuthTab('mathipie')" class="px-3 py-2 rounded-xl text-xs font-semibold theme-card border text-gammit-muted">Mathipie</button>
+                <button id="auth-tab-redeem" onclick="switchAuthTab('redeem')" class="px-3 py-2 rounded-xl text-xs font-semibold theme-card border text-gammit-muted">Code</button>
             </div>
 
             <div id="auth-error-msg" class="hidden mb-3 p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs font-medium"></div>
