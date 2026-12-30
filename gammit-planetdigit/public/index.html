@@ -469,7 +469,7 @@
         <span id="toast-message">Action completed</span>
     </div>
 
-    <script src="/js/gammit-auth.js"></script>
+    <script src="./js/gammit-auth.js"></script>
     <script>
         const CATEGORIES = ['All', 'Wordle', 'Numberle', 'Word Arcade', 'Learn It', 'Multiplayer'];
 
@@ -485,39 +485,39 @@
         // All 34 Games from Gammit Arcade + Learn It + Multiplayer Arenas
         const GAMMIT_GAMES = [
             // Wordle (6)
-            { id: 'classic', title: 'Classic Wordle (1×)', url: '/arcade.html?mode=classic&embed=1', launchMode: 'embed', category: 'Wordle', studio: '4L / 5L / 6L Deduction', featured: true },
-            { id: 'dordle', title: 'Dordle Dual (2×)', url: '/arcade.html?mode=dordle&embed=1', launchMode: 'embed', category: 'Wordle', studio: '2 Simultaneous Boards', featured: false },
-            { id: 'quordle', title: 'Quordle Quad (4×)', url: '/arcade.html?mode=quordle&embed=1', launchMode: 'embed', category: 'Wordle', studio: '4 Boards in 9 Guesses', featured: true },
-            { id: 'octordle', title: 'Octordle Pro (8×)', url: '/arcade.html?mode=octordle&embed=1', launchMode: 'embed', category: 'Wordle', studio: '8 Boards in 13 Guesses', featured: false },
-            { id: 'sedecordle', title: 'Sedecordle (16×)', url: '/arcade.html?mode=sedecordle&embed=1', launchMode: 'embed', category: 'Wordle', studio: '16-Board Marathon', featured: false },
-            { id: 'blitz', title: 'Speed Blitz (⚡)', url: '/arcade.html?mode=blitz&embed=1', launchMode: 'embed', category: 'Wordle', studio: '90s Clock +15s Bonus', featured: true },
+            { id: 'classic', title: 'Classic Wordle (1×)', url: './arcade.html?mode=classic&embed=1', launchMode: 'embed', category: 'Wordle', studio: '4L / 5L / 6L Deduction', featured: true },
+            { id: 'dordle', title: 'Dordle Dual (2×)', url: './arcade.html?mode=dordle&embed=1', launchMode: 'embed', category: 'Wordle', studio: '2 Simultaneous Boards', featured: false },
+            { id: 'quordle', title: 'Quordle Quad (4×)', url: './arcade.html?mode=quordle&embed=1', launchMode: 'embed', category: 'Wordle', studio: '4 Boards in 9 Guesses', featured: true },
+            { id: 'octordle', title: 'Octordle Pro (8×)', url: './arcade.html?mode=octordle&embed=1', launchMode: 'embed', category: 'Wordle', studio: '8 Boards in 13 Guesses', featured: false },
+            { id: 'sedecordle', title: 'Sedecordle (16×)', url: './arcade.html?mode=sedecordle&embed=1', launchMode: 'embed', category: 'Wordle', studio: '16-Board Marathon', featured: false },
+            { id: 'blitz', title: 'Speed Blitz (⚡)', url: './arcade.html?mode=blitz&embed=1', launchMode: 'embed', category: 'Wordle', studio: '90s Clock +15s Bonus', featured: true },
 
             // Numberle Digits (5)
-            { id: 'num_digits', title: 'Numberle Digits (1×)', url: '/arcade.html?mode=num_digits&embed=1', launchMode: 'embed', category: 'Numberle', studio: '5D–10D Secret Code', featured: true },
-            { id: 'num_digits2', title: 'Numberle Digits (2×)', url: '/arcade.html?mode=num_digits2&embed=1', launchMode: 'embed', category: 'Numberle', studio: '2 Digit Codes', featured: false },
-            { id: 'num_digits4', title: 'Numberle Digits (4×)', url: '/arcade.html?mode=num_digits4&embed=1', launchMode: 'embed', category: 'Numberle', studio: '4 Digit Codes', featured: false },
-            { id: 'num_digits8', title: 'Numberle Digits (8×)', url: '/arcade.html?mode=num_digits8&embed=1', launchMode: 'embed', category: 'Numberle', studio: '8 Digit Codes', featured: false },
-            { id: 'num_digits16', title: 'Numberle Digits (16×)', url: '/arcade.html?mode=num_digits16&embed=1', launchMode: 'embed', category: 'Numberle', studio: '16 Digit Codes', featured: false },
+            { id: 'num_digits', title: 'Numberle Digits (1×)', url: './arcade.html?mode=num_digits&embed=1', launchMode: 'embed', category: 'Numberle', studio: '5D–10D Secret Code', featured: true },
+            { id: 'num_digits2', title: 'Numberle Digits (2×)', url: './arcade.html?mode=num_digits2&embed=1', launchMode: 'embed', category: 'Numberle', studio: '2 Digit Codes', featured: false },
+            { id: 'num_digits4', title: 'Numberle Digits (4×)', url: './arcade.html?mode=num_digits4&embed=1', launchMode: 'embed', category: 'Numberle', studio: '4 Digit Codes', featured: false },
+            { id: 'num_digits8', title: 'Numberle Digits (8×)', url: './arcade.html?mode=num_digits8&embed=1', launchMode: 'embed', category: 'Numberle', studio: '8 Digit Codes', featured: false },
+            { id: 'num_digits16', title: 'Numberle Digits (16×)', url: './arcade.html?mode=num_digits16&embed=1', launchMode: 'embed', category: 'Numberle', studio: '16 Digit Codes', featured: false },
 
             // Numberle Equations (5)
-            { id: 'num_eq', title: 'Numberle Eq (1×)', url: '/arcade.html?mode=num_eq&embed=1', launchMode: 'embed', category: 'Numberle', studio: 'Math Equation Puzzle', featured: false },
-            { id: 'num_eq2', title: 'Numberle Eq (2×)', url: '/arcade.html?mode=num_eq2&embed=1', launchMode: 'embed', category: 'Numberle', studio: '2 Equations', featured: false },
-            { id: 'num_eq4', title: 'Numberle Eq (4×)', url: '/arcade.html?mode=num_eq4&embed=1', launchMode: 'embed', category: 'Numberle', studio: '4 Equations', featured: false },
-            { id: 'num_eq8', title: 'Numberle Eq (8×)', url: '/arcade.html?mode=num_eq8&embed=1', launchMode: 'embed', category: 'Numberle', studio: '8 Equations', featured: false },
-            { id: 'num_eq16', title: 'Numberle Eq (16×)', url: '/arcade.html?mode=num_eq16&embed=1', launchMode: 'embed', category: 'Numberle', studio: '16 Equations', featured: false },
+            { id: 'num_eq', title: 'Numberle Eq (1×)', url: './arcade.html?mode=num_eq&embed=1', launchMode: 'embed', category: 'Numberle', studio: 'Math Equation Puzzle', featured: false },
+            { id: 'num_eq2', title: 'Numberle Eq (2×)', url: './arcade.html?mode=num_eq2&embed=1', launchMode: 'embed', category: 'Numberle', studio: '2 Equations', featured: false },
+            { id: 'num_eq4', title: 'Numberle Eq (4×)', url: './arcade.html?mode=num_eq4&embed=1', launchMode: 'embed', category: 'Numberle', studio: '4 Equations', featured: false },
+            { id: 'num_eq8', title: 'Numberle Eq (8×)', url: './arcade.html?mode=num_eq8&embed=1', launchMode: 'embed', category: 'Numberle', studio: '8 Equations', featured: false },
+            { id: 'num_eq16', title: 'Numberle Eq (16×)', url: './arcade.html?mode=num_eq16&embed=1', launchMode: 'embed', category: 'Numberle', studio: '16 Equations', featured: false },
 
             // Word Arcade (11)
-            { id: 'closeword', title: 'CloseWord', url: '/arcade.html?arcade=closeword&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: 'Semantic Closeness', featured: false },
-            { id: 'spellingbee', title: 'Spelling Bee', url: '/arcade.html?arcade=spellingbee&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: '7-Letter Honeycomb', featured: false },
-            { id: 'connect', title: 'Connect Game', url: '/arcade.html?arcade=connect&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: '4 Hidden Categories', featured: false },
-            { id: 'squares', title: 'Squares', url: '/arcade.html?arcade=squares&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: '4×4 Letter Grid', featured: false },
-            { id: 'combinations', title: 'Combinations', url: '/arcade.html?arcade=combinations&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: 'Cluster Forge', featured: false },
-            { id: 'waffle', title: 'Waffle', url: '/arcade.html?arcade=waffle&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: '6 Words in 15 Swaps', featured: true },
-            { id: 'phrazle', title: 'Phrazle', url: '/arcade.html?arcade=phrazle&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: 'Multi-Word Phrase', featured: false },
-            { id: 'wordsearch', title: 'Word Search', url: '/arcade.html?arcade=wordsearch&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: 'Letter Matrix', featured: false },
-            { id: 'crosswordle', title: 'Crosswordle', url: '/arcade.html?arcade=crosswordle&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: 'Across & Down', featured: false },
-            { id: 'weaver', title: 'Weaver', url: '/arcade.html?arcade=weaver&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: 'Word Ladder', featured: false },
-            { id: 'strands', title: 'Strands', url: '/arcade.html?arcade=strands&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: 'Theme Connections', featured: false },
+            { id: 'closeword', title: 'CloseWord', url: './arcade.html?arcade=closeword&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: 'Semantic Closeness', featured: false },
+            { id: 'spellingbee', title: 'Spelling Bee', url: './arcade.html?arcade=spellingbee&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: '7-Letter Honeycomb', featured: false },
+            { id: 'connect', title: 'Connect Game', url: './arcade.html?arcade=connect&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: '4 Hidden Categories', featured: false },
+            { id: 'squares', title: 'Squares', url: './arcade.html?arcade=squares&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: '4×4 Letter Grid', featured: false },
+            { id: 'combinations', title: 'Combinations', url: './arcade.html?arcade=combinations&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: 'Cluster Forge', featured: false },
+            { id: 'waffle', title: 'Waffle', url: './arcade.html?arcade=waffle&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: '6 Words in 15 Swaps', featured: true },
+            { id: 'phrazle', title: 'Phrazle', url: './arcade.html?arcade=phrazle&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: 'Multi-Word Phrase', featured: false },
+            { id: 'wordsearch', title: 'Word Search', url: './arcade.html?arcade=wordsearch&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: 'Letter Matrix', featured: false },
+            { id: 'crosswordle', title: 'Crosswordle', url: './arcade.html?arcade=crosswordle&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: 'Across & Down', featured: false },
+            { id: 'weaver', title: 'Weaver', url: './arcade.html?arcade=weaver&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: 'Word Ladder', featured: false },
+            { id: 'strands', title: 'Strands', url: './arcade.html?arcade=strands&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: 'Theme Connections', featured: false },
 
             // Learn It & Gammit (2)
             { id: 'frostbie', title: 'Frostbie Hoops', url: 'https://cvms12.github.io/frostbie-hoops/', launchMode: 'embed', category: 'Learn It', studio: '3D Physics & Angles', featured: true },
