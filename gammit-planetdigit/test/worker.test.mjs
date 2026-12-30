@@ -13,6 +13,8 @@ function createMockD1() {
   const codes = new Map(); // code -> row
   const redemptions = new Set(); // `${code}|${user_id}`
   const rateLimits = new Map(); // rate_key -> row
+  const gcCaps = new Map(); // `${user_id}|${hour_bucket}` -> row
+  const gcWithdrawals = []; // rows
 
   // Seed default code
   codes.set('GAMMIT-PRO-30D', {
@@ -36,12 +38,12 @@ function createMockD1() {
     if (s.startsWith('INSERT INTO users')) {
       if (s.includes("'mathipie_student'")) {
         const [id, email, display_name, mathipie_verified_at, created_at] = params;
-        const row = { id, email, password_hash: null, password_salt: null, display_name, account_type: 'mathipie_student', mathipie_verified_at, subscription_expires_at: null, created_at };
+        const row = { id, email, password_hash: null, password_salt: null, display_name, account_type: 'mathipie_student', mathipie_verified_at, subscription_expires_at: null, gc_balance: 0, gc_total_earned: 0, created_at };
         users.set(id, row);
         usersByEmail.set(email, id);
       } else {
         const [id, email, password_hash, password_salt, display_name, created_at] = params;
-        const row = { id, email, password_hash, password_salt, display_name, account_type: 'standard', mathipie_verified_at: null, subscription_expires_at: null, created_at };
+        const row = { id, email, password_hash, password_salt, display_name, account_type: 'standard', mathipie_verified_at: null, subscription_expires_at: null, gc_balance: 0, gc_total_earned: 0, created_at };
         users.set(id, row);
         usersByEmail.set(email, id);
       }
@@ -78,7 +80,7 @@ function createMockD1() {
       sessions.set(token_hash, { token_hash, user_id, ip_hash, device_hash, expires_at, created_at });
       return { ok: true };
     }
-    if (s.startsWith('SELECT u.id, u.email, u.display_name, u.account_type, u.subscription_expires_at FROM sessions s')) {
+    if (s.startsWith('SELECT u.id, u.email, u.display_name, u.account_type, u.subscription_expires_at, u.gc_balance, u.gc_total_earned FROM sessions s')) {
       const [tokenHash, now] = params;
       const sess = sessions.get(tokenHash);
       if (!sess || sess.expires_at <= now) return { first: null };
@@ -158,6 +160,50 @@ function createMockD1() {
     if (s.startsWith('UPDATE rate_limits SET attempt_count = attempt_count + 1')) {
       const r = rateLimits.get(params[0]);
       if (r) r.attempt_count += 1;
+      return { ok: true };
+    }
+    if (s.startsWith('SELECT coins_earned FROM gc_hourly_caps')) {
+      const r = gcCaps.get(`${params[0]}|${params[1]}`);
+      return { first: r ? { coins_earned: r.coins_earned } : null };
+    }
+    if (s.startsWith('SELECT coins_earned, last_coin_heartbeat_at FROM gc_hourly_caps')) {
+      const r = gcCaps.get(`${params[0]}|${params[1]}`);
+      return { first: r ? { ...r } : null };
+    }
+    if (s.startsWith('INSERT INTO gc_hourly_caps')) {
+      const [userId, bucket, credited, now] = params;
+      const key = `${userId}|${bucket}`;
+      const prev = gcCaps.get(key);
+      gcCaps.set(key, {
+        user_id: userId,
+        hour_bucket: bucket,
+        coins_earned: Math.min(10000, (prev?.coins_earned || 0) + credited),
+        last_coin_heartbeat_at: now,
+      });
+      return { ok: true };
+    }
+    if (s.startsWith('UPDATE users SET gc_balance = gc_balance + ?')) {
+      const [c1, c2, id] = params;
+      const u = users.get(id);
+      if (u) { u.gc_balance += c1; u.gc_total_earned += c2; }
+      return { ok: true };
+    }
+    if (s.startsWith('UPDATE users SET gc_balance = gc_balance - ?')) {
+      const [c, id] = params;
+      const u = users.get(id);
+      if (u && u.gc_balance >= c) u.gc_balance -= c;
+      return { ok: true };
+    }
+    if (s.startsWith('SELECT id, email, coins_amount, currency, fiat_value, gift_card_type, status, payout_month, created_at FROM gc_withdrawals')) {
+      return { results: gcWithdrawals.filter(w => w.user_id === params[0]) };
+    }
+    if (s.startsWith('SELECT id FROM gc_withdrawals WHERE user_id = ? AND payout_month = ?')) {
+      const found = gcWithdrawals.find(w => w.user_id === params[0] && w.payout_month === params[1]);
+      return { first: found ? { id: found.id } : null };
+    }
+    if (s.startsWith('INSERT INTO gc_withdrawals')) {
+      const [id, user_id, email, coins_amount, currency, fiat_value, gift_card_type, payout_month, created_at] = params;
+      gcWithdrawals.push({ id, user_id, email, coins_amount, currency, fiat_value, gift_card_type, status: 'scheduled_1st', payout_month, created_at });
       return { ok: true };
     }
     throw new Error(`Unhandled SQL in mock: ${s}`);
@@ -308,4 +354,31 @@ test('Subscription code creation and redemption grants unlimited access and prev
     body: JSON.stringify({ code: 'VIP-2026' }),
   }), env);
   assert.equal(dupRes.status, 409);
+});
+
+test('Gammit Coins (GCs) earn via heartbeat up to 10,000/hr and enforce minimum withdrawal', async () => {
+  const env = createEnv();
+  const regRes = await worker.fetch(new Request('https://gammit.planetdigit.com/api/auth/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'coins@example.com', password: 'password123' }),
+  }), env);
+  const cookie = regRes.headers.get('Set-Cookie').split(';')[0];
+
+  const hbRes = await worker.fetch(new Request('https://gammit.planetdigit.com/api/coins/heartbeat', {
+    method: 'POST',
+    headers: { Cookie: cookie },
+  }), env);
+  assert.equal(hbRes.status, 200);
+  const hbData = await hbRes.json();
+  assert.ok(hbData.credited > 0);
+  assert.equal(hbData.hourlyCap, 10000);
+
+  // Withdrawal below minimum (1,000,000 GCs for Rs 1000) should fail with 400
+  const wdRes = await worker.fetch(new Request('https://gammit.planetdigit.com/api/coins/withdraw', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: cookie },
+    body: JSON.stringify({ currency: 'INR', giftCardType: 'Amazon India' }),
+  }), env);
+  assert.equal(wdRes.status, 400);
 });
