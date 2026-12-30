@@ -10,6 +10,8 @@ CREATE TABLE IF NOT EXISTS users (
     account_type TEXT NOT NULL DEFAULT 'standard', -- 'standard' | 'mathipie_student'
     mathipie_verified_at INTEGER,
     subscription_expires_at INTEGER,
+    gc_balance INTEGER NOT NULL DEFAULT 0,
+    gc_total_earned INTEGER NOT NULL DEFAULT 0,
     created_at INTEGER NOT NULL
 );
 
@@ -72,3 +74,28 @@ INSERT OR IGNORE INTO subscription_codes (code, plan_name, duration_days, max_us
 VALUES
     ('GAMMIT-PRO-30D', 'Gammit Pro 30 Days', 30, 100, 0, NULL, 1, 1767052800),
     ('PLANET-VIP-365D', 'Planet Digit Annual VIP', 365, 50, 0, NULL, 1, 1767052800);
+
+-- Gammit Coins (GCs) hourly cap tracking (Max 10,000 GCs per hour)
+CREATE TABLE IF NOT EXISTS gc_hourly_caps (
+    user_id TEXT NOT NULL,
+    hour_bucket INTEGER NOT NULL, -- Math.floor(unixSeconds / 3600)
+    coins_earned INTEGER NOT NULL DEFAULT 0,
+    last_coin_heartbeat_at INTEGER NOT NULL,
+    PRIMARY KEY (user_id, hour_bucket),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- Gammit Coins (GCs) ledger & gift card withdrawals (1st of every month)
+CREATE TABLE IF NOT EXISTS gc_withdrawals (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    email TEXT NOT NULL,
+    coins_amount INTEGER NOT NULL,
+    currency TEXT NOT NULL, -- 'INR' | 'USD'
+    fiat_value INTEGER NOT NULL, -- 1000 INR or 10 USD
+    gift_card_type TEXT NOT NULL, -- 'Amazon India' | 'Amazon Global' | 'Google Play'
+    status TEXT NOT NULL DEFAULT 'scheduled_1st', -- 'scheduled_1st' | 'sent'
+    payout_month TEXT NOT NULL, -- 'YYYY-MM'
+    created_at INTEGER NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
