@@ -742,10 +742,18 @@
             </form>
 
             <form id="auth-panel-mathipie" onsubmit="handleMathipieVerify(event)" class="hidden space-y-3">
-                <p class="text-xs text-slate-300 leading-relaxed">Are you a <strong class="text-indigo-300">Mathipie</strong> student? Enter your Mathipie Email ID and verify with a 6-digit OTP.</p>
+                <p class="text-xs text-slate-300 leading-relaxed">Are you a <strong class="text-indigo-300">Mathipie</strong> student? Verify using a 6-digit OTP or your Mathipie password.</p>
+                <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-gammit-input border border-white/10 text-xs font-bold">
+                    <button type="button" id="mp-mode-otp" onclick="setMathipieVerifyMode('otp')" class="py-1.5 rounded-lg bg-indigo-600 text-white transition">6-Digit OTP</button>
+                    <button type="button" id="mp-mode-pw" onclick="setMathipieVerifyMode('password')" class="py-1.5 rounded-lg text-slate-400 hover:text-white transition">Password</button>
+                </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-300 mb-1">Mathipie Student Email ID</label>
                     <input type="email" id="mathipie-email" required placeholder="student@mathipie.com" class="w-full bg-gammit-input border border-white/10 focus:border-indigo-400 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-white">
+                </div>
+                <div id="mathipie-pw-box" class="hidden">
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Mathipie Password</label>
+                    <input type="password" id="mathipie-password" placeholder="Enter your Mathipie password" class="w-full bg-gammit-input border border-white/10 focus:border-indigo-400 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-white">
                 </div>
                 <div id="mathipie-otp-box" class="hidden space-y-1.5">
                     <div id="mathipie-otp-info" class="text-[11px] text-emerald-300 font-semibold">A 6-digit OTP has been sent to your Mathipie email.</div>

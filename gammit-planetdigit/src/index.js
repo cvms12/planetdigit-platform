@@ -68,8 +68,10 @@ async function handleApiRequest(request, url, env) {
     const fpHash = await sha256Hex(`${fpHeader}|${ip}|${secret}`);
 
     const cookies = parseCookies(request.headers.get('Cookie') || '');
+    const authHdr = request.headers.get('Authorization') || '';
+    const bearerToken = authHdr.startsWith('Bearer ') ? authHdr.slice(7).trim() : '';
     const deviceInfo = await resolveOrCreateDeviceId(cookies.gammit_device, secret);
-    const currentUser = await resolveSessionUser(cookies.gammit_session, env.DB, now);
+    const currentUser = await resolveSessionUser(cookies.gammit_session || bearerToken, env.DB, now);
 
     // Health check
     if (path === '/api/health' && method === 'GET') {
@@ -105,7 +107,7 @@ async function handleApiRequest(request, url, env) {
       const user = await env.DB.prepare('SELECT id, email, display_name, account_type, subscription_expires_at FROM users WHERE id = ?').bind(userId).first();
       const trial = await getTrialStatus(env, user, deviceInfo.deviceId, ipHash, fpHash, now);
 
-      return json({ user: sanitizeUser(user, now), trial }, 201, {
+      return json({ user: sanitizeUser(user, now), trial, token: sessionCookie }, 201, {
         'Set-Cookie': buildSetCookieHeaders(sessionCookie, deviceInfo, request),
       });
     }
@@ -137,7 +139,7 @@ async function handleApiRequest(request, url, env) {
       const sessionCookie = await createSession(env.DB, user.id, ipHash, deviceInfo.deviceId, now);
       const trial = await getTrialStatus(env, user, deviceInfo.deviceId, ipHash, fpHash, now);
 
-      return json({ user: sanitizeUser(user, now), trial }, 200, {
+      return json({ user: sanitizeUser(user, now), trial, token: sessionCookie }, 200, {
         'Set-Cookie': buildSetCookieHeaders(sessionCookie, deviceInfo, request),
       });
     }
@@ -150,9 +152,10 @@ async function handleApiRequest(request, url, env) {
       const body = await readJson(request);
       const email = normalizeEmail(body?.email);
       const otp = String(body?.otp || '').trim();
+      const password = String(body?.password || '');
       if (!isValidEmail(email)) return json({ error: 'Please enter a valid Mathipie student email.' }, 400);
 
-      const verification = await verifyMathipieStudent(email, env, otp);
+      const verification = await verifyMathipieStudent(email, env, otp, password);
       if (!verification.isStudent || !verification.active) {
         return json({ error: verification.error || 'Email not found as an active Mathipie student.' }, 403);
       }
@@ -195,6 +198,7 @@ async function handleApiRequest(request, url, env) {
         message: 'Mathipie student verified! Full Gammit access unlocked.',
         user: sanitizeUser(user, now),
         trial,
+        token: sessionCookie,
       }, 200, {
         'Set-Cookie': buildSetCookieHeaders(sessionCookie, deviceInfo, request),
       });
@@ -407,7 +411,7 @@ async function handleApiRequest(request, url, env) {
 }
 
 // ==================== MATHIPIE READ-ONLY VERIFICATION ====================
-async function verifyMathipieStudent(email, env, otp = '') {
+async function verifyMathipieStudent(email, env, otp = '', password = '') {
   // Optional test allowlist for local/staging testing without Mathipie live server
   if (env.MATHIPIE_TEST_STUDENTS) {
     const allowed = env.MATHIPIE_TEST_STUDENTS.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
@@ -421,29 +425,31 @@ async function verifyMathipieStudent(email, env, otp = '') {
   }
 
   try {
-    const endpoint = otp
+    const hasCredential = Boolean(otp || password);
+    const endpoint = hasCredential
       ? env.MATHIPIE_VERIFY_URL.replace(/\/api\/verify-student\/?$/, '/api/verify-student/confirm')
       : env.MATHIPIE_VERIFY_URL;
-    const internalPath = otp ? '/api/verify-student/confirm' : '/api/verify-student';
+    const internalPath = hasCredential ? '/api/verify-student/confirm' : '/api/verify-student';
+    const payload = password ? { email, password } : otp ? { email, otp } : { email };
     const reqInit = {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         ...(env.MATHIPIE_API_KEY ? { 'X-Mathipie-Api-Key': env.MATHIPIE_API_KEY } : {}),
       },
-      body: JSON.stringify(otp ? { email, otp } : { email }),
+      body: JSON.stringify(payload),
     };
     const res = env.MATHIPIE_API
       ? await env.MATHIPIE_API.fetch(`https://mathipie-internal${internalPath}`, reqInit)
       : await fetch(endpoint, reqInit);
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      if (otp && res.status === 400) {
-        return { isStudent: true, active: true, otpError: data?.error || 'Invalid or expired OTP.' };
+      if (hasCredential && res.status === 400) {
+        return { isStudent: true, active: true, otpError: data?.error || 'Verification failed.' };
       }
       return { isStudent: false, active: false, error: data?.error };
     }
-    if (!otp && data?.otpRequired) {
+    if (!hasCredential && data?.otpRequired) {
       return {
         isStudent: Boolean(data?.isStudent),
         active: Boolean(data?.active ?? data?.isStudent),

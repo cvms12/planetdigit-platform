@@ -52,11 +52,24 @@
     location.hostname === 'gammit.planetdigit.com'
   ) ? '' : 'https://gammit-planetdigit.collabs-vms.workers.dev';
 
+  const SESSION_TOKEN_KEY = 'gammit_session_token_v1';
+  function getStoredSessionToken() {
+    try { return localStorage.getItem(SESSION_TOKEN_KEY) || ''; } catch { return ''; }
+  }
+  function saveStoredSessionToken(tok) {
+    try {
+      if (tok) localStorage.setItem(SESSION_TOKEN_KEY, tok);
+      else localStorage.removeItem(SESSION_TOKEN_KEY);
+    } catch {}
+  }
+
   async function apiFetch(url, options = {}) {
     const targetUrl = url.startsWith('/api/') ? `${API_BASE}${url}` : url;
+    const tok = getStoredSessionToken();
     const headers = {
       'Content-Type': 'application/json',
       'X-Gammit-FP': getClientFingerprint(),
+      ...(tok ? { Authorization: `Bearer ${tok}` } : {}),
       ...(options.headers || {}),
     };
     const res = await fetch(targetUrl, {
@@ -403,6 +416,11 @@
   function showAuthError(msg) {
     const err = document.getElementById('auth-error-msg');
     if (!err) return;
+    if (!msg) {
+      err.textContent = '';
+      err.classList.add('hidden');
+      return;
+    }
     err.textContent = msg;
     err.classList.remove('hidden');
   }
@@ -413,6 +431,7 @@
     const password = document.getElementById('login-password').value;
     const res = await apiFetch('/api/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) });
     if (!res.ok) return showAuthError(res.data.error || 'Login failed');
+    if (res.data.token) saveStoredSessionToken(res.data.token);
     authState.user = res.data.user;
     authState.trial = res.data.trial;
     await syncSessionAndTrial();
@@ -427,11 +446,29 @@
     const password = document.getElementById('reg-password').value;
     const res = await apiFetch('/api/auth/register', { method: 'POST', body: JSON.stringify({ displayName, email, password }) });
     if (!res.ok) return showAuthError(res.data.error || 'Registration failed');
+    if (res.data.token) saveStoredSessionToken(res.data.token);
     authState.user = res.data.user;
     authState.trial = res.data.trial;
     await syncSessionAndTrial();
     window.closeAuthModal();
     if (typeof window.showToast === 'function') window.showToast('Account created!');
+  };
+
+  let mathipieVerifyMode = 'otp';
+  window.setMathipieVerifyMode = function (mode) {
+    mathipieVerifyMode = mode === 'password' ? 'password' : 'otp';
+    const isPw = mathipieVerifyMode === 'password';
+    const otpBtn = document.getElementById('mp-mode-otp');
+    const pwBtn = document.getElementById('mp-mode-pw');
+    const pwBox = document.getElementById('mathipie-pw-box');
+    const otpBox = document.getElementById('mathipie-otp-box');
+    const subBtn = document.getElementById('mathipie-submit-btn');
+    if (otpBtn) otpBtn.className = !isPw ? 'py-1.5 rounded-lg bg-indigo-600 text-white transition' : 'py-1.5 rounded-lg text-slate-400 hover:text-white transition';
+    if (pwBtn) pwBtn.className = isPw ? 'py-1.5 rounded-lg bg-indigo-600 text-white transition' : 'py-1.5 rounded-lg text-slate-400 hover:text-white transition';
+    if (pwBox) pwBox.classList.toggle('hidden', !isPw);
+    if (otpBox) otpBox.classList.add('hidden');
+    if (subBtn) subBtn.textContent = isPw ? 'Verify with Password & Unlock' : 'Send Verification OTP';
+    showAuthError('');
   };
 
   window.handleMathipieVerify = async function (e) {
@@ -440,16 +477,25 @@
     const otpBox = document.getElementById('mathipie-otp-box');
     const otpInput = document.getElementById('mathipie-otp');
     const otpInfo = document.getElementById('mathipie-otp-info');
+    const pwInput = document.getElementById('mathipie-password');
     const btn = document.getElementById('mathipie-submit-btn');
-    const otp = otpBox && !otpBox.classList.contains('hidden') ? (otpInput?.value || '').trim() : '';
 
-    if (otpBox && !otpBox.classList.contains('hidden') && !/^\d{6}$/.test(otp)) {
-      return showAuthError('Please enter the 6-digit OTP sent to your Mathipie email.');
+    let payload = { email };
+    if (mathipieVerifyMode === 'password') {
+      const password = pwInput?.value || '';
+      if (!password) return showAuthError('Please enter your Mathipie password.');
+      payload = { email, password };
+    } else {
+      const otp = otpBox && !otpBox.classList.contains('hidden') ? (otpInput?.value || '').trim() : '';
+      if (otpBox && !otpBox.classList.contains('hidden') && !/^\d{6}$/.test(otp)) {
+        return showAuthError('Please enter the 6-digit OTP sent to your Mathipie email.');
+      }
+      if (otp) payload = { email, otp };
     }
 
     const res = await apiFetch('/api/auth/mathipie-verify', {
       method: 'POST',
-      body: JSON.stringify(otp ? { email, otp } : { email })
+      body: JSON.stringify(payload)
     });
     if (!res.ok) return showAuthError(res.data.error || 'Mathipie verification failed');
 
@@ -462,11 +508,13 @@
       return;
     }
 
+    if (res.data.token) saveStoredSessionToken(res.data.token);
     authState.user = res.data.user;
     authState.trial = res.data.trial;
     if (otpBox) otpBox.classList.add('hidden');
     if (otpInput) otpInput.value = '';
-    if (btn) btn.textContent = 'Send Verification OTP';
+    if (pwInput) pwInput.value = '';
+    if (btn) btn.textContent = mathipieVerifyMode === 'password' ? 'Verify with Password & Unlock' : 'Send Verification OTP';
     await syncSessionAndTrial();
     window.closeAuthModal();
     if (typeof window.showToast === 'function') window.showToast('Mathipie Student Verified! Unlimited access unlocked.');
@@ -516,6 +564,7 @@
 
   window.handleGammitLogout = async function () {
     await apiFetch('/api/auth/logout', { method: 'POST', body: '{}' });
+    saveStoredSessionToken('');
     authState.user = null;
     await syncSessionAndTrial();
     window.closeAuthModal();
