@@ -43,11 +43,42 @@
             --g-bg: #0B1120;
             --g-sidebar: #0F172A;
             --g-card: #162033;
+            --g-text: #F8FAFC;
+            --g-muted: #94A3B8;
+            --g-input: #1B253B;
             --g-border: rgba(255, 255, 255, 0.08);
-            --g-glow-1: rgba(56, 189, 248, 0.12);
-            --g-glow-2: rgba(99, 102, 241, 0.12);
+            --g-header: rgba(11, 17, 32, 0.78);
+            --g-glow-1: rgba(56, 189, 248, 0.14);
+            --g-glow-2: rgba(99, 102, 241, 0.14);
+            --g-grid-line: rgba(255, 255, 255, 0.035);
             --mx: 0;
             --my: 0;
+        }
+        body[data-portal-theme="white"] {
+            --g-bg: #F8FAFC;
+            --g-sidebar: #FFFFFF;
+            --g-card: #FFFFFF;
+            --g-text: #0F172A;
+            --g-muted: #64748B;
+            --g-input: #F1F5F9;
+            --g-border: rgba(15, 23, 42, 0.1);
+            --g-header: rgba(255, 255, 255, 0.85);
+            --g-glow-1: rgba(37, 99, 235, 0.08);
+            --g-glow-2: rgba(14, 165, 233, 0.08);
+            --g-grid-line: rgba(15, 23, 42, 0.045);
+        }
+        body[data-portal-theme="sky"] {
+            --g-bg: #EFF6FF;
+            --g-sidebar: #FFFFFF;
+            --g-card: #FFFFFF;
+            --g-text: #0F172A;
+            --g-muted: #475569;
+            --g-input: #E0F2FE;
+            --g-border: rgba(2, 132, 199, 0.14);
+            --g-header: rgba(239, 246, 255, 0.85);
+            --g-glow-1: rgba(56, 189, 248, 0.16);
+            --g-glow-2: rgba(59, 130, 246, 0.12);
+            --g-grid-line: rgba(2, 132, 199, 0.06);
         }
         body[data-portal-theme="emerald"] {
             --g-bg: #061412;
@@ -71,21 +102,31 @@
             --g-glow-2: rgba(99, 102, 241, 0.16);
         }
 
-        body { background-color: var(--g-bg); color: #F8FAFC; overflow-x: hidden; transition: background-color 0.35s ease; }
+        body { background-color: var(--g-bg); color: var(--g-text); overflow-x: hidden; transition: background-color 0.35s ease, color 0.35s ease; }
         .theme-sidebar { background-color: var(--g-sidebar); border-color: var(--g-border); }
         .theme-card { background-color: var(--g-card); border-color: var(--g-border); }
+        body.theme-light .text-white { color: var(--g-text) !important; }
+        body.theme-light .text-slate-200, body.theme-light .text-slate-300 { color: #334155 !important; }
+        body.theme-light .text-gammit-muted { color: var(--g-muted) !important; }
+        body.theme-light .bg-gammit-input, body.theme-light .bg-gammit-input\/90 { background-color: var(--g-input) !important; color: #0F172A !important; }
+        body.theme-light .bg-black\/25, body.theme-light .bg-black\/40 { background-color: rgba(15, 23, 42, 0.05) !important; }
+        body.theme-light .border-white\/\[0\.07\], body.theme-light .border-white\/\[0\.06\], body.theme-light .border-white\/10 { border-color: var(--g-border) !important; }
+        body.theme-light .nav-item.active, body.theme-light .nav-item.active span, body.theme-light .bg-gammit-gradient, body.theme-light .bg-gammit-gradient span { color: #FFFFFF !important; }
+        body.theme-light .glass-pill { background: rgba(15, 23, 42, 0.72); color: #FFFFFF !important; }
+        body.theme-light #hero-title, body.theme-light #hero-desc, body.theme-light #hero-meta { color: #FFFFFF !important; }
+
         .bg-gammit-gradient { background: linear-gradient(90deg, #2563EB 0%, #4F46E5 50%, #0EA5E9 100%); }
         .bg-gammit-gradient-hover:hover { background: linear-gradient(90deg, #3B82F6 0%, #6366F1 50%, #38BDF8 100%); }
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: var(--g-bg); }
-        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.3); border-radius: 9999px; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-        .glass-header { background: rgba(14, 12, 26, 0.75); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-bottom: 1px solid rgba(255,255,255,0.07); }
+        .glass-header { background: var(--g-header); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-bottom: 1px solid var(--g-border); }
         .glass-pill { background: rgba(14, 12, 26, 0.78); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 
-        /* Lightweight GPU 8D Spatial Backdrop */
-        #backdrop-8d { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; transition: opacity 0.35s ease; }
+        /* Lightweight GPU Customizable 3D Backdrops */
+        #backdrop-8d { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; transition: opacity 0.35s ease; perspective: 1000px; }
         body.backdrop-8d-off #backdrop-8d { opacity: 0; }
         .orb-8d-1 {
             position: absolute; width: 560px; height: 560px; top: -140px; right: -100px; border-radius: 9999px;
@@ -101,12 +142,30 @@
         }
         .grid-8d-floor {
             position: absolute; inset: -10%;
-            background-image: linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px), linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-image: linear-gradient(to right, var(--g-grid-line) 1px, transparent 1px), linear-gradient(to bottom, var(--g-grid-line) 1px, transparent 1px);
             background-size: 56px 56px;
-            transform: perspective(900px) rotateX(48deg) translate3d(calc(var(--mx) * 16px), calc(var(--my) * 16px), 0);
+            transform: perspective(900px) rotateX(48deg) translate3d(calc(var(--mx) * 18px), calc(var(--my) * 18px), 0);
             mask-image: radial-gradient(ellipse 80% 70% at 50% 60%, #000 20%, transparent 100%);
             -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 60%, #000 20%, transparent 100%);
+            transition: transform 0.2s ease-out, opacity 0.3s ease;
+        }
+        .prism-3d {
+            position: absolute; border-radius: 18px; border: 1px solid var(--g-border);
+            background: linear-gradient(135deg, var(--g-glow-1), var(--g-glow-2));
+            backdrop-filter: blur(4px);
             transition: transform 0.2s ease-out;
+        }
+        .star-layer-1 {
+            position: absolute; inset: -5%;
+            background-image: radial-gradient(2px 2px at 15% 25%, #38bdf8 50%, transparent), radial-gradient(2px 2px at 45% 65%, #818cf8 50%, transparent), radial-gradient(2px 2px at 78% 22%, #34d399 50%, transparent), radial-gradient(1.5px 1.5px at 88% 72%, #f472b6 50%, transparent), radial-gradient(2px 2px at 28% 82%, #60a5fa 50%, transparent);
+            background-size: 280px 280px;
+            transform: translate3d(calc(var(--mx) * -22px), calc(var(--my) * -22px), 0);
+        }
+        .star-layer-2 {
+            position: absolute; inset: -5%;
+            background-image: radial-gradient(1.5px 1.5px at 22% 45%, #94a3b8 60%, transparent), radial-gradient(1.5px 1.5px at 65% 35%, #cbd5e1 60%, transparent), radial-gradient(1.5px 1.5px at 52% 85%, #38bdf8 60%, transparent);
+            background-size: 190px 190px;
+            transform: translate3d(calc(var(--mx) * 34px), calc(var(--my) * 34px), 0);
         }
 
         /* Storefront 3D Card Polish */
@@ -121,11 +180,22 @@
 </head>
 <body data-portal-theme="nebula" class="min-h-screen flex flex-col lg:flex-row antialiased selection:bg-pink-500 selection:text-white">
 
-    <!-- Lightweight GPU 8D Spatial Backdrop -->
+    <!-- Lightweight GPU Customizable 3D Backdrops -->
     <div id="backdrop-8d">
-        <div class="grid-8d-floor"></div>
-        <div class="orb-8d-1"></div>
-        <div class="orb-8d-2"></div>
+        <div id="bd-layer-grid" class="grid-8d-floor"></div>
+        <div id="bd-layer-orbs">
+            <div class="orb-8d-1"></div>
+            <div class="orb-8d-2"></div>
+        </div>
+        <div id="bd-layer-cubes" class="hidden">
+            <div class="prism-3d w-32 h-32 top-[16%] left-[22%]" style="transform: rotateX(22deg) rotateY(calc(var(--mx) * 40deg)) translate3d(calc(var(--mx) * -35px), calc(var(--my) * -35px), 0);"></div>
+            <div class="prism-3d w-44 h-44 top-[55%] right-[12%]" style="transform: rotateX(-18deg) rotateY(calc(var(--mx) * -45deg)) translate3d(calc(var(--mx) * 42px), calc(var(--my) * 32px), 0);"></div>
+            <div class="prism-3d w-24 h-24 bottom-[18%] left-[38%]" style="transform: rotateZ(24deg) translate3d(calc(var(--mx) * 24px), calc(var(--my) * -28px), 0);"></div>
+        </div>
+        <div id="bd-layer-stars" class="hidden">
+            <div class="star-layer-1"></div>
+            <div class="star-layer-2"></div>
+        </div>
     </div>
 
     <!-- ==================== SIDEBAR NAVIGATION ==================== -->
@@ -186,20 +256,28 @@
                 </a>
             </nav>
 
-            <!-- Theme, 8D Backdrop & SFX Controls -->
+            <!-- Theme, 3D Backdrop & SFX Controls -->
             <div class="mt-6 pt-4 border-t border-white/[0.07] space-y-3">
                 <div class="flex items-center justify-between">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-gammit-muted">Theme &amp; FX</span>
-                    <div class="flex items-center gap-1">
-                        <button id="btn-toggle-sfx" onclick="toggleSfx()" class="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-400/35 text-[10px] font-bold text-emerald-300">SFX: ON</button>
-                        <button id="btn-toggle-8d" onclick="toggle8DBackdrop()" class="px-2 py-0.5 rounded-lg bg-cyan-500/15 border border-cyan-400/35 text-[10px] font-bold text-cyan-300">8D: ON</button>
-                    </div>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-gammit-muted">Themes (Light &amp; Dark)</span>
+                    <button id="btn-toggle-sfx" onclick="toggleSfx()" class="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-400/35 text-[10px] font-bold text-emerald-400">SFX: ON</button>
                 </div>
-                <div class="grid grid-cols-4 gap-1.5">
-                    <button onclick="setPortalTheme('nebula')" title="Cyber Nebula" class="h-7 rounded-lg bg-[#1D1933] border border-pink-500/60 flex items-center justify-center text-[10px]">🌌</button>
-                    <button onclick="setPortalTheme('emerald')" title="Aurora Emerald" class="h-7 rounded-lg bg-[#102B27] border border-emerald-400/60 flex items-center justify-center text-[10px]">🌿</button>
-                    <button onclick="setPortalTheme('solar')" title="Solar Flare" class="h-7 rounded-lg bg-[#2B1824] border border-orange-400/60 flex items-center justify-center text-[10px]">🔥</button>
-                    <button onclick="setPortalTheme('cobalt')" title="Midnight Cobalt" class="h-7 rounded-lg bg-[#132142] border border-sky-400/60 flex items-center justify-center text-[10px]">💎</button>
+                <div class="grid grid-cols-3 gap-1.5">
+                    <button onclick="setPortalTheme('white')" title="Pure White (Light)" class="h-7 rounded-lg bg-white text-slate-900 border border-slate-300 flex items-center justify-center text-[10px] font-bold">White</button>
+                    <button onclick="setPortalTheme('sky')" title="Daylight Sky (Light)" class="h-7 rounded-lg bg-sky-100 text-sky-900 border border-sky-300 flex items-center justify-center text-[10px] font-bold">Sky</button>
+                    <button onclick="setPortalTheme('slate')" title="Studio Slate (Dark)" class="h-7 rounded-lg bg-[#0F172A] text-slate-200 border border-slate-600 flex items-center justify-center text-[10px] font-bold">Slate</button>
+                    <button onclick="setPortalTheme('emerald')" title="Aurora Emerald" class="h-7 rounded-lg bg-[#102B27] text-emerald-200 border border-emerald-500/50 flex items-center justify-center text-[10px] font-bold">Emerald</button>
+                    <button onclick="setPortalTheme('solar')" title="Solar Flare" class="h-7 rounded-lg bg-[#2B1824] text-orange-200 border border-orange-500/50 flex items-center justify-center text-[10px] font-bold">Solar</button>
+                    <button onclick="setPortalTheme('cobalt')" title="Midnight Cobalt" class="h-7 rounded-lg bg-[#132142] text-sky-200 border border-sky-500/50 flex items-center justify-center text-[10px] font-bold">Cobalt</button>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-gammit-muted mb-1">3D Backdrop</label>
+                    <select id="backdrop-3d-select" onchange="set3DBackdrop(this.value)" class="w-full bg-gammit-input border border-white/10 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none">
+                        <option value="grid">3D Perspective Grid</option>
+                        <option value="cubes">3D Floating Prisms</option>
+                        <option value="stars">8D Deep Starfield</option>
+                        <option value="none">Clean Minimal (Off)</option>
+                    </select>
                 </div>
             </div>
         </div>
@@ -800,15 +878,21 @@
         function setPortalTheme(theme) {
             playUiSfx(580, 0.06);
             document.body.setAttribute('data-portal-theme', theme);
+            document.body.classList.toggle('theme-light', theme === 'white' || theme === 'sky');
             try { localStorage.setItem('gammit_portal_theme', theme); } catch {}
         }
 
-        function toggle8DBackdrop() {
-            playUiSfx(580, 0.06);
-            state.backdrop8D = !state.backdrop8D;
-            document.body.classList.toggle('backdrop-8d-off', !state.backdrop8D);
-            const btn = document.getElementById('btn-toggle-8d');
-            if (btn) btn.textContent = state.backdrop8D ? '8D: ON' : '8D: OFF';
+        function set3DBackdrop(mode) {
+            playUiSfx(600, 0.06);
+            state.backdrop8D = mode !== 'none';
+            document.body.classList.toggle('backdrop-8d-off', mode === 'none');
+            document.getElementById('bd-layer-grid')?.classList.toggle('hidden', mode !== 'grid');
+            document.getElementById('bd-layer-cubes')?.classList.toggle('hidden', mode !== 'cubes');
+            document.getElementById('bd-layer-stars')?.classList.toggle('hidden', mode !== 'stars');
+            document.getElementById('bd-layer-orbs')?.classList.toggle('hidden', mode === 'none');
+            const sel = document.getElementById('backdrop-3d-select');
+            if (sel && sel.value !== mode) sel.value = mode;
+            try { localStorage.setItem('gammit_3d_backdrop', mode); } catch {}
         }
 
         function selectGiftCard(currency, cardName, btnEl) {
@@ -828,6 +912,8 @@
                 state.recentIds = JSON.parse(localStorage.getItem('gammit_recent_v1') || '[]') || [];
                 const savedTheme = localStorage.getItem('gammit_portal_theme');
                 if (savedTheme) setPortalTheme(savedTheme);
+                const savedBd = localStorage.getItem('gammit_3d_backdrop');
+                if (savedBd) set3DBackdrop(savedBd);
             } catch {}
 
             // Populate In-Game Quick Switcher
