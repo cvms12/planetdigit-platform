@@ -13,6 +13,9 @@
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 14; // 14 days
 const DEVICE_TTL_SECONDS = 60 * 60 * 24 * 365; // 1 year
 const DEFAULT_DAILY_TRIAL_SECONDS = 900; // 15 minutes
+const GC_MAX_PER_HOUR = 10000; // Max 10,000 Gammit Coins per hour (Rs 10 or $1)
+const GC_MIN_WITHDRAW_INR = 1000000; // Rs 1,000 minimum
+const GC_MIN_WITHDRAW_USD = 100000; // $10 minimum
 
 export default {
   async fetch(request, env, ctx) {
@@ -303,6 +306,84 @@ async function handleApiRequest(request, url, env) {
       }
     }
 
+    // Gammit Coins (GCs): Status
+    if (path === '/api/coins/status' && method === 'GET') {
+      if (!currentUser) {
+        return json({
+          balance: 0,
+          totalEarned: 0,
+          hourlyEarned: 0,
+          hourlyCap: GC_MAX_PER_HOUR,
+          minWithdrawInr: GC_MIN_WITHDRAW_INR,
+          minWithdrawUsd: GC_MIN_WITHDRAW_USD,
+          nextPayoutDate: getNextFirstOfMonth(now),
+          withdrawals: [],
+        });
+      }
+      const status = await getCoinsStatus(env.DB, currentUser, now);
+      return json(status);
+    }
+
+    // Gammit Coins (GCs): Active Gameplay Heartbeat (Max 10,000 GCs/hour)
+    if (path === '/api/coins/heartbeat' && method === 'POST') {
+      if (!currentUser) {
+        return json({ error: 'Sign in to collect Gammit Coins (GCs).', requiresLogin: true }, 401);
+      }
+      const result = await recordCoinsHeartbeat(env.DB, currentUser, now);
+      return json(result);
+    }
+
+    // Gammit Coins (GCs): Gift Card Withdrawal (Processed 1st of every month)
+    if (path === '/api/coins/withdraw' && method === 'POST') {
+      if (!currentUser) {
+        return json({ error: 'Please sign in before requesting a withdrawal.' }, 401);
+      }
+      const body = await readJson(request);
+      const currency = String(body?.currency || 'INR').toUpperCase() === 'USD' ? 'USD' : 'INR';
+      const giftCardType = String(body?.giftCardType || (currency === 'INR' ? 'Amazon India' : 'Amazon Global')).slice(0, 48);
+      const deliveryEmail = normalizeEmail(body?.email || currentUser.email);
+
+      if (!isValidEmail(deliveryEmail)) {
+        return json({ error: 'Please provide a valid email address for gift card delivery.' }, 400);
+      }
+
+      const minCoins = currency === 'INR' ? GC_MIN_WITHDRAW_INR : GC_MIN_WITHDRAW_USD;
+      const fiatValue = currency === 'INR' ? 1000 : 10;
+      const currentBalance = Number(currentUser.gc_balance || 0);
+
+      if (currentBalance < minCoins) {
+        return json({
+          error: `Minimum withdrawal for ${currency} is ${minCoins.toLocaleString()} GCs (${currency === 'INR' ? 'Rs 1,000' : '$10'}).`,
+        }, 400);
+      }
+
+      const payoutMonth = getNextPayoutMonth(now);
+      const existingReq = await env.DB.prepare(
+        'SELECT id FROM gc_withdrawals WHERE user_id = ? AND payout_month = ?'
+      ).bind(currentUser.id, payoutMonth).first();
+
+      if (existingReq) {
+        return json({ error: `You already have a withdrawal scheduled for ${payoutMonth}-01 (once every 1st of the month).` }, 409);
+      }
+
+      const withdrawalId = crypto.randomUUID();
+      await env.DB.batch([
+        env.DB.prepare('UPDATE users SET gc_balance = gc_balance - ? WHERE id = ? AND gc_balance >= ?').bind(minCoins, currentUser.id, minCoins),
+        env.DB.prepare(
+          `INSERT INTO gc_withdrawals (id, user_id, email, coins_amount, currency, fiat_value, gift_card_type, status, payout_month, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, 'scheduled_1st', ?, ?)`
+        ).bind(withdrawalId, currentUser.id, deliveryEmail, minCoins, currency, fiatValue, giftCardType, payoutMonth, now),
+      ]);
+
+      currentUser.gc_balance = currentBalance - minCoins;
+      const status = await getCoinsStatus(env.DB, currentUser, now);
+      return json({
+        ok: true,
+        message: `Withdrawal of ${currency === 'INR' ? 'Rs 1,000' : '$10'} (${giftCardType}) scheduled for ${payoutMonth}-01 to ${deliveryEmail}.`,
+        ...status,
+      });
+    }
+
     return json({ error: 'Not found' }, 404);
   } catch (err) {
     console.error(JSON.stringify({ level: 'error', path, message: err?.message || String(err) }));
@@ -482,7 +563,7 @@ async function resolveSessionUser(rawToken, db, now) {
   if (!rawToken) return null;
   const tokenHash = await sha256Hex(rawToken);
   const row = await db.prepare(
-    `SELECT u.id, u.email, u.display_name, u.account_type, u.subscription_expires_at
+    `SELECT u.id, u.email, u.display_name, u.account_type, u.subscription_expires_at, u.gc_balance, u.gc_total_earned
      FROM sessions s
      JOIN users u ON u.id = s.user_id
      WHERE s.token_hash = ? AND s.expires_at > ?`
@@ -589,7 +670,85 @@ function sanitizeUser(user, now) {
     accountType: user.account_type,
     hasActiveSubscription: Boolean(user.subscription_expires_at && user.subscription_expires_at > now),
     subscriptionExpiresAt: user.subscription_expires_at || null,
+    gcBalance: Number(user.gc_balance || 0),
+    gcTotalEarned: Number(user.gc_total_earned || 0),
   };
+}
+
+// ==================== GAMMIT COINS (GCs) ENGINE ====================
+function getNextPayoutMonth(unixSec) {
+  const d = new Date(unixSec * 1000);
+  if (d.getUTCDate() === 1) {
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+  }
+  const next = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1));
+  return `${next.getUTCFullYear()}-${String(next.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
+function getNextFirstOfMonth(unixSec) {
+  return `${getNextPayoutMonth(unixSec)}-01`;
+}
+
+async function getCoinsStatus(db, user, now) {
+  const hourBucket = Math.floor(now / 3600);
+  const capRow = await db.prepare(
+    'SELECT coins_earned FROM gc_hourly_caps WHERE user_id = ? AND hour_bucket = ?'
+  ).bind(user.id, hourBucket).first();
+  const withdrawalsRes = await db.prepare(
+    'SELECT id, email, coins_amount, currency, fiat_value, gift_card_type, status, payout_month, created_at FROM gc_withdrawals WHERE user_id = ? ORDER BY created_at DESC LIMIT 10'
+  ).bind(user.id).all();
+
+  return {
+    balance: Number(user.gc_balance || 0),
+    totalEarned: Number(user.gc_total_earned || 0),
+    hourlyEarned: Number(capRow?.coins_earned || 0),
+    hourlyCap: GC_MAX_PER_HOUR,
+    minWithdrawInr: GC_MIN_WITHDRAW_INR,
+    minWithdrawUsd: GC_MIN_WITHDRAW_USD,
+    nextPayoutDate: getNextFirstOfMonth(now),
+    withdrawals: withdrawalsRes?.results || [],
+  };
+}
+
+async function recordCoinsHeartbeat(db, user, now) {
+  const hourBucket = Math.floor(now / 3600);
+  const capRow = await db.prepare(
+    'SELECT coins_earned, last_coin_heartbeat_at FROM gc_hourly_caps WHERE user_id = ? AND hour_bucket = ?'
+  ).bind(user.id, hourBucket).first();
+
+  const alreadyEarnedThisHour = Number(capRow?.coins_earned || 0);
+  const lastHb = Number(capRow?.last_coin_heartbeat_at || 0);
+
+  let deltaSec = 20;
+  if (lastHb > 0) {
+    const rawDelta = now - lastHb;
+    deltaSec = rawDelta <= 120 ? Math.max(0, Math.min(45, rawDelta)) : 20;
+  }
+
+  // Max 10,000 GCs per hour => ~2.7777 GCs/sec
+  const rawCoins = Math.floor((deltaSec * GC_MAX_PER_HOUR) / 3600);
+  const remainingHourly = Math.max(0, GC_MAX_PER_HOUR - alreadyEarnedThisHour);
+  const credited = Math.min(rawCoins, remainingHourly);
+
+  if (credited > 0) {
+    await db.batch([
+      db.prepare(
+        `INSERT INTO gc_hourly_caps (user_id, hour_bucket, coins_earned, last_coin_heartbeat_at)
+         VALUES (?, ?, ?, ?)
+         ON CONFLICT(user_id, hour_bucket) DO UPDATE SET
+           coins_earned = MIN(${GC_MAX_PER_HOUR}, gc_hourly_caps.coins_earned + ?),
+           last_coin_heartbeat_at = excluded.last_coin_heartbeat_at`
+      ).bind(user.id, hourBucket, credited, now, credited),
+      db.prepare(
+        'UPDATE users SET gc_balance = gc_balance + ?, gc_total_earned = gc_total_earned + ? WHERE id = ?'
+      ).bind(credited, credited, user.id),
+    ]);
+    user.gc_balance = Number(user.gc_balance || 0) + credited;
+    user.gc_total_earned = Number(user.gc_total_earned || 0) + credited;
+  }
+
+  const status = await getCoinsStatus(db, user, now);
+  return { credited, ...status };
 }
 
 function normalizeEmail(email) {
