@@ -80,6 +80,33 @@
             --g-glow-2: rgba(59, 130, 246, 0.12);
             --g-grid-line: rgba(2, 132, 199, 0.06);
         }
+        body[data-portal-theme="mint"] {
+            --g-bg: #ECFDF5;
+            --g-sidebar: #FFFFFF;
+            --g-card: #FFFFFF;
+            --g-text: #064E3B;
+            --g-muted: #047857;
+            --g-input: #D1FAE5;
+            --g-border: rgba(5, 150, 105, 0.16);
+            --g-header: rgba(236, 253, 245, 0.86);
+            --g-glow-1: rgba(16, 185, 129, 0.15);
+            --g-glow-2: rgba(52, 211, 153, 0.12);
+            --g-grid-line: rgba(5, 150, 105, 0.06);
+        }
+        body[data-portal-theme="cyber"] {
+            --g-bg: #03050A;
+            --g-sidebar: #070B14;
+            --g-card: #0B1222;
+            --g-glow-1: rgba(0, 240, 255, 0.18);
+            --g-glow-2: rgba(184, 41, 255, 0.18);
+        }
+        body[data-portal-theme="sunset"] {
+            --g-bg: #1A0E16;
+            --g-sidebar: #24131E;
+            --g-card: #301A28;
+            --g-glow-1: rgba(251, 146, 60, 0.18);
+            --g-glow-2: rgba(244, 63, 94, 0.16);
+        }
         body[data-portal-theme="emerald"] {
             --g-bg: #061412;
             --g-sidebar: #0A201D;
@@ -207,6 +234,23 @@
             <div class="star-layer-1"></div>
             <div class="star-layer-2"></div>
         </div>
+        <!-- PlanetDigit 8D Neural Core Backdrop -->
+        <div id="bd-layer-planetdigit" class="hidden fixed inset-0 pointer-events-none">
+            <div class="grid-8d-floor"></div>
+            <svg viewBox="0 0 600 600" class="absolute right-[-60px] top-1/2 -translate-y-1/2 w-[520px] h-[520px] opacity-35" style="transform: translate3d(calc(var(--mx) * 24px), calc(var(--my) * 24px - 50%), 0);">
+                <circle cx="300" cy="300" r="190" fill="none" stroke="#00f0ff" stroke-width="1.2" stroke-dasharray="8 6"/>
+                <circle cx="300" cy="300" r="145" fill="none" stroke="#b829ff" stroke-width="1.2" stroke-dasharray="4 6"/>
+                <circle cx="300" cy="300" r="95" fill="none" stroke="#00ffa3" stroke-width="1.5"/>
+                <ellipse cx="300" cy="300" rx="220" ry="68" transform="rotate(-24 300 300)" fill="none" stroke="#00f0ff" stroke-width="1.2"/>
+                <ellipse cx="300" cy="300" rx="220" ry="68" transform="rotate(24 300 300)" fill="none" stroke="#b829ff" stroke-width="1.2"/>
+                <circle cx="300" cy="300" r="18" fill="#00f0ff" fill-opacity="0.35" stroke="#00f0ff" stroke-width="2"/>
+            </svg>
+        </div>
+        <!-- 8D Aurora Waves Backdrop -->
+        <div id="bd-layer-aurora" class="hidden fixed inset-0 pointer-events-none">
+            <div class="absolute inset-x-0 top-0 h-80 bg-gradient-to-b from-emerald-500/15 via-cyan-500/10 to-transparent blur-3xl" style="transform: translate3d(calc(var(--mx) * 35px), calc(var(--my) * 18px), 0);"></div>
+            <div class="absolute inset-x-0 bottom-0 h-80 bg-gradient-to-t from-violet-500/15 via-indigo-500/10 to-transparent blur-3xl" style="transform: translate3d(calc(var(--mx) * -35px), calc(var(--my) * -18px), 0);"></div>
+        </div>
     </div>
 
     <!-- ==================== SIDEBAR NAVIGATION ==================== -->
@@ -225,16 +269,21 @@
 
             <!-- Navigation Menu -->
             <nav class="space-y-1" id="sidebar-nav">
-                <button data-nav="all" onclick="switchNav('all')" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-gammit-muted hover:text-white hover:bg-white/5 transition-all">
-                    <div class="flex items-center gap-3">
-                        <i class="ph-duotone ph-squares-four text-lg text-blue-400"></i>
-                        <span>Dashboard &amp; GCs</span>
-                    </div>
-                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 font-bold">Coins</span>
+                <button data-nav="home" onclick="switchNav('home')" class="nav-item active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-white bg-gammit-gradient shadow-lg shadow-blue-500/20 transition-all">
+                    <i class="ph-duotone ph-house text-lg"></i>
+                    <span>Home</span>
                 </button>
 
-                <button data-nav="games" onclick="switchNav('games')" class="nav-item active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-white bg-gammit-gradient shadow-lg shadow-pink-500/20 transition-all">
-                    <i class="ph-fill ph-joystick text-lg"></i>
+                <button data-nav="rewards" onclick="switchNav('rewards')" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-gammit-muted hover:text-white hover:bg-white/5 transition-all">
+                    <div class="flex items-center gap-3">
+                        <i class="ph-duotone ph-coins text-lg text-amber-400"></i>
+                        <span>Rewards</span>
+                    </div>
+                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 font-bold">GCs</span>
+                </button>
+
+                <button data-nav="games" onclick="switchNav('games')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-gammit-muted hover:text-white hover:bg-white/5 transition-all">
+                    <i class="ph-fill ph-joystick text-lg text-sky-400"></i>
                     <span>All 34 Games</span>
                 </button>
 
@@ -276,17 +325,22 @@
                 <div class="grid grid-cols-3 gap-1.5">
                     <button onclick="setPortalTheme('white')" title="Pure White (Light)" class="h-7 rounded-lg bg-white text-slate-900 border border-slate-300 flex items-center justify-center text-[10px] font-bold">White</button>
                     <button onclick="setPortalTheme('sky')" title="Daylight Sky (Light)" class="h-7 rounded-lg bg-sky-100 text-sky-900 border border-sky-300 flex items-center justify-center text-[10px] font-bold">Sky</button>
+                    <button onclick="setPortalTheme('mint')" title="Fresh Mint (Light)" class="h-7 rounded-lg bg-emerald-100 text-emerald-900 border border-emerald-300 flex items-center justify-center text-[10px] font-bold">Mint</button>
                     <button onclick="setPortalTheme('slate')" title="Studio Slate (Dark)" class="h-7 rounded-lg bg-[#0F172A] text-slate-200 border border-slate-600 flex items-center justify-center text-[10px] font-bold">Slate</button>
                     <button onclick="setPortalTheme('emerald')" title="Aurora Emerald" class="h-7 rounded-lg bg-[#102B27] text-emerald-200 border border-emerald-500/50 flex items-center justify-center text-[10px] font-bold">Emerald</button>
                     <button onclick="setPortalTheme('solar')" title="Solar Flare" class="h-7 rounded-lg bg-[#2B1824] text-orange-200 border border-orange-500/50 flex items-center justify-center text-[10px] font-bold">Solar</button>
                     <button onclick="setPortalTheme('cobalt')" title="Midnight Cobalt" class="h-7 rounded-lg bg-[#132142] text-sky-200 border border-sky-500/50 flex items-center justify-center text-[10px] font-bold">Cobalt</button>
+                    <button onclick="setPortalTheme('cyber')" title="PlanetDigit Cyber" class="h-7 rounded-lg bg-[#03050A] text-cyan-300 border border-cyan-500/50 flex items-center justify-center text-[10px] font-bold">Cyber</button>
+                    <button onclick="setPortalTheme('sunset')" title="Dusk Sunset" class="h-7 rounded-lg bg-[#24131E] text-amber-200 border border-amber-500/50 flex items-center justify-center text-[10px] font-bold">Sunset</button>
                 </div>
                 <div>
-                    <label class="block text-[10px] font-bold uppercase tracking-wider text-gammit-muted mb-1">3D Backdrop</label>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-gammit-muted mb-1">3D / 8D Backdrop</label>
                     <select id="backdrop-3d-select" onchange="set3DBackdrop(this.value)" class="w-full bg-gammit-input border border-white/10 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none">
                         <option value="grid">3D Perspective Grid</option>
                         <option value="cubes">3D Floating Prisms</option>
                         <option value="stars">8D Deep Starfield</option>
+                        <option value="planetdigit">PlanetDigit 8D Neural Core</option>
+                        <option value="aurora">8D Aurora Waves</option>
                         <option value="none">Clean Minimal (Off)</option>
                     </select>
                 </div>
@@ -340,7 +394,7 @@
 
                 <!-- Right Header Actions -->
                 <div class="flex items-center gap-2 flex-wrap">
-                    <button onclick="switchNav('all')" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-amber-300 text-xs font-bold transition-colors" title="Open Gammit Coins Dashboard">
+                    <button onclick="switchNav('rewards')" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-amber-300 text-xs font-bold transition-colors" title="Open Gammit Rewards">
                         <i class="ph-fill ph-coins text-sm"></i>
                         <span id="header-gc-badge">0 GC</span>
                     </button>
@@ -356,13 +410,13 @@
                     </button>
 
                     <button id="header-auth-btn" onclick="openAuthModal('login')" class="flex items-center gap-1.5 theme-card hover:brightness-110 border rounded-xl px-3 py-2 text-xs font-semibold text-white transition-all">
-                        <i class="ph-bold ph-sign-in text-sm text-pink-400"></i>
+                        <i class="ph-bold ph-sign-in text-sm text-sky-400"></i>
                         <span class="hidden sm:inline">Sign In</span>
                     </button>
 
-                    <div onclick="openAuthModal('login')" class="cursor-pointer flex items-center gap-2 theme-card border rounded-xl p-1 pr-2.5">
+                    <div id="header-user-pill" onclick="openAuthModal('login')" class="hidden cursor-pointer flex items-center gap-2 theme-card border rounded-xl p-1 pr-2.5">
                         <div id="header-user-avatar" class="w-7 h-7 rounded-lg bg-gammit-gradient flex items-center justify-center font-display font-bold text-[11px] text-white">GP</div>
-                        <span id="header-domain-label" class="hidden sm:inline text-xs font-semibold text-slate-200 max-w-[100px] truncate">Guest</span>
+                        <span id="header-domain-label" class="hidden sm:inline text-xs font-semibold text-slate-200 max-w-[100px] truncate">Account</span>
                     </div>
                 </div>
             </div>
@@ -516,12 +570,12 @@
 
                             <div class="grid grid-cols-2 gap-2.5 pt-1">
                                 <div class="p-3 rounded-2xl bg-black/25 border border-white/[0.06]">
-                                    <div class="text-[10px] uppercase tracking-wider text-gammit-muted">Guest Pass</div>
-                                    <div class="font-display font-bold text-sm text-sky-300 mt-0.5">15 Min / Day</div>
+                                    <div class="text-[10px] uppercase tracking-wider text-gammit-muted">Library</div>
+                                    <div class="font-display font-bold text-sm text-sky-300 mt-0.5">34+ Games</div>
                                 </div>
                                 <div class="p-3 rounded-2xl bg-black/25 border border-white/[0.06]">
-                                    <div class="text-[10px] uppercase tracking-wider text-gammit-muted">Mathipie SSO</div>
-                                    <div class="font-display font-bold text-sm text-emerald-300 mt-0.5">Included</div>
+                                    <div class="text-[10px] uppercase tracking-wider text-gammit-muted">Modes</div>
+                                    <div class="font-display font-bold text-sm text-emerald-300 mt-0.5">Word • Math • PvP</div>
                                 </div>
                             </div>
                         </div>
@@ -889,7 +943,7 @@
         function setPortalTheme(theme) {
             playUiSfx(580, 0.06);
             document.body.setAttribute('data-portal-theme', theme);
-            document.body.classList.toggle('theme-light', theme === 'white' || theme === 'sky');
+            document.body.classList.toggle('theme-light', theme === 'white' || theme === 'sky' || theme === 'mint');
             try { localStorage.setItem('gammit_portal_theme', theme); } catch {}
         }
 
@@ -900,6 +954,8 @@
             document.getElementById('bd-layer-grid')?.classList.toggle('hidden', mode !== 'grid');
             document.getElementById('bd-layer-cubes')?.classList.toggle('hidden', mode !== 'cubes');
             document.getElementById('bd-layer-stars')?.classList.toggle('hidden', mode !== 'stars');
+            document.getElementById('bd-layer-planetdigit')?.classList.toggle('hidden', mode !== 'planetdigit');
+            document.getElementById('bd-layer-aurora')?.classList.toggle('hidden', mode !== 'aurora');
             document.getElementById('bd-layer-orbs')?.classList.toggle('hidden', mode === 'none');
             const sel = document.getElementById('backdrop-3d-select');
             if (sel && sel.value !== mode) sel.value = mode;
@@ -1028,12 +1084,12 @@
             document.querySelectorAll('.nav-item').forEach(btn => {
                 const active = btn.dataset.nav === navKey;
                 btn.className = active
-                    ? 'nav-item active w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-white bg-gammit-gradient shadow-lg shadow-pink-500/20 transition-all'
+                    ? 'nav-item active w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-white bg-gammit-gradient shadow-lg shadow-blue-500/20 transition-all'
                     : 'nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-gammit-muted hover:text-white hover:bg-white/5 transition-all';
             });
-            const headings = { all: 'Dashboard & All Games', games: 'Popular Games', featured: 'Trending & Featured', favorites: 'Your Favorite Games', embedded: 'Max-Screen Instant Games', external: 'Multiplayer Live Arenas' };
+            const headings = { home: 'Home — Featured & All Games', rewards: 'Rewards & Gammit Coins', games: 'Popular Games', featured: 'Trending & Featured', favorites: 'Your Favorite Games', embedded: 'Max-Screen Instant Games', external: 'Multiplayer Live Arenas' };
             document.getElementById('catalog-heading').textContent = headings[navKey] || 'Popular Games';
-            document.getElementById('gc-dashboard-section').classList.toggle('hidden', navKey !== 'all');
+            document.getElementById('gc-dashboard-section').classList.toggle('hidden', navKey !== 'rewards');
             const sidebar = document.getElementById('sidebar');
             if (!sidebar.classList.contains('-translate-x-full') && window.innerWidth < 1024) toggleMobileSidebar();
             renderGamesGrid();
