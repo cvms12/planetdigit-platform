@@ -1,10 +1,12 @@
 /**
- * Gammit Auth, Mathipie Student Verification, 15-Min Daily Trial & Subscription Code Client
+ * Gammit Auth, Mathipie Student Verification, 15-Min Daily Trial,
+ * Subscription Code (Login-Gated) & Gammit Coins (GCs) Client
  */
 (function () {
   const HEARTBEAT_INTERVAL_MS = 20000;
   let heartbeatTimer = null;
   let localCountdownTimer = null;
+  let isGameActive = false;
 
   const authState = {
     user: null,
@@ -15,6 +17,16 @@
       secondsUsed: 0,
       secondsRemaining: 900,
       dailyLimit: 900,
+    },
+    coins: {
+      balance: 0,
+      totalEarned: 0,
+      hourlyEarned: 0,
+      hourlyCap: 10000,
+      minWithdrawInr: 1000000,
+      minWithdrawUsd: 100000,
+      nextPayoutDate: '',
+      withdrawals: [],
     },
     apiAvailable: true,
   };
@@ -55,6 +67,44 @@
     return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
   }
 
+  function updateCoinsUI() {
+    const { balance, hourlyEarned, hourlyCap, nextPayoutDate, withdrawals } = authState.coins;
+    const headerGc = document.getElementById('header-gc-badge');
+    const dashBal = document.getElementById('gc-balance-text');
+    const dashFiat = document.getElementById('gc-fiat-text');
+    const dashHourly = document.getElementById('gc-hourly-text');
+    const dashBar = document.getElementById('gc-hourly-bar');
+    const payoutDateEl = document.getElementById('gc-next-payout-date');
+    const listEl = document.getElementById('gc-withdrawals-list');
+
+    if (headerGc) headerGc.textContent = `${balance.toLocaleString()} GC`;
+    if (dashBal) dashBal.textContent = `${balance.toLocaleString()} GCs`;
+    if (dashFiat) {
+      const inr = ((balance / 10000) * 10).toFixed(2);
+      const usd = (balance / 10000).toFixed(2);
+      dashFiat.textContent = `≈ ₹${inr} INR / $${usd} USD`;
+    }
+    if (dashHourly) dashHourly.textContent = `${hourlyEarned.toLocaleString()} / ${hourlyCap.toLocaleString()} GCs this hour`;
+    if (dashBar) dashBar.style.width = `${Math.min(100, (hourlyEarned / hourlyCap) * 100).toFixed(1)}%`;
+    if (payoutDateEl && nextPayoutDate) payoutDateEl.textContent = nextPayoutDate;
+
+    if (listEl) {
+      if (!withdrawals || withdrawals.length === 0) {
+        listEl.innerHTML = `<div class="text-xs text-gammit-muted">No gift card withdrawals scheduled yet.</div>`;
+      } else {
+        listEl.innerHTML = withdrawals.map((w) => `
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-gammit-input border border-gammit-border/60 text-xs">
+            <div>
+              <div class="font-bold text-white">${w.gift_card_type} (${w.currency === 'INR' ? '₹' + w.fiat_value : '$' + w.fiat_value})</div>
+              <div class="text-[11px] text-gammit-muted">${w.email} • Payout: ${w.payout_month}-01</div>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">${w.status}</span>
+          </div>
+        `).join('');
+      }
+    }
+  }
+
   function updateAuthAndTrialUI() {
     const pill = document.getElementById('trial-status-pill');
     const trialText = document.getElementById('trial-timer-text');
@@ -64,6 +114,10 @@
     const lockOverlay = document.getElementById('trial-lock-overlay');
     const sideStatus = document.getElementById('sidebar-access-status');
 
+    // Login-first gate for Subscription Code tab
+    const redeemLoginReq = document.getElementById('redeem-login-required');
+    const redeemFormBox = document.getElementById('redeem-form-box');
+
     const { user, trial } = authState;
 
     if (user) {
@@ -72,12 +126,16 @@
       if (authBtn) {
         authBtn.innerHTML = `<i class="ph-bold ph-user-circle text-base text-emerald-400"></i><span class="hidden sm:inline">Account</span>`;
       }
+      if (redeemLoginReq) redeemLoginReq.classList.add('hidden');
+      if (redeemFormBox) redeemFormBox.classList.remove('hidden');
     } else {
       if (userLabel) userLabel.textContent = 'Guest (Trial)';
       if (userAvatar) userAvatar.textContent = 'GP';
       if (authBtn) {
         authBtn.innerHTML = `<i class="ph-bold ph-sign-in text-base text-pink-400"></i><span class="hidden sm:inline">Sign In</span>`;
       }
+      if (redeemLoginReq) redeemLoginReq.classList.remove('hidden');
+      if (redeemFormBox) redeemFormBox.classList.add('hidden');
     }
 
     if (trial.unlimited) {
@@ -107,7 +165,6 @@
       }
     }
 
-    // Update account modal summary if open
     const accSummary = document.getElementById('account-status-summary');
     if (accSummary) {
       if (user) {
@@ -124,6 +181,8 @@
         accSummary.innerHTML = `<div class="text-xs text-gammit-muted">Not signed in. Playing on 15-minute daily free trial.</div>`;
       }
     }
+
+    updateCoinsUI();
   }
 
   async function syncSessionAndTrial() {
@@ -135,22 +194,33 @@
       }
       if (res.data.user !== undefined) authState.user = res.data.user;
       if (res.data.trial) authState.trial = res.data.trial;
+      const coinRes = await apiFetch('/api/coins/status', { method: 'GET' });
+      if (coinRes.ok && coinRes.data) authState.coins = coinRes.data;
       updateAuthAndTrialUI();
     } catch {
       authState.apiAvailable = false;
     }
   }
 
-  async function sendTrialHeartbeat() {
-    if (!authState.apiAvailable || authState.trial.unlimited) return;
-    try {
-      const res = await apiFetch('/api/trial/heartbeat', { method: 'POST', body: '{}' });
-      if (res.data && typeof res.data.secondsRemaining === 'number') {
-        authState.trial = res.data;
-        updateAuthAndTrialUI();
-      }
-    } catch {
-      // Ignore transient network errors
+  async function sendHeartbeats() {
+    if (!authState.apiAvailable) return;
+    if (!authState.trial.unlimited) {
+      try {
+        const res = await apiFetch('/api/trial/heartbeat', { method: 'POST', body: '{}' });
+        if (res.data && typeof res.data.secondsRemaining === 'number') {
+          authState.trial = res.data;
+          updateAuthAndTrialUI();
+        }
+      } catch {}
+    }
+    if (isGameActive && authState.user) {
+      try {
+        const cRes = await apiFetch('/api/coins/heartbeat', { method: 'POST', body: '{}' });
+        if (cRes.ok && cRes.data) {
+          authState.coins = cRes.data;
+          updateCoinsUI();
+        }
+      } catch {}
     }
   }
 
@@ -158,19 +228,22 @@
     if (heartbeatTimer) clearInterval(heartbeatTimer);
     if (localCountdownTimer) clearInterval(localCountdownTimer);
 
-    heartbeatTimer = setInterval(sendTrialHeartbeat, HEARTBEAT_INTERVAL_MS);
+    heartbeatTimer = setInterval(sendHeartbeats, HEARTBEAT_INTERVAL_MS);
     localCountdownTimer = setInterval(() => {
       if (!authState.trial.unlimited && authState.trial.allowed && authState.trial.secondsRemaining > 0) {
         authState.trial.secondsRemaining = Math.max(0, authState.trial.secondsRemaining - 1);
         updateAuthAndTrialUI();
         if (authState.trial.secondsRemaining === 0) {
-          sendTrialHeartbeat();
+          sendHeartbeats();
         }
       }
     }, 1000);
   }
 
-  // Gate game launches when trial is expired
+  window.setGammitPlayingActive = function (active) {
+    isGameActive = Boolean(active);
+  };
+
   window.canLaunchGammitGame = function () {
     if (authState.trial.unlimited || authState.trial.allowed) return true;
     const lockOverlay = document.getElementById('trial-lock-overlay');
@@ -220,14 +293,11 @@
     e.preventDefault();
     const email = document.getElementById('login-email').value.trim();
     const password = document.getElementById('login-password').value;
-    const res = await apiFetch('/api/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({ email, password }),
-    });
+    const res = await apiFetch('/api/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) });
     if (!res.ok) return showAuthError(res.data.error || 'Login failed');
     authState.user = res.data.user;
     authState.trial = res.data.trial;
-    updateAuthAndTrialUI();
+    await syncSessionAndTrial();
     window.closeAuthModal();
     if (typeof window.showToast === 'function') window.showToast('Signed in to Gammit!');
   };
@@ -237,14 +307,11 @@
     const displayName = document.getElementById('reg-name').value.trim();
     const email = document.getElementById('reg-email').value.trim();
     const password = document.getElementById('reg-password').value;
-    const res = await apiFetch('/api/auth/register', {
-      method: 'POST',
-      body: JSON.stringify({ displayName, email, password }),
-    });
+    const res = await apiFetch('/api/auth/register', { method: 'POST', body: JSON.stringify({ displayName, email, password }) });
     if (!res.ok) return showAuthError(res.data.error || 'Registration failed');
     authState.user = res.data.user;
     authState.trial = res.data.trial;
-    updateAuthAndTrialUI();
+    await syncSessionAndTrial();
     window.closeAuthModal();
     if (typeof window.showToast === 'function') window.showToast('Account created!');
   };
@@ -252,14 +319,11 @@
   window.handleMathipieVerify = async function (e) {
     e.preventDefault();
     const email = document.getElementById('mathipie-email').value.trim();
-    const res = await apiFetch('/api/auth/mathipie-verify', {
-      method: 'POST',
-      body: JSON.stringify({ email }),
-    });
+    const res = await apiFetch('/api/auth/mathipie-verify', { method: 'POST', body: JSON.stringify({ email }) });
     if (!res.ok) return showAuthError(res.data.error || 'Mathipie verification failed');
     authState.user = res.data.user;
     authState.trial = res.data.trial;
-    updateAuthAndTrialUI();
+    await syncSessionAndTrial();
     window.closeAuthModal();
     if (typeof window.showToast === 'function') window.showToast('Mathipie Student Verified! Unlimited access unlocked.');
   };
@@ -267,17 +331,42 @@
   window.handleRedeemCode = async function (e) {
     e.preventDefault();
     const code = document.getElementById('redeem-code-input').value.trim();
-    const res = await apiFetch('/api/subscription/redeem', {
-      method: 'POST',
-      body: JSON.stringify({ code }),
-    });
+    const res = await apiFetch('/api/subscription/redeem', { method: 'POST', body: JSON.stringify({ code }) });
     if (!res.ok) return showAuthError(res.data.error || 'Could not redeem code');
     authState.user = res.data.user;
     authState.trial = res.data.trial;
     updateAuthAndTrialUI();
     window.closeAuthModal();
-    if (typeof window.showToast === 'function') {
-      window.showToast(`Code redeemed! ${res.data.planName} active.`);
+    if (typeof window.showToast === 'function') window.showToast(`Code redeemed! ${res.data.planName} active.`);
+  };
+
+  window.handleGcWithdraw = async function (e) {
+    e.preventDefault();
+    const feedback = document.getElementById('gc-withdraw-feedback');
+    if (!authState.user) {
+      window.openAuthModal('login');
+      return;
+    }
+    const currency = document.getElementById('gc-withdraw-currency').value;
+    const giftCardType = document.getElementById('gc-withdraw-card').value;
+    const email = document.getElementById('gc-withdraw-email').value.trim() || authState.user.email;
+
+    const res = await apiFetch('/api/coins/withdraw', {
+      method: 'POST',
+      body: JSON.stringify({ currency, giftCardType, email }),
+    });
+    if (!res.ok) {
+      if (feedback) {
+        feedback.textContent = res.data.error || 'Withdrawal failed';
+        feedback.className = 'text-xs font-semibold text-rose-400 mt-2';
+      }
+      return;
+    }
+    authState.coins = res.data;
+    updateCoinsUI();
+    if (feedback) {
+      feedback.textContent = res.data.message || 'Withdrawal scheduled for the 1st of the month!';
+      feedback.className = 'text-xs font-semibold text-emerald-400 mt-2';
     }
   };
 
