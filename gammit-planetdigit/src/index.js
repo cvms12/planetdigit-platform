@@ -149,11 +149,21 @@ async function handleApiRequest(request, url, env) {
 
       const body = await readJson(request);
       const email = normalizeEmail(body?.email);
+      const otp = String(body?.otp || '').trim();
       if (!isValidEmail(email)) return json({ error: 'Please enter a valid Mathipie student email.' }, 400);
 
-      const verification = await verifyMathipieStudent(email, env);
+      const verification = await verifyMathipieStudent(email, env, otp);
       if (!verification.isStudent || !verification.active) {
-        return json({ error: 'Email not found as an active Mathipie student.' }, 403);
+        return json({ error: verification.error || 'Email not found as an active Mathipie student.' }, 403);
+      }
+      if (verification.otpRequired) {
+        return json({
+          otpRequired: true,
+          message: verification.message || 'A 6-digit OTP has been sent to your Mathipie email.',
+        }, 200);
+      }
+      if (verification.otpError) {
+        return json({ error: verification.otpError }, 400);
       }
 
       let user = await env.DB.prepare(
@@ -397,7 +407,7 @@ async function handleApiRequest(request, url, env) {
 }
 
 // ==================== MATHIPIE READ-ONLY VERIFICATION ====================
-async function verifyMathipieStudent(email, env) {
+async function verifyMathipieStudent(email, env, otp = '') {
   // Optional test allowlist for local/staging testing without Mathipie live server
   if (env.MATHIPIE_TEST_STUDENTS) {
     const allowed = env.MATHIPIE_TEST_STUDENTS.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
@@ -411,19 +421,36 @@ async function verifyMathipieStudent(email, env) {
   }
 
   try {
+    const endpoint = otp
+      ? env.MATHIPIE_VERIFY_URL.replace(/\/api\/verify-student\/?$/, '/api/verify-student/confirm')
+      : env.MATHIPIE_VERIFY_URL;
+    const internalPath = otp ? '/api/verify-student/confirm' : '/api/verify-student';
     const reqInit = {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         ...(env.MATHIPIE_API_KEY ? { 'X-Mathipie-Api-Key': env.MATHIPIE_API_KEY } : {}),
       },
-      body: JSON.stringify({ email }),
+      body: JSON.stringify(otp ? { email, otp } : { email }),
     };
     const res = env.MATHIPIE_API
-      ? await env.MATHIPIE_API.fetch('https://mathipie-internal/api/verify-student', reqInit)
-      : await fetch(env.MATHIPIE_VERIFY_URL, reqInit);
-    if (!res.ok) return { isStudent: false, active: false };
-    const data = await res.json();
+      ? await env.MATHIPIE_API.fetch(`https://mathipie-internal${internalPath}`, reqInit)
+      : await fetch(endpoint, reqInit);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      if (otp && res.status === 400) {
+        return { isStudent: true, active: true, otpError: data?.error || 'Invalid or expired OTP.' };
+      }
+      return { isStudent: false, active: false, error: data?.error };
+    }
+    if (!otp && data?.otpRequired) {
+      return {
+        isStudent: Boolean(data?.isStudent),
+        active: Boolean(data?.active ?? data?.isStudent),
+        otpRequired: true,
+        message: data?.message,
+      };
+    }
     return {
       isStudent: Boolean(data?.isStudent),
       active: Boolean(data?.active ?? data?.isStudent),

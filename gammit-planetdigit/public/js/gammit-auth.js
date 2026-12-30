@@ -437,10 +437,36 @@
   window.handleMathipieVerify = async function (e) {
     e.preventDefault();
     const email = document.getElementById('mathipie-email').value.trim();
-    const res = await apiFetch('/api/auth/mathipie-verify', { method: 'POST', body: JSON.stringify({ email }) });
+    const otpBox = document.getElementById('mathipie-otp-box');
+    const otpInput = document.getElementById('mathipie-otp');
+    const otpInfo = document.getElementById('mathipie-otp-info');
+    const btn = document.getElementById('mathipie-submit-btn');
+    const otp = otpBox && !otpBox.classList.contains('hidden') ? (otpInput?.value || '').trim() : '';
+
+    if (otpBox && !otpBox.classList.contains('hidden') && !/^\d{6}$/.test(otp)) {
+      return showAuthError('Please enter the 6-digit OTP sent to your Mathipie email.');
+    }
+
+    const res = await apiFetch('/api/auth/mathipie-verify', {
+      method: 'POST',
+      body: JSON.stringify(otp ? { email, otp } : { email })
+    });
     if (!res.ok) return showAuthError(res.data.error || 'Mathipie verification failed');
+
+    if (res.data.otpRequired) {
+      if (otpBox) otpBox.classList.remove('hidden');
+      if (otpInfo) otpInfo.textContent = res.data.message || 'A 6-digit OTP has been sent to your Mathipie email.';
+      if (btn) btn.textContent = 'Confirm OTP & Unlock';
+      if (otpInput) otpInput.focus();
+      showAuthError('');
+      return;
+    }
+
     authState.user = res.data.user;
     authState.trial = res.data.trial;
+    if (otpBox) otpBox.classList.add('hidden');
+    if (otpInput) otpInput.value = '';
+    if (btn) btn.textContent = 'Send Verification OTP';
     await syncSessionAndTrial();
     window.closeAuthModal();
     if (typeof window.showToast === 'function') window.showToast('Mathipie Student Verified! Unlimited access unlocked.');

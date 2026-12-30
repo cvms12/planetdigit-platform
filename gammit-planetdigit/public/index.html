@@ -742,12 +742,17 @@
             </form>
 
             <form id="auth-panel-mathipie" onsubmit="handleMathipieVerify(event)" class="hidden space-y-3">
-                <p class="text-xs text-slate-300 leading-relaxed">Are you a <strong class="text-indigo-300">Mathipie</strong> student? Enter your Mathipie Email ID to unlock unlimited Gammit access.</p>
+                <p class="text-xs text-slate-300 leading-relaxed">Are you a <strong class="text-indigo-300">Mathipie</strong> student? Enter your Mathipie Email ID and verify with a 6-digit OTP.</p>
                 <div>
                     <label class="block text-xs font-semibold text-slate-300 mb-1">Mathipie Student Email ID</label>
                     <input type="email" id="mathipie-email" required placeholder="student@mathipie.com" class="w-full bg-gammit-input border border-white/10 focus:border-indigo-400 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-white">
                 </div>
-                <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white shadow-lg">Verify Mathipie Student Email</button>
+                <div id="mathipie-otp-box" class="hidden space-y-1.5">
+                    <div id="mathipie-otp-info" class="text-[11px] text-emerald-300 font-semibold">A 6-digit OTP has been sent to your Mathipie email.</div>
+                    <label class="block text-xs font-semibold text-slate-300">6-Digit OTP Code</label>
+                    <input type="text" id="mathipie-otp" inputmode="numeric" maxlength="6" placeholder="123456" class="w-full bg-gammit-input border border-white/10 focus:border-indigo-400 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-white tracking-widest text-center font-mono">
+                </div>
+                <button id="mathipie-submit-btn" type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white shadow-lg">Send Verification OTP</button>
             </form>
 
             <div id="auth-panel-redeem" class="hidden space-y-3">
