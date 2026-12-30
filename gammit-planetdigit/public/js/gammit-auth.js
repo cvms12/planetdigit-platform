@@ -161,9 +161,9 @@
 
       if (!trial.allowed) {
         if (typeof window.closeEmbedPlayer === 'function') window.closeEmbedPlayer();
-        if (lockOverlay) lockOverlay.classList.remove('hidden');
-      } else if (lockOverlay) {
-        lockOverlay.classList.add('hidden');
+        ensureDynamicLockOverlay(true);
+      } else {
+        ensureDynamicLockOverlay(false);
       }
     }
 
@@ -188,6 +188,7 @@
   }
 
   const TRIAL_STORAGE_KEY = 'gammit_trial_v1';
+  const trialChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('gammit_trial_sync') : null;
 
   function getTodayUtc() {
     return new Date().toISOString().slice(0, 10);
@@ -203,14 +204,66 @@
     return 0;
   }
 
-  function saveLocalTrialUsed(secondsUsed) {
+  function saveLocalTrialUsed(secondsUsed, broadcast = true) {
+    const clamped = Math.min(900, Math.max(0, Math.floor(secondsUsed)));
     try {
       localStorage.setItem(TRIAL_STORAGE_KEY, JSON.stringify({
         utcDate: getTodayUtc(),
-        secondsUsed: Math.min(900, Math.max(0, Math.floor(secondsUsed))),
+        secondsUsed: clamped,
       }));
     } catch {}
+    if (broadcast && trialChannel) {
+      try { trialChannel.postMessage({ type: 'trial_sync', utcDate: getTodayUtc(), secondsUsed: clamped }); } catch {}
+    }
   }
+
+  function ensureDynamicLockOverlay(show) {
+    let el = document.getElementById('trial-lock-overlay') || document.getElementById('gammit-dynamic-lock');
+    if (!el && show) {
+      el = document.createElement('div');
+      el.id = 'gammit-dynamic-lock';
+      el.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(8,7,16,0.96);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:24px;color:#fff;font-family:Inter,sans-serif;text-align:center;';
+      el.innerHTML = `
+        <div style="max-width:420px;width:100%;background:#151226;border:1px solid rgba(255,255,255,0.14);border-radius:24px;padding:28px;box-shadow:0 24px 60px rgba(0,0,0,0.6);">
+          <div style="font-size:32px;margin-bottom:10px;">🔒</div>
+          <h2 style="font-size:20px;font-weight:800;margin:0 0 8px;">Daily 15-Minute Free Trial Complete</h2>
+          <p style="font-size:13px;color:#94a3b8;line-height:1.5;margin:0 0 18px;">Your 15-minute daily free session has ended and resets at UTC midnight. Sign in with a Mathipie Student Email or redeem a Subscription Code on the Gammit portal to continue.</p>
+          <a href="./index.html" target="_top" style="display:inline-block;padding:10px 20px;border-radius:12px;background:linear-gradient(90deg,#2563EB,#4F46E5);color:#fff;font-weight:700;font-size:13px;text-decoration:none;">Go to Gammit Sign In</a>
+        </div>
+      `;
+      document.body.appendChild(el);
+    }
+    if (el) {
+      el.classList.toggle('hidden', !show);
+      if (el.id === 'gammit-dynamic-lock') el.style.display = show ? 'flex' : 'none';
+    }
+  }
+
+  if (trialChannel) {
+    trialChannel.onmessage = (ev) => {
+      const msg = ev.data;
+      if (msg && msg.type === 'trial_sync' && msg.utcDate === getTodayUtc() && !authState.trial.unlimited) {
+        if (msg.secondsUsed > (authState.trial.secondsUsed || 0)) {
+          authState.trial.secondsUsed = msg.secondsUsed;
+          authState.trial.secondsRemaining = Math.max(0, 900 - msg.secondsUsed);
+          authState.trial.allowed = authState.trial.secondsRemaining > 0;
+          updateAuthAndTrialUI();
+        }
+      }
+    };
+  }
+
+  window.addEventListener('storage', (ev) => {
+    if (ev.key === TRIAL_STORAGE_KEY && !authState.trial.unlimited) {
+      const used = loadLocalTrialUsed();
+      if (used > (authState.trial.secondsUsed || 0)) {
+        authState.trial.secondsUsed = used;
+        authState.trial.secondsRemaining = Math.max(0, 900 - used);
+        authState.trial.allowed = authState.trial.secondsRemaining > 0;
+        updateAuthAndTrialUI();
+      }
+    }
+  });
 
   async function syncSessionAndTrial() {
     const localUsed = loadLocalTrialUsed();
@@ -298,10 +351,13 @@
     isGameActive = Boolean(active);
   };
 
+  window.isGammitTrialLocked = function () {
+    return !authState.trial.unlimited && !authState.trial.allowed;
+  };
+
   window.canLaunchGammitGame = function () {
     if (authState.trial.unlimited || authState.trial.allowed) return true;
-    const lockOverlay = document.getElementById('trial-lock-overlay');
-    if (lockOverlay) lockOverlay.classList.remove('hidden');
+    ensureDynamicLockOverlay(true);
     return false;
   };
 
