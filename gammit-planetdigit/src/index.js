@@ -253,6 +253,61 @@ async function handleApiRequest(request, url, env) {
         'SELECT code, plan_name, duration_days, max_uses, uses_count, expires_at, is_active FROM subscription_codes WHERE code = ?'
       ).bind(code).first();
 
+      if (!codeRow && /^\d{20}$/.test(code)) {
+        const couponPayload = JSON.stringify({ code, userEmail: currentUser.email, userId: currentUser.id });
+        const couponHeaders = { 'Content-Type': 'application/json' };
+        let couponResp;
+        try {
+          if (env.MATHIPIE_API) {
+            couponResp = await env.MATHIPIE_API.fetch('https://cvms12-student-hub-api.internal/api/gammit/redeem-coupon', {
+              method: 'POST',
+              headers: couponHeaders,
+              body: couponPayload,
+            });
+          } else {
+            const baseOrigin = new URL(env.MATHIPIE_VERIFY_URL || 'https://cvms12-student-hub-api.collabs-vms.workers.dev/api/verify-student').origin;
+            couponResp = await fetch(`${baseOrigin}/api/gammit/redeem-coupon`, {
+              method: 'POST',
+              headers: couponHeaders,
+              body: couponPayload,
+            });
+          }
+        } catch {
+          return json({ error: 'Unable to reach Mathipie coupon verification service.' }, 502);
+        }
+
+        const couponData = await couponResp.json().catch(() => ({}));
+        if (!couponResp.ok || !couponData?.ok) {
+          return json({ error: couponData?.error || 'Invalid or already used 20-digit Gammit coupon.' }, couponResp.status || 404);
+        }
+
+        const durationDays = Number(couponData.durationDays || 30);
+        const planName = couponData.planName || 'Unlimited Gammit Monthly Pass';
+        const baseTime = currentUser.subscription_expires_at && currentUser.subscription_expires_at > now
+          ? currentUser.subscription_expires_at
+          : now;
+        const newExpiry = baseTime + durationDays * 86400;
+
+        await env.DB.batch([
+          env.DB.prepare(
+            `INSERT OR IGNORE INTO subscription_codes (code, plan_name, duration_days, max_uses, uses_count, is_active, created_at)
+             VALUES (?, ?, ?, 1, 1, 1, ?)`
+          ).bind(code, planName, durationDays, now),
+          env.DB.prepare('INSERT INTO code_redemptions (id, code, user_id, redeemed_at) VALUES (?, ?, ?, ?)').bind(crypto.randomUUID(), code, currentUser.id, now),
+          env.DB.prepare('UPDATE users SET subscription_expires_at = ? WHERE id = ?').bind(newExpiry, currentUser.id),
+        ]);
+
+        currentUser.subscription_expires_at = newExpiry;
+        const trial = await getTrialStatus(env, currentUser, deviceInfo.deviceId, ipHash, fpHash, now);
+        return json({
+          ok: true,
+          planName,
+          durationDays,
+          user: sanitizeUser(currentUser, now),
+          trial,
+        });
+      }
+
       if (!codeRow || codeRow.is_active !== 1) {
         return json({ error: 'Invalid or inactive subscription code.' }, 404);
       }
