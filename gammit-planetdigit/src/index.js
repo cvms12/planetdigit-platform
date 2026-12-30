@@ -253,7 +253,7 @@ async function handleApiRequest(request, url, env) {
         'SELECT code, plan_name, duration_days, max_uses, uses_count, expires_at, is_active FROM subscription_codes WHERE code = ?'
       ).bind(code).first();
 
-      if (!codeRow && /^\d{20}$/.test(code)) {
+      if (!codeRow && /^[A-Z0-9]{20}$/.test(code)) {
         const couponPayload = JSON.stringify({ code, userEmail: currentUser.email, userId: currentUser.id });
         const couponHeaders = { 'Content-Type': 'application/json' };
         let couponResp;
