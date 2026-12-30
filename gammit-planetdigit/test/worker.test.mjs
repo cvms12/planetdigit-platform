@@ -1,0 +1,311 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import worker from '../src/index.js';
+
+/**
+ * Lightweight in-memory D1 mock tailored for the Gammit schema & queries.
+ */
+function createMockD1() {
+  const users = new Map(); // id -> row
+  const usersByEmail = new Map(); // email -> id
+  const sessions = new Map(); // token_hash -> row
+  const dailyTrials = new Map(); // `${subject_key}|${usage_date_utc}` -> row
+  const codes = new Map(); // code -> row
+  const redemptions = new Set(); // `${code}|${user_id}`
+  const rateLimits = new Map(); // rate_key -> row
+
+  // Seed default code
+  codes.set('GAMMIT-PRO-30D', {
+    code: 'GAMMIT-PRO-30D',
+    plan_name: 'Gammit Pro 30 Days',
+    duration_days: 30,
+    max_uses: 100,
+    uses_count: 0,
+    expires_at: null,
+    is_active: 1,
+    created_at: 1767052800,
+  });
+
+  function exec(sql, params) {
+    const s = sql.replace(/\s+/g, ' ').trim();
+
+    if (s.startsWith('SELECT id FROM users WHERE email = ?')) {
+      const id = usersByEmail.get(params[0]);
+      return { first: id ? { id } : null };
+    }
+    if (s.startsWith('INSERT INTO users')) {
+      if (s.includes("'mathipie_student'")) {
+        const [id, email, display_name, mathipie_verified_at, created_at] = params;
+        const row = { id, email, password_hash: null, password_salt: null, display_name, account_type: 'mathipie_student', mathipie_verified_at, subscription_expires_at: null, created_at };
+        users.set(id, row);
+        usersByEmail.set(email, id);
+      } else {
+        const [id, email, password_hash, password_salt, display_name, created_at] = params;
+        const row = { id, email, password_hash, password_salt, display_name, account_type: 'standard', mathipie_verified_at: null, subscription_expires_at: null, created_at };
+        users.set(id, row);
+        usersByEmail.set(email, id);
+      }
+      return { ok: true };
+    }
+    if (s.startsWith('SELECT id, email, display_name, account_type, subscription_expires_at FROM users WHERE id = ?')) {
+      const u = users.get(params[0]);
+      return { first: u ? { ...u } : null };
+    }
+    if (s.startsWith('SELECT id, email, password_hash, password_salt, display_name, account_type, subscription_expires_at FROM users WHERE email = ?')) {
+      const id = usersByEmail.get(params[0]);
+      const u = id ? users.get(id) : null;
+      return { first: u ? { ...u } : null };
+    }
+    if (s.startsWith('SELECT id, email, display_name, account_type, subscription_expires_at FROM users WHERE email = ?')) {
+      const id = usersByEmail.get(params[0]);
+      const u = id ? users.get(id) : null;
+      return { first: u ? { ...u } : null };
+    }
+    if (s.startsWith("UPDATE users SET account_type = 'mathipie_student'")) {
+      const [verifiedAt, id] = params;
+      const u = users.get(id);
+      if (u) { u.account_type = 'mathipie_student'; u.mathipie_verified_at = verifiedAt; }
+      return { ok: true };
+    }
+    if (s.startsWith('UPDATE users SET subscription_expires_at = ? WHERE id = ?')) {
+      const [exp, id] = params;
+      const u = users.get(id);
+      if (u) u.subscription_expires_at = exp;
+      return { ok: true };
+    }
+    if (s.startsWith('INSERT INTO sessions')) {
+      const [token_hash, user_id, ip_hash, device_hash, expires_at, created_at] = params;
+      sessions.set(token_hash, { token_hash, user_id, ip_hash, device_hash, expires_at, created_at });
+      return { ok: true };
+    }
+    if (s.startsWith('SELECT u.id, u.email, u.display_name, u.account_type, u.subscription_expires_at FROM sessions s')) {
+      const [tokenHash, now] = params;
+      const sess = sessions.get(tokenHash);
+      if (!sess || sess.expires_at <= now) return { first: null };
+      const u = users.get(sess.user_id);
+      return { first: u ? { ...u } : null };
+    }
+    if (s.startsWith('DELETE FROM sessions WHERE token_hash = ?')) {
+      sessions.delete(params[0]);
+      return { ok: true };
+    }
+    if (s.startsWith('SELECT COALESCE(MAX(seconds_used), 0) AS max_used, COALESCE(MAX(last_heartbeat_at), 0) AS last_hb FROM daily_trials')) {
+      const [date, ...keys] = params;
+      let max_used = 0;
+      let last_hb = 0;
+      for (const k of keys) {
+        const r = dailyTrials.get(`${k}|${date}`);
+        if (r) {
+          max_used = Math.max(max_used, r.seconds_used);
+          last_hb = Math.max(last_hb, r.last_heartbeat_at);
+        }
+      }
+      return { first: { max_used, last_hb } };
+    }
+    if (s.startsWith('SELECT COALESCE(MAX(seconds_used), 0) AS max_used FROM daily_trials')) {
+      const [date, ...keys] = params;
+      let max_used = 0;
+      for (const k of keys) {
+        const r = dailyTrials.get(`${k}|${date}`);
+        if (r) max_used = Math.max(max_used, r.seconds_used);
+      }
+      return { first: { max_used } };
+    }
+    if (s.startsWith('INSERT INTO daily_trials')) {
+      const [subject_key, usage_date_utc, seconds_used, last_heartbeat_at, locked_at] = params;
+      const key = `${subject_key}|${usage_date_utc}`;
+      const prev = dailyTrials.get(key);
+      dailyTrials.set(key, {
+        subject_key,
+        usage_date_utc,
+        seconds_used: prev ? Math.max(prev.seconds_used, seconds_used) : seconds_used,
+        last_heartbeat_at,
+        locked_at: prev?.locked_at ?? locked_at,
+      });
+      return { ok: true };
+    }
+    if (s.startsWith('SELECT code, plan_name, duration_days, max_uses, uses_count, expires_at, is_active FROM subscription_codes WHERE code = ?')) {
+      const c = codes.get(params[0]);
+      return { first: c ? { ...c } : null };
+    }
+    if (s.startsWith('SELECT id FROM code_redemptions WHERE code = ? AND user_id = ?')) {
+      return { first: redemptions.has(`${params[0]}|${params[1]}`) ? { id: '1' } : null };
+    }
+    if (s.startsWith('UPDATE subscription_codes SET uses_count = uses_count + 1')) {
+      const c = codes.get(params[0]);
+      if (c && c.uses_count < c.max_uses) c.uses_count += 1;
+      return { ok: true };
+    }
+    if (s.startsWith('INSERT INTO code_redemptions')) {
+      redemptions.add(`${params[1]}|${params[2]}`);
+      return { ok: true };
+    }
+    if (s.startsWith('INSERT INTO subscription_codes')) {
+      const [code, plan_name, duration_days, max_uses, created_at] = params;
+      codes.set(code, { code, plan_name, duration_days, max_uses, uses_count: 0, expires_at: null, is_active: 1, created_at });
+      return { ok: true };
+    }
+    if (s.startsWith('SELECT code, plan_name, duration_days')) {
+      return { results: Array.from(codes.values()) };
+    }
+    if (s.startsWith('SELECT attempt_count, window_start FROM rate_limits')) {
+      return { first: rateLimits.get(params[0]) || null };
+    }
+    if (s.startsWith('INSERT INTO rate_limits')) {
+      rateLimits.set(params[0], { attempt_count: 1, window_start: params[1] });
+      return { ok: true };
+    }
+    if (s.startsWith('UPDATE rate_limits SET attempt_count = attempt_count + 1')) {
+      const r = rateLimits.get(params[0]);
+      if (r) r.attempt_count += 1;
+      return { ok: true };
+    }
+    throw new Error(`Unhandled SQL in mock: ${s}`);
+  }
+
+  return {
+    prepare(sql) {
+      let bound = [];
+      const stmt = {
+        bind(...args) { bound = args; return stmt; },
+        async first() { return exec(sql, bound).first; },
+        async all() { return exec(sql, bound); },
+        async run() { return exec(sql, bound); },
+        _exec() { return exec(sql, bound); },
+      };
+      return stmt;
+    },
+    async batch(stmts) {
+      return stmts.map((st) => st._exec());
+    },
+  };
+}
+
+function createEnv(overrides = {}) {
+  return {
+    DB: createMockD1(),
+    SESSION_SECRET: 'test-secret-key-123',
+    ADMIN_SECRET: 'admin-secret-xyz',
+    DAILY_TRIAL_SECONDS: '30', // 30s for fast test verification
+    MATHIPIE_TEST_STUDENTS: 'student@mathipie.com',
+    ASSETS: {
+      async fetch() {
+        return new Response('<html>Static Portal</html>', { status: 200, headers: { 'Content-Type': 'text/html' } });
+      },
+    },
+    ...overrides,
+  };
+}
+
+test('Static asset routing serves HTML with security headers', async () => {
+  const env = createEnv();
+  const res = await worker.fetch(new Request('https://gammit.planetdigit.com/'), env);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('X-Content-Type-Options'), 'nosniff');
+});
+
+test('User registration, login, and /api/auth/me flow', async () => {
+  const env = createEnv();
+  const regRes = await worker.fetch(new Request('https://gammit.planetdigit.com/api/auth/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '1.2.3.4' },
+    body: JSON.stringify({ email: 'player@example.com', password: 'password123', displayName: 'PlayerOne' }),
+  }), env);
+
+  assert.equal(regRes.status, 201);
+  const regData = await regRes.json();
+  assert.equal(regData.user.email, 'player@example.com');
+  const setCookie = regRes.headers.get('Set-Cookie');
+  assert.ok(setCookie && setCookie.includes('gammit_session='));
+
+  const sessionCookie = setCookie.split(';')[0];
+  const meRes = await worker.fetch(new Request('https://gammit.planetdigit.com/api/auth/me', {
+    headers: { Cookie: sessionCookie, 'CF-Connecting-IP': '1.2.3.4' },
+  }), env);
+  assert.equal(meRes.status, 200);
+  const meData = await meRes.json();
+  assert.equal(meData.user.displayName, 'PlayerOne');
+});
+
+test('Daily trial enforces limit and blocks after quota exhausted even without cookies', async () => {
+  const env = createEnv({ DAILY_TRIAL_SECONDS: '30' });
+  const headers = { 'CF-Connecting-IP': '9.9.9.9', 'User-Agent': 'TestBrowser', 'X-Gammit-FP': 'fp123' };
+
+  const origNow = Date.now;
+  let fakeNow = 1767052800000;
+  Date.now = () => fakeNow;
+
+  try {
+    // Heartbeat 1 (+15s initial -> 15s used)
+    const hb1 = await worker.fetch(new Request('https://gammit.planetdigit.com/api/trial/heartbeat', { method: 'POST', headers }), env);
+    assert.equal(hb1.status, 200);
+    const d1 = await hb1.json();
+    assert.equal(d1.allowed, true);
+    assert.equal(d1.secondsUsed, 15);
+
+    // Advance 20 seconds and send Heartbeat 2 without cookies (simulating incognito/cookie clear)
+    fakeNow += 20000;
+    const hb2 = await worker.fetch(new Request('https://gammit.planetdigit.com/api/trial/heartbeat', { method: 'POST', headers }), env);
+    assert.equal(hb2.status, 403);
+    const d2 = await hb2.json();
+    assert.equal(d2.allowed, false);
+    assert.equal(d2.reason, 'trial_expired');
+  } finally {
+    Date.now = origNow;
+  }
+});
+
+test('Mathipie student verification grants unlimited access in separate Gammit DB', async () => {
+  const env = createEnv();
+  const res = await worker.fetch(new Request('https://gammit.planetdigit.com/api/auth/mathipie-verify', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'student@mathipie.com' }),
+  }), env);
+
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.equal(data.verified, true);
+  assert.equal(data.user.accountType, 'mathipie_student');
+  assert.equal(data.trial.unlimited, true);
+  assert.equal(data.trial.reason, 'mathipie_student');
+});
+
+test('Subscription code creation and redemption grants unlimited access and prevents duplicate use', async () => {
+  const env = createEnv();
+
+  // 1. Admin creates a code
+  const adminRes = await worker.fetch(new Request('https://gammit.planetdigit.com/api/admin/codes', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer admin-secret-xyz' },
+    body: JSON.stringify({ code: 'VIP-2026', planName: 'VIP Pass', durationDays: 60, maxUses: 5 }),
+  }), env);
+  assert.equal(adminRes.status, 201);
+
+  // 2. Register standard user
+  const regRes = await worker.fetch(new Request('https://gammit.planetdigit.com/api/auth/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'vip@example.com', password: 'secretpassword' }),
+  }), env);
+  const cookie = regRes.headers.get('Set-Cookie').split(';')[0];
+
+  // 3. Redeem code
+  const redeemRes = await worker.fetch(new Request('https://gammit.planetdigit.com/api/subscription/redeem', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: cookie },
+    body: JSON.stringify({ code: 'VIP-2026' }),
+  }), env);
+  assert.equal(redeemRes.status, 200);
+  const redeemData = await redeemRes.json();
+  assert.equal(redeemData.trial.unlimited, true);
+  assert.equal(redeemData.trial.reason, 'subscription');
+
+  // 4. Duplicate redemption blocked
+  const dupRes = await worker.fetch(new Request('https://gammit.planetdigit.com/api/subscription/redeem', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: cookie },
+    body: JSON.stringify({ code: 'VIP-2026' }),
+  }), env);
+  assert.equal(dupRes.status, 409);
+});

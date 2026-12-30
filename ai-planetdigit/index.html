@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI.planetdigit.com — Unified 8D Neural Ecosystem</title>
+  <meta name="description" content="AI.planetdigit.com connects Planet Digit's flagship AI engines: GammIT, ToolIT, LearnIT, and OmnIT." />
+
+  <!-- Google Fonts: Orbitron (Display), Space Grotesk (Body), JetBrains Mono (Telemetry) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Orbitron:wght@500;700;800;900&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Orbitron', 'sans-serif'],
+            sans: ['Space Grotesk', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#03050a',
+            nebula: '#080d1a',
+            cyanGlow: '#00f0ff',
+            emeraldGlow: '#00ffa3',
+            violetGlow: '#b829ff',
+            amberGlow: '#ffb800',
+          },
+          animation: {
+            'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+            'spin-slow': 'spin 24s linear infinite',
+            'spin-reverse-slow': 'spinReverse 30s linear infinite',
+            'float': 'float 6s ease-in-out infinite',
+            'scanline': 'scanline 8s linear infinite',
+          },
+          keyframes: {
+            spinReverse: {
+              '0%': { transform: 'rotate(360deg)' },
+              '100%': { transform: 'rotate(0deg)' },
+            },
+            float: {
+              '0%, 100%': { transform: 'translateY(0px)' },
+              '50%': { transform: 'translateY(-12px)' },
+            },
+            scanline: {
+              '0%': { transform: 'translateY(-100%)' },
+              '100%': { transform: 'translateY(100vh)' },
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Three.js for 3D Neural Planet Core & Volumetric VR Starfield -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <style>
+    :root {
+      --mouse-x: 0.5;
+      --mouse-y: 0.5;
+      --vr-intensity: 1;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #03050a;
+      color: #e2e8f0;
+      font-family: 'Space Grotesk', sans-serif;
+      overflow-x: hidden;
+      margin: 0;
+    }
+
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #03050a; }
+    ::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, #00f0ff, #b829ff);
+      border-radius: 9999px;
+    }
+
+    .glass-panel {
+      background: rgba(8, 13, 26, 0.62);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
+    .glass-nav {
+      background: rgba(3, 5, 10, 0.72);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(0, 240, 255, 0.14);
+    }
+
+    body.vr-depth-active .vr-chromatic-text {
+      text-shadow:
+        calc((var(--mouse-x) - 0.5) * -14px) 0px 2px rgba(0, 240, 255, 0.75),
+        calc((var(--mouse-x) - 0.5) * 14px) 0px 2px rgba(255, 0, 128, 0.75),
+        0 0 28px rgba(0, 240, 255, 0.4);
+    }
+
+    body.vr-depth-active .vr-frame-vignette {
+      box-shadow: inset 0 0 90px rgba(0, 240, 255, 0.18), inset 0 0 160px rgba(184, 41, 255, 0.14);
+    }
+
+    .holo-card {
+      transform-style: preserve-3d;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .holo-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        600px circle at var(--card-mouse-x, 50%) var(--card-mouse-y, 50%),
+        var(--card-glow, rgba(0, 240, 255, 0.16)),
+        transparent 45%
+      );
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .holo-card:hover::before { opacity: 1; }
+    .holo-card-inner { transform: translateZ(24px); position: relative; z-index: 2; }
+
+    .cyber-grid-bg {
+      background-image:
+        linear-gradient(to right, rgba(0, 240, 255, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 240, 255, 0.05) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, #000 35%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, #000 35%, transparent 100%);
+    }
+
+    .hud-scanline {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, rgba(0, 240, 255, 0.25), rgba(184, 41, 255, 0.25), transparent);
+      pointer-events: none;
+      z-index: 40;
+      animation: scanline 9s linear infinite;
+    }
+
+    @media (pointer: fine) {
+      #vr-reticle {
+        position: fixed;
+        width: 34px;
+        height: 34px;
+        border: 1px solid rgba(0, 240, 255, 0.55);
+        border-radius: 9999px;
+        pointer-events: none;
+        z-index: 9999;
+        transform: translate(-50%, -50%);
+        transition: width 0.2s ease, height 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+        mix-blend-mode: screen;
+      }
+      #vr-reticle-dot {
+        position: fixed;
+        width: 5px;
+        height: 5px;
+        background: #00f0ff;
+        border-radius: 9999px;
+        pointer-events: none;
+        z-index: 9999;
+        transform: translate(-50%, -50%);
+        box-shadow: 0 0 10px #00f0ff;
+      }
+      body.hovering-interactive #vr-reticle {
+        width: 52px;
+        height: 52px;
+        border-color: #00ffa3;
+        background-color: rgba(0, 255, 163, 0.08);
+      }
+    }
+
+    @keyframes portalRipple {
+      0% { transform: scale(0.92); opacity: 0.75; }
+      100% { transform: scale(1.45); opacity: 0; }
+    }
+    .portal-ripple { animation: portalRipple 2.8s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
+    .portal-ripple-delay { animation: portalRipple 2.8s cubic-bezier(0.16, 1, 0.3, 1) 1.4s infinite; }
+
+    @keyframes eqBounce {
+      0%, 100% { height: 4px; }
+      50% { height: 16px; }
+    }
+    .eq-bar { width: 2.5px; border-radius: 9999px; background: #00f0ff; transition: height 0.15s ease; }
+    .audio-active .eq-bar:nth-child(1) { animation: eqBounce 0.7s ease-in-out infinite; }
+    .audio-active .eq-bar:nth-child(2) { animation: eqBounce 0.5s ease-in-out 0.15s infinite; }
+    .audio-active .eq-bar:nth-child(3) { animation: eqBounce 0.85s ease-in-out 0.3s infinite; }
+    .audio-active .eq-bar:nth-child(4) { animation: eqBounce 0.6s ease-in-out 0.1s infinite; }
+
+    @keyframes voiceWave {
+      0%, 100% { transform: scaleY(0.35); opacity: 0.6; }
+      50% { transform: scaleY(1.35); opacity: 1; }
+    }
+    .voice-wave-bar {
+      width: 2px;
+      height: 12px;
+      border-radius: 9999px;
+      background: linear-gradient(180deg, #f472b6, #00f0ff);
+      transform: scaleY(0.35);
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .voice-speaking .voice-wave-bar:nth-child(1) { animation: voiceWave 0.55s ease-in-out infinite; }
+    .voice-speaking .voice-wave-bar:nth-child(2) { animation: voiceWave 0.42s ease-in-out 0.12s infinite; }
+    .voice-speaking .voice-wave-bar:nth-child(3) { animation: voiceWave 0.65s ease-in-out 0.24s infinite; }
+    .voice-speaking .voice-wave-bar:nth-child(4) { animation: voiceWave 0.48s ease-in-out 0.08s infinite; }
+    .voice-speaking .voice-wave-bar:nth-child(5) { animation: voiceWave 0.58s ease-in-out 0.18s infinite; }
+  </style>
+</head>
+<body class="antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <div id="vr-reticle" class="hidden md:block"></div>
+  <div id="vr-reticle-dot" class="hidden md:block"></div>
+
+  <div class="vr-frame-vignette fixed inset-0 pointer-events-none z-30 transition-all duration-500"></div>
+  <div class="hud-scanline"></div>
+
+  <canvas id="neural-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+  <div class="cyber-grid-bg fixed inset-0 pointer-events-none z-0 opacity-60"></div>
+
+  <!-- 1. HOLOGRAPHIC NEURAL PORTAL ENTRANCE OVERLAY -->
+  <div id="entrance-portal" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#03050a]/95 backdrop-blur-2xl px-6 transition-all duration-1000">
+    <div class="absolute w-[420px] h-[420px] sm:w-[620px] sm:h-[620px] rounded-full bg-gradient-to-tr from-cyan-500/15 via-violet-600/15 to-emerald-400/10 blur-3xl pointer-events-none"></div>
+
+    <div class="relative flex flex-col items-center text-center max-w-2xl z-10">
+      <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full border border-cyan-400/30 bg-cyan-950/30 text-cyan-300 font-mono text-xs tracking-widest uppercase mb-8">
+        <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+        <span>PLANET DIGIT // 8D NEURAL GATEWAY v4.8</span>
+      </div>
+
+      <button id="enter-portal-btn" class="group relative w-48 h-48 sm:w-56 sm:h-56 rounded-full flex items-center justify-center cursor-pointer focus:outline-none mb-8 interactive-target" aria-label="Enter AI.planetdigit.com">
+        <span class="portal-ripple absolute inset-0 rounded-full border border-cyan-400/50"></span>
+        <span class="portal-ripple-delay absolute inset-0 rounded-full border border-violet-400/40"></span>
+        <span class="absolute inset-2 rounded-full border border-dashed border-cyan-400/50 animate-spin-slow"></span>
+        <span class="absolute inset-5 rounded-full border border-t-emerald-400 border-r-transparent border-b-violet-500 border-l-transparent animate-spin-reverse-slow"></span>
+
+        <span class="relative w-36 h-36 sm:w-40 sm:h-40 rounded-full bg-gradient-to-br from-cyan-500/20 via-[#070d1f] to-violet-600/25 border border-cyan-300/50 shadow-[0_0_50px_rgba(0,240,255,0.35)] group-hover:shadow-[0_0_80px_rgba(0,240,255,0.75)] group-hover:scale-105 transition-all duration-500 flex flex-col items-center justify-center p-4">
+          <svg class="w-9 h-9 text-cyan-300 mb-2 group-hover:text-white transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+          </svg>
+          <span class="font-display font-bold text-xs sm:text-sm tracking-[0.2em] text-white group-hover:text-cyan-200">INITIALIZE</span>
+          <span class="font-mono text-[10px] text-cyan-300/80 mt-0.5 tracking-widest">8D AUDIO + VR</span>
+        </span>
+      </button>
+
+      <h1 class="font-display text-2xl sm:text-4xl font-extrabold tracking-wider text-white mb-3">
+        AI.<span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-emerald-300 to-violet-400">planetdigit</span>.com
+      </h1>
+      <p class="text-slate-400 text-sm sm:text-base max-w-md mb-6 leading-relaxed">
+        Synchronize with Planet Digit’s unified neural intelligence fabric. Activate spatial 8D acoustics and step inside the ecosystem.
+      </p>
+
+      <div class="inline-flex items-center gap-1 p-1 rounded-full border border-cyan-500/30 bg-slate-950/80 mb-7">
+        <button type="button" data-voice-gender="male" class="voice-gender-btn interactive-target px-4 py-1.5 rounded-full font-mono text-[11px] tracking-wider uppercase bg-cyan-500/20 text-cyan-200 border border-cyan-400/40 transition-all cursor-pointer">
+          &#9794; ORION-M (HEAVY MALE)
+        </button>
+        <button type="button" data-voice-gender="female" class="voice-gender-btn interactive-target px-4 py-1.5 rounded-full font-mono text-[11px] tracking-wider uppercase text-slate-400 hover:text-pink-200 border border-transparent transition-all cursor-pointer">
+          &#9792; ARIA-X (FEMALE)
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-4">
+        <button id="enter-portal-cta" class="interactive-target px-7 py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-display font-bold text-xs sm:text-sm tracking-widest uppercase shadow-[0_0_30px_rgba(0,240,255,0.45)] hover:shadow-[0_0_45px_rgba(0,240,255,0.75)] transition-all cursor-pointer">
+          ENTER THE FUTURE &rarr;
+        </button>
+        <button id="enter-silent-btn" class="interactive-target px-5 py-3.5 rounded-xl border border-slate-700/80 hover:border-slate-500 bg-slate-900/50 text-slate-300 hover:text-white font-mono text-xs tracking-wider uppercase transition-all cursor-pointer">
+          Enter Muted
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. STICKY GLASSMORPHIC TOP NAVIGATION & 8D AUDIO HUD CONTROLS -->
+  <header class="glass-nav fixed top-0 inset-x-0 z-40 transition-all duration-300">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 py-3.5 flex items-center justify-between gap-3">
+      <a href="#" class="flex items-center gap-3 group interactive-target">
+        <div class="relative w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500/20 to-violet-600/20 border border-cyan-400/40 flex items-center justify-center shadow-[0_0_20px_rgba(0,240,255,0.2)] group-hover:border-cyan-300 transition-all">
+          <svg class="w-5 h-5 text-cyan-400 group-hover:rotate-180 transition-transform duration-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="9" />
+            <ellipse cx="12" cy="12" rx="9" ry="3.5" transform="rotate(30 12 12)" />
+            <circle cx="12" cy="12" r="2" fill="currentColor" />
+          </svg>
+        </div>
+        <div class="flex flex-col">
+          <span class="font-display font-bold text-sm sm:text-base tracking-wider text-white leading-none">
+            AI.<span class="text-cyan-400">planetdigit</span>.com
+          </span>
+          <span class="font-mono text-[10px] text-slate-400 tracking-widest mt-1">PLANET DIGIT NEURAL CORE</span>
+        </div>
+      </a>
+
+      <nav class="hidden lg:flex items-center gap-7 text-xs font-mono tracking-wider uppercase text-slate-300">
+        <a href="#ecosystem" class="hover:text-cyan-400 transition-colors interactive-target">AI Engines</a>
+        <a href="https://gammit.planetdigit.com" target="_blank" rel="noopener noreferrer" class="hover:text-cyan-400 transition-colors interactive-target">GammIT Arcade</a>
+        <a href="#architecture" class="hover:text-cyan-400 transition-colors interactive-target">Neural Matrix</a>
+        <a href="#telemetry" class="hover:text-cyan-400 transition-colors interactive-target">8D Telemetry</a>
+      </nav>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div id="audio-pill" class="flex items-center rounded-full border border-cyan-500/30 bg-slate-950/80 p-1 shadow-[0_0_15px_rgba(0,240,255,0.12)]">
+          <button id="toggle-audio-btn" class="interactive-target flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-mono tracking-wider text-cyan-300 hover:bg-cyan-500/15 transition-all cursor-pointer" title="Toggle 8D Spatial Audio">
+            <div id="eq-visualizer" class="flex items-end gap-0.5 h-4">
+              <span class="eq-bar"></span>
+              <span class="eq-bar"></span>
+              <span class="eq-bar"></span>
+              <span class="eq-bar"></span>
+            </div>
+            <span id="audio-status-label" class="hidden sm:inline">8D AUDIO: OFF</span>
+          </button>
+
+          <div class="flex items-center border-l border-slate-800 px-1 gap-0.5">
+            <button type="button" data-voice-gender="male" class="voice-gender-btn interactive-target px-2 py-1 rounded-full text-[10px] font-mono tracking-wider bg-cyan-500/20 text-cyan-200 border border-cyan-400/40 transition-all cursor-pointer" title="Switch to Heavy Futuristic Male AI Voice">&#9794; M</button>
+            <button type="button" data-voice-gender="female" class="voice-gender-btn interactive-target px-2 py-1 rounded-full text-[10px] font-mono tracking-wider text-slate-400 hover:text-pink-200 border border-transparent transition-all cursor-pointer" title="Switch to Futuristic Female AI Voice">&#9792; F</button>
+          </div>
+
+          <div class="hidden xl:flex items-center border-l border-slate-800">
+            <button id="voice-persona-badge" class="interactive-target flex items-center gap-2 px-3 py-1.5 text-[11px] font-mono text-cyan-300/90 hover:text-white transition-colors cursor-pointer" title="Switch Futuristic Cyber Voice Calibration Profile">
+              <div id="voice-waveform" class="flex items-center gap-0.5 h-3.5">
+                <span class="voice-wave-bar"></span>
+                <span class="voice-wave-bar"></span>
+                <span class="voice-wave-bar"></span>
+                <span class="voice-wave-bar"></span>
+                <span class="voice-wave-bar"></span>
+              </div>
+              <span id="voice-persona-label">ORION-M [TITAN-CORE]</span>
+            </button>
+          </div>
+
+          <button id="replay-welcome-btn" class="interactive-target flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-mono text-slate-300 hover:text-white hover:bg-white/10 border-l border-slate-800 transition-all cursor-pointer" title="Replay Futuristic AI Welcome Greeting">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            </svg>
+          </button>
+        </div>
+
+        <button id="vr-depth-btn" class="interactive-target flex items-center gap-1.5 px-3 py-2 rounded-full border border-violet-500/40 bg-violet-950/30 hover:bg-violet-900/40 text-violet-200 font-mono text-xs tracking-wider transition-all cursor-pointer" title="Intensify 8D VR Perspective & Chromatic Depth">
+          <svg class="w-4 h-4 text-violet-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M2 8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-4.5l-2.1-2.8a1.75 1.75 0 0 0-2.8 0L8.5 18H4a2 2 0 0 1-2-2V8z" />
+            <circle cx="7.5" cy="12" r="1.5" />
+            <circle cx="16.5" cy="12" r="1.5" />
+          </svg>
+          <span id="vr-depth-label" class="hidden sm:inline">VR: STD</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 3. MAIN CONTENT CONTAINER -->
+  <main class="relative z-10 pt-28 pb-24">
+
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-20 lg:pt-14 lg:pb-28">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+        <div class="lg:col-span-7 text-center lg:text-left">
+          <div class="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full glass-panel border-cyan-400/30 text-cyan-300 font-mono text-xs tracking-widest uppercase mb-6">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span>NEURAL SYNC: 99.98% &bull; 4 ACTIVE CORE ENGINES</span>
+          </div>
+
+          <h1 class="vr-chromatic-text font-display text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-black tracking-tight text-white leading-[1.08] mb-6 transition-all">
+            THE NEURAL NEXUS OF
+            <span class="block mt-1 text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-emerald-300 to-violet-400">
+              PLANET DIGIT
+            </span>
+          </h1>
+
+          <p class="text-slate-300 text-base sm:text-lg lg:text-xl max-w-2xl mx-auto lg:mx-0 leading-relaxed mb-8 font-light">
+            Welcome to <strong class="text-white font-semibold">AI.planetdigit.com</strong> — the unified 8D spatial intelligence hub interconnecting
+            <a href="https://gammit.planetdigit.com" target="_blank" rel="noopener noreferrer" class="text-cyan-400 font-medium underline decoration-cyan-400/40 hover:text-cyan-300">GammIT</a>,
+            <span class="text-emerald-400 font-medium">ToolIT</span>,
+            <span class="text-violet-400 font-medium">LearnIT</span>, and
+            <span class="text-amber-400 font-medium">OmIT</span> into one hyper-responsive cognitive ecosystem.
+          </p>
+
+          <div class="flex flex-wrap items-center justify-center lg:justify-start gap-4 mb-10">
+            <a href="https://gammit.planetdigit.com" target="_blank" rel="noopener noreferrer" class="interactive-target px-7 py-4 rounded-xl bg-gradient-to-r from-cyan-400 via-cyan-500 to-blue-600 text-slate-950 font-display font-bold text-xs sm:text-sm tracking-widest uppercase shadow-[0_0_30px_rgba(0,240,255,0.4)] hover:shadow-[0_0_50px_rgba(0,240,255,0.75)] hover:-translate-y-0.5 transition-all">
+              OPEN GAMMIT.PLANETDIGIT.COM &rarr;
+            </a>
+            <a href="#ecosystem" class="interactive-target px-7 py-4 rounded-xl glass-panel border-white/20 hover:border-cyan-400/60 text-white font-display font-bold text-xs sm:text-sm tracking-widest uppercase transition-all">
+              EXPLORE AI SUITE
+            </a>
+          </div>
+
+          <div id="telemetry" class="grid grid-cols-3 gap-3 sm:gap-5 max-w-xl mx-auto lg:mx-0">
+            <div class="glass-panel rounded-2xl p-3.5 sm:p-4 border-white/10">
+              <div class="font-mono text-[10px] sm:text-xs text-slate-400 uppercase tracking-wider">SYNAPSE LATENCY</div>
+              <div class="font-display font-bold text-lg sm:text-2xl text-cyan-400 mt-1" id="latency-counter">3.8 ms</div>
+            </div>
+            <div class="glass-panel rounded-2xl p-3.5 sm:p-4 border-white/10">
+              <div class="font-mono text-[10px] sm:text-xs text-slate-400 uppercase tracking-wider">UNIFIED NODES</div>
+              <div class="font-display font-bold text-lg sm:text-2xl text-emerald-400 mt-1">04 / 04</div>
+            </div>
+            <div class="glass-panel rounded-2xl p-3.5 sm:p-4 border-white/10">
+              <div class="font-mono text-[10px] sm:text-xs text-slate-400 uppercase tracking-wider">SPATIAL FIELD</div>
+              <div class="font-display font-bold text-lg sm:text-2xl text-violet-400 mt-1" id="spatial-angle">8D ACTIVE</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 flex justify-center">
+          <div id="hero-hud-card" class="holo-card glass-panel rounded-3xl p-6 sm:p-8 w-full max-w-md border border-cyan-400/25 relative">
+            <div class="holo-card-inner">
+              <div class="flex items-center justify-between border-b border-white/10 pb-4 mb-5">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_10px_#00f0ff]"></span>
+                  <span class="font-mono text-xs text-cyan-300 tracking-widest uppercase">PLANETID // NEURAL LINK</span>
+                </div>
+                <span class="font-mono text-[11px] text-emerald-400 bg-emerald-500/10 border border-emerald-400/30 px-2.5 py-0.5 rounded-full">ONLINE</span>
+              </div>
+
+              <div class="relative w-48 h-48 mx-auto my-6 flex items-center justify-center">
+                <div class="absolute inset-0 rounded-full border border-cyan-400/25 animate-spin-slow"></div>
+                <div class="absolute inset-4 rounded-full border border-dashed border-violet-400/40 animate-spin-reverse-slow"></div>
+                <div class="absolute inset-9 rounded-full border border-emerald-400/30"></div>
+
+                <a href="https://gammit.planetdigit.com" target="_blank" rel="noopener noreferrer" title="Launch GammIT" class="interactive-target absolute -top-2.5 left-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-cyan-950 border border-cyan-400 text-cyan-300 font-display text-[10px] font-bold flex items-center justify-center shadow-[0_0_15px_rgba(0,240,255,0.6)] hover:scale-125 transition-transform">G</a>
+                <button onclick="openAppModal('toolit')" title="Launch ToolIT" class="interactive-target absolute top-1/2 -right-2.5 -translate-y-1/2 w-8 h-8 rounded-full bg-emerald-950 border border-emerald-400 text-emerald-300 font-display text-[10px] font-bold flex items-center justify-center shadow-[0_0_15px_rgba(0,255,163,0.6)] hover:scale-125 transition-transform cursor-pointer">T</button>
+                <button onclick="openAppModal('learnit')" title="Launch LearnIT" class="interactive-target absolute -bottom-2.5 left-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-violet-950 border border-violet-400 text-violet-300 font-display text-[10px] font-bold flex items-center justify-center shadow-[0_0_15px_rgba(184,41,255,0.6)] hover:scale-125 transition-transform cursor-pointer">L</button>
+                <button onclick="openAppModal('omit')" title="Launch OmIT" class="interactive-target absolute top-1/2 -left-2.5 -translate-y-1/2 w-8 h-8 rounded-full bg-amber-950 border border-amber-400 text-amber-300 font-display text-[10px] font-bold flex items-center justify-center shadow-[0_0_15px_rgba(255,184,0,0.6)] hover:scale-125 transition-transform cursor-pointer">O</button>
+
+                <div class="w-20 h-20 rounded-full bg-gradient-to-br from-cyan-500/30 via-blue-900/40 to-violet-600/30 border border-white/25 flex flex-col items-center justify-center text-center shadow-[0_0_30px_rgba(0,240,255,0.25)]">
+                  <span class="font-display font-black text-xs text-white tracking-wider">AI CORE</span>
+                  <span class="font-mono text-[9px] text-cyan-300">v4.8.0</span>
+                </div>
+              </div>
+
+              <div class="space-y-2.5 font-mono text-xs">
+                <a href="https://gammit.planetdigit.com" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between px-3 py-2 rounded-xl bg-white/[0.03] hover:bg-cyan-500/10 border border-white/5 hover:border-cyan-400/40 transition-colors">
+                  <span class="text-cyan-300 font-semibold">Gammit.planetdigit.com</span>
+                  <span class="text-emerald-400">Live Portal &rarr;</span>
+                </a>
+                <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-white/[0.03] border border-white/5">
+                  <span class="text-emerald-300 font-semibold">ToolIT.planetdigit.com</span>
+                  <span class="text-slate-400">Auto-Agents Idle</span>
+                </div>
+                <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-white/[0.03] border border-white/5">
+                  <span class="text-violet-300 font-semibold">LearnIT.planetdigit.com</span>
+                  <span class="text-slate-400">Graph Synced</span>
+                </div>
+                <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-white/[0.03] border border-white/5">
+                  <span class="text-amber-300 font-semibold">OmIT.planetdigit.com</span>
+                  <span class="text-slate-400">Multimodal Live</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. THE 4 CORE AI APPLICATIONS SHOWCASE -->
+    <section id="ecosystem" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+      <div class="text-center max-w-3xl mx-auto mb-14">
+        <span class="font-mono text-xs tracking-[0.25em] text-cyan-400 uppercase">CONNECTED APPLICATIONS</span>
+        <h2 class="vr-chromatic-text font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white mt-2 mb-4">
+          FOUR PILLARS OF INTELLIGENCE
+        </h2>
+        <p class="text-slate-400 text-sm sm:text-base leading-relaxed">
+          Launch <strong class="text-cyan-300">GammIT</strong> directly at <span class="font-mono text-xs text-cyan-300">Gammit.planetdigit.com</span> or inspect any Planet Digit AI engine below.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-7 lg:gap-8">
+
+        <!-- CARD 1: GammIT (Opens Gammit.planetdigit.com) -->
+        <article
+          onclick="window.open('https://gammit.planetdigit.com', '_blank', 'noopener,noreferrer')"
+          style="--card-glow: rgba(0, 240, 255, 0.22);"
+          class="holo-card interactive-target glass-panel rounded-3xl p-7 sm:p-8 border border-cyan-500/25 hover:border-cyan-400/70 cursor-pointer group"
+        >
+          <div class="holo-card-inner flex flex-col h-full justify-between">
+            <div>
+              <div class="flex items-start justify-between gap-4 mb-6">
+                <div class="w-14 h-14 rounded-2xl bg-cyan-500/15 border border-cyan-400/40 flex items-center justify-center text-cyan-300 shadow-[0_0_25px_rgba(0,240,255,0.25)] group-hover:scale-110 transition-transform">
+                  <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                    <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+                    <line x1="12" y1="22.08" x2="12" y2="12" />
+                  </svg>
+                </div>
+                <span class="font-mono text-xs px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-400/30 text-cyan-300">
+                  GAMING &amp; ARCADE
+                </span>
+              </div>
+
+              <h3 class="font-display text-2xl sm:text-3xl font-bold text-white group-hover:text-cyan-300 transition-colors mb-2">
+                Gamm<span class="text-cyan-400">IT</span>
+              </h3>
+              <p class="font-mono text-xs text-cyan-300/80 mb-4">Gammit.planetdigit.com</p>
+              <p class="text-slate-300 text-sm sm:text-base leading-relaxed mb-6">
+                Next-gen AI &amp; puzzle gaming portal featuring 34+ interactive experiences—Warm-Ups, Numberle, Word Arcades, Learn It labs, and Live Multiplayer arenas.
+              </p>
+
+              <div class="flex flex-wrap gap-2 mb-7">
+                <span class="font-mono text-[11px] px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-slate-300">34+ Instant Games</span>
+                <span class="font-mono text-[11px] px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-slate-300">15-Min Daily Free Trial</span>
+                <span class="font-mono text-[11px] px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-slate-300">Mathipie Student SSO</span>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-4 border-t border-white/10">
+              <span class="font-mono text-xs text-cyan-300 group-hover:translate-x-1 transition-transform">OPEN GAMMIT.PLANETDIGIT.COM &rarr;</span>
+              <span class="w-8 h-8 rounded-full bg-cyan-500/10 border border-cyan-400/30 flex items-center justify-center text-cyan-300 group-hover:bg-cyan-400 group-hover:text-slate-950 transition-all">
+                &#8599;
+              </span>
+            </div>
+          </div>
+        </article>
+
+        <!-- CARD 2: ToolIT -->
+        <article
+          onclick="openAppModal('toolit')"
+          style="--card-glow: rgba(0, 255, 163, 0.20);"
+          class="holo-card interactive-target glass-panel rounded-3xl p-7 sm:p-8 border border-emerald-500/25 hover:border-emerald-400/70 cursor-pointer group"
+        >
+          <div class="holo-card-inner flex flex-col h-full justify-between">
+            <div>
+              <div class="flex items-start justify-between gap-4 mb-6">
+                <div class="w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-400/40 flex items-center justify-center text-emerald-300 shadow-[0_0_25px_rgba(0,255,163,0.25)] group-hover:scale-110 transition-transform">
+                  <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <polyline points="4 17 10 11 4 5" />
+                    <line x1="12" y1="19" x2="20" y2="19" />
+                  </svg>
+                </div>
+                <span class="font-mono text-xs px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-400/30 text-emerald-300">
+                  AUTOMATION &amp; DEV
+                </span>
+              </div>
+
+              <h3 class="font-display text-2xl sm:text-3xl font-bold text-white group-hover:text-emerald-300 transition-colors mb-2">
+                Tool<span class="text-emerald-400">IT</span>
+              </h3>
+              <p class="font-mono text-xs text-emerald-300/80 mb-4">toolit.planetdigit.com</p>
+              <p class="text-slate-300 text-sm sm:text-base leading-relaxed mb-6">
+                Autonomous AI productivity suite engineered for instant workflow orchestration, self-healing code synthesis, and zero-latency developer utilities.
+              </p>
+
+              <div class="flex flex-wrap gap-2 mb-7">
+                <span class="font-mono text-[11px] px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-slate-300">Autonomous Pipelines</span>
+                <span class="font-mono text-[11px] px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-slate-300">Code Refactoring</span>
+                <span class="font-mono text-[11px] px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-slate-300">API Synthesizers</span>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-4 border-t border-white/10">
+              <span class="font-mono text-xs text-emerald-300 group-hover:translate-x-1 transition-transform">LAUNCH TOOLIT POD &rarr;</span>
+              <span class="w-8 h-8 rounded-full bg-emerald-500/10 border border-emerald-400/30 flex items-center justify-center text-emerald-300 group-hover:bg-emerald-400 group-hover:text-slate-950 transition-all">
+                &#8599;
+              </span>
+            </div>
+          </div>
+        </article>
+
+        <!-- CARD 3: LearnIT -->
+        <article
+          onclick="openAppModal('learnit')"
+          style="--card-glow: rgba(184, 41, 255, 0.24);"
+          class="holo-card interactive-target glass-panel rounded-3xl p-7 sm:p-8 border border-violet-500/25 hover:border-violet-400/70 cursor-pointer group"
+        >
+          <div class="holo-card-inner flex flex-col h-full justify-between">
+            <div>
+              <div class="flex items-start justify-between gap-4 mb-6">
+                <div class="w-14 h-14 rounded-2xl bg-violet-500/15 border border-violet-400/40 flex items-center justify-center text-violet-300 shadow-[0_0_25px_rgba(184,41,255,0.28)] group-hover:scale-110 transition-transform">
+                  <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <circle cx="12" cy="5" r="2.5" />
+                    <circle cx="5" cy="18" r="2.5" />
+                    <circle cx="19" cy="18" r="2.5" />
+                    <line x1="10.6" y1="7.1" x2="6.4" y2="15.9" />
+                    <line x1="13.4" y1="7.1" x2="17.6" y2="15.9" />
+                    <line x1="7.5" y1="18" x2="16.5" y2="18" />
+                  </svg>
+                </div>
+                <span class="font-mono text-xs px-3 py-1 rounded-full bg-violet-500/10 border border-violet-400/30 text-violet-300">
+                  COGNITIVE LEARNING
+                </span>
+              </div>
+
+              <h3 class="font-display text-2xl sm:text-3xl font-bold text-white group-hover:text-violet-300 transition-colors mb-2">
+                Learn<span class="text-violet-400">IT</span>
+              </h3>
+              <p class="font-mono text-xs text-violet-300/80 mb-4">learnit.planetdigit.com</p>
+              <p class="text-slate-300 text-sm sm:text-base leading-relaxed mb-6">
+                Adaptive AI cognitive mentor that maps your real-time comprehension, constructs interactive 3D knowledge graphs, and accelerates skill mastery.
+              </p>
+
+              <div class="flex flex-wrap gap-2 mb-7">
+                <span class="font-mono text-[11px] px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-slate-300">Neural Knowledge Graphs</span>
+                <span class="font-mono text-[11px] px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-slate-300">Socratic AI Tutor</span>
+                <span class="font-mono text-[11px] px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-slate-300">Skill Telemetry</span>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-4 border-t border-white/10">
+              <span class="font-mono text-xs text-violet-300 group-hover:translate-x-1 transition-transform">LAUNCH LEARNIT POD &rarr;</span>
+              <span class="w-8 h-8 rounded-full bg-violet-500/10 border border-violet-400/30 flex items-center justify-center text-violet-300 group-hover:bg-violet-400 group-hover:text-slate-950 transition-all">
+                &#8599;
+              </span>
+            </div>
+          </div>
+        </article>
+
+        <!-- CARD 4: OmIT -->
+        <article
+          onclick="openAppModal('omit')"
+          style="--card-glow: rgba(255, 184, 0, 0.22);"
+          class="holo-card interactive-target glass-panel rounded-3xl p-7 sm:p-8 border border-amber-500/25 hover:border-amber-400/70 cursor-pointer group"
+        >
+          <div class="holo-card-inner flex flex-col h-full justify-between">
+            <div>
+              <div class="flex items-start justify-between gap-4 mb-6">
+                <div class="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-center text-amber-300 shadow-[0_0_25px_rgba(255,184,0,0.25)] group-hover:scale-110 transition-transform">
+                  <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <circle cx="12" cy="12" r="4" />
+                    <path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12" />
+                  </svg>
+                </div>
+                <span class="font-mono text-xs px-3 py-1 rounded-full bg-amber-500/10 border border-amber-400/30 text-amber-300">
+                  UNIVERSAL ORCHESTRATOR
+                </span>
+              </div>
+
+              <h3 class="font-display text-2xl sm:text-3xl font-bold text-white group-hover:text-amber-300 transition-colors mb-2">
+                Om<span class="text-amber-400">IT</span>
+              </h3>
+              <p class="font-mono text-xs text-amber-300/80 mb-4">omit.planetdigit.com</p>
+              <p class="text-slate-300 text-sm sm:text-base leading-relaxed mb-6">
+                Universal multimodal AI intelligence unifying voice, vision, enterprise reasoning, and cross-app execution across every Planet Digit service.
+              </p>
+
+              <div class="flex flex-wrap gap-2 mb-7">
+                <span class="font-mono text-[11px] px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-slate-300">Multimodal Reasoning</span>
+                <span class="font-mono text-[11px] px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-slate-300">Cross-App Actions</span>
+                <span class="font-mono text-[11px] px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-slate-300">Enterprise Memory</span>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-4 border-t border-white/10">
+              <span class="font-mono text-xs text-amber-300 group-hover:translate-x-1 transition-transform">LAUNCH OMIT POD &rarr;</span>
+              <span class="w-8 h-8 rounded-full bg-amber-500/10 border border-amber-400/30 flex items-center justify-center text-amber-300 group-hover:bg-amber-400 group-hover:text-slate-950 transition-all">
+                &#8599;
+              </span>
+            </div>
+          </div>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- 5. INTERACTIVE UNIFIED NEURAL ECOSYSTEM ARCHITECTURE MATRIX -->
+    <section id="architecture" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+      <div class="glass-panel rounded-3xl p-6 sm:p-10 lg:p-12 border border-white/10 relative overflow-hidden">
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+          <div>
+            <span class="font-mono text-xs tracking-[0.25em] text-emerald-400 uppercase">UNIFIED ARCHITECTURE</span>
+            <h2 class="font-display text-2xl sm:text-4xl font-extrabold text-white mt-2">
+              ONE PLANETID. INFINITE SYNAPSE.
+            </h2>
+          </div>
+          <p class="text-slate-400 text-sm max-w-md">
+            Click any node below to inspect live bi-directional neural context sharing across <span class="text-white">AI.planetdigit.com</span>.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div class="lg:col-span-7 relative flex items-center justify-center py-6">
+            <svg id="synapse-svg" viewBox="0 0 500 340" class="w-full max-w-lg h-auto overflow-visible">
+              <defs>
+                <radialGradient id="hubGlow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#00f0ff" stop-opacity="0.45" />
+                  <stop offset="100%" stop-color="#00f0ff" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+              <circle cx="250" cy="170" r="85" fill="url(#hubGlow)" />
+              <line id="line-gammit" x1="250" y1="170" x2="95" y2="65" stroke="#00f0ff" stroke-width="2" stroke-dasharray="6 4" opacity="0.45" />
+              <line id="line-toolit" x1="250" y1="170" x2="405" y2="65" stroke="#00ffa3" stroke-width="2" stroke-dasharray="6 4" opacity="0.45" />
+              <line id="line-learnit" x1="250" y1="170" x2="95" y2="275" stroke="#b829ff" stroke-width="2" stroke-dasharray="6 4" opacity="0.45" />
+              <line id="line-omit" x1="250" y1="170" x2="405" y2="275" stroke="#ffb800" stroke-width="2" stroke-dasharray="6 4" opacity="0.45" />
+
+              <circle r="4" fill="#00f0ff"><animateMotion dur="2.2s" repeatCount="indefinite" path="M250,170 L95,65" /></circle>
+              <circle r="4" fill="#00ffa3"><animateMotion dur="2.6s" repeatCount="indefinite" path="M405,65 L250,170" /></circle>
+              <circle r="4" fill="#b829ff"><animateMotion dur="2.4s" repeatCount="indefinite" path="M250,170 L95,275" /></circle>
+              <circle r="4" fill="#ffb800"><animateMotion dur="2.0s" repeatCount="indefinite" path="M405,275 L250,170" /></circle>
+
+              <g class="cursor-pointer interactive-target" onclick="selectArchitectureNode('gammit')">
+                <circle cx="95" cy="65" r="38" fill="#061224" stroke="#00f0ff" stroke-width="2" />
+                <text x="95" y="62" text-anchor="middle" fill="#ffffff" font-family="Orbitron" font-size="11" font-weight="700">GammIT</text>
+                <text x="95" y="77" text-anchor="middle" fill="#00f0ff" font-family="JetBrains Mono" font-size="8">WORLDS</text>
+              </g>
+
+              <g class="cursor-pointer interactive-target" onclick="selectArchitectureNode('toolit')">
+                <circle cx="405" cy="65" r="38" fill="#061224" stroke="#00ffa3" stroke-width="2" />
+                <text x="405" y="62" text-anchor="middle" fill="#ffffff" font-family="Orbitron" font-size="11" font-weight="700">ToolIT</text>
+                <text x="405" y="77" text-anchor="middle" fill="#00ffa3" font-family="JetBrains Mono" font-size="8">AGENTS</text>
+              </g>
+
+              <g class="cursor-pointer interactive-target" onclick="selectArchitectureNode('learnit')">
+                <circle cx="95" cy="275" r="38" fill="#061224" stroke="#b829ff" stroke-width="2" />
+                <text x="95" y="272" text-anchor="middle" fill="#ffffff" font-family="Orbitron" font-size="11" font-weight="700">LearnIT</text>
+                <text x="95" y="287" text-anchor="middle" fill="#b829ff" font-family="JetBrains Mono" font-size="8">MENTOR</text>
+              </g>
+
+              <g class="cursor-pointer interactive-target" onclick="selectArchitectureNode('omit')">
+                <circle cx="405" cy="275" r="38" fill="#061224" stroke="#ffb800" stroke-width="2" />
+                <text x="405" y="272" text-anchor="middle" fill="#ffffff" font-family="Orbitron" font-size="11" font-weight="700">OmIT</text>
+                <text x="405" y="287" text-anchor="middle" fill="#ffb800" font-family="JetBrains Mono" font-size="8">OMNI-AI</text>
+              </g>
+
+              <g class="cursor-pointer interactive-target" onclick="selectArchitectureNode('core')">
+                <circle cx="250" cy="170" r="54" fill="#09152b" stroke="#00f0ff" stroke-width="2.5" />
+                <circle cx="250" cy="170" r="46" fill="none" stroke="#b829ff" stroke-width="1" stroke-dasharray="4 4" />
+                <text x="250" y="166" text-anchor="middle" fill="#ffffff" font-family="Orbitron" font-size="11" font-weight="800">AI.PLANET</text>
+                <text x="250" y="181" text-anchor="middle" fill="#00f0ff" font-family="JetBrains Mono" font-size="9">DIGIT.COM</text>
+              </g>
+            </svg>
+          </div>
+
+          <div class="lg:col-span-5">
+            <div id="arch-inspector" class="rounded-2xl bg-[#040814]/90 border border-cyan-500/30 p-6 sm:p-7">
+              <div class="flex items-center justify-between mb-3">
+                <span id="arch-badge" class="font-mono text-xs px-2.5 py-1 rounded-md bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">UNIFIED CORE FABRIC</span>
+                <span class="font-mono text-xs text-slate-400">SSO + MEMORY</span>
+              </div>
+              <h3 id="arch-title" class="font-display text-xl sm:text-2xl font-bold text-white mb-3">AI.planetdigit.com Neural Bus</h3>
+              <p id="arch-desc" class="text-slate-300 text-sm leading-relaxed mb-5">
+                Every prompt, learned concept, generated game asset, and automated workflow shares a zero-trust encrypted vector memory layer.
+              </p>
+              <div id="arch-specs" class="space-y-2 font-mono text-xs text-slate-300 border-t border-white/10 pt-4">
+                <div class="flex justify-between"><span class="text-slate-400">Identity Protocol:</span><span class="text-cyan-300">PlanetID Quantum SSO</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Context Window:</span><span class="text-emerald-300">Infinite Cross-App Vector</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Acoustic Telemetry:</span><span class="text-violet-300">8D Binaural Feedback</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 6. FUTURISTIC FOOTER -->
+  <footer class="relative z-10 border-t border-white/10 bg-[#020408]/90 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-400/40 flex items-center justify-center text-cyan-400 font-display font-bold text-sm">PD</div>
+          <div>
+            <div class="font-display font-bold text-white text-sm tracking-wider">AI.<span class="text-cyan-400">planetdigit</span>.com</div>
+            <div class="font-mono text-[11px] text-slate-400">Connecting GammIT &bull; ToolIT &bull; LearnIT &bull; OmIT</div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-6 font-mono text-xs text-slate-400">
+          <a href="https://gammit.planetdigit.com" target="_blank" rel="noopener noreferrer" class="hover:text-cyan-400 transition-colors">GammIT</a>
+          <button onclick="openAppModal('toolit')" class="hover:text-emerald-400 transition-colors cursor-pointer">ToolIT</button>
+          <button onclick="openAppModal('learnit')" class="hover:text-violet-400 transition-colors cursor-pointer">LearnIT</button>
+          <button onclick="openAppModal('omit')" class="hover:text-amber-400 transition-colors cursor-pointer">OmIT</button>
+        </div>
+
+        <div class="font-mono text-xs text-slate-500">&copy; 2026 Planet Digit. Welcome to the future.</div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 7. INTERACTIVE NEURAL POD / APP SANDBOX MODAL -->
+  <div id="app-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6 bg-[#02040a]/85 backdrop-blur-xl transition-opacity duration-300">
+    <div id="app-modal-panel" class="glass-panel rounded-3xl w-full max-w-2xl border border-cyan-400/40 shadow-[0_0_80px_rgba(0,240,255,0.25)] overflow-hidden transform scale-95 transition-transform duration-300">
+      <div id="modal-header" class="px-6 py-4 border-b border-white/10 flex items-center justify-between bg-white/[0.02]">
+        <div class="flex items-center gap-3">
+          <span id="modal-dot" class="w-3 h-3 rounded-full bg-cyan-400 animate-pulse"></span>
+          <div>
+            <h3 id="modal-app-name" class="font-display font-bold text-lg sm:text-xl text-white tracking-wider">GammIT</h3>
+            <p id="modal-app-url" class="font-mono text-[11px] text-cyan-300">gammit.planetdigit.com // NEURAL SANDBOX</p>
+          </div>
+        </div>
+        <button onclick="closeAppModal()" class="interactive-target w-9 h-9 rounded-full bg-white/5 hover:bg-white/15 border border-white/10 flex items-center justify-center text-slate-300 hover:text-white transition-all cursor-pointer" aria-label="Close Modal">&#10005;</button>
+      </div>
+
+      <div class="p-6 sm:p-7 space-y-5">
+        <p id="modal-app-desc" class="text-slate-300 text-sm leading-relaxed"></p>
+        <div class="rounded-2xl bg-[#02050c] border border-white/10 p-4 font-mono text-xs">
+          <div class="flex items-center justify-between text-slate-500 border-b border-white/5 pb-2 mb-3">
+            <span>NEURAL STREAM OUTPUT</span>
+            <span id="modal-status-tag" class="text-emerald-400">READY</span>
+          </div>
+          <div id="modal-console-output" class="space-y-2 text-slate-200 min-h-[110px] max-h-[180px] overflow-y-auto leading-relaxed"></div>
+        </div>
+
+        <div>
+          <div class="font-mono text-[11px] text-slate-400 uppercase tracking-wider mb-2.5">Execute Live Neural Simulation:</div>
+          <div id="modal-prompts" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-white/10">
+          <span class="font-mono text-[11px] text-slate-400">Connected via <strong class="text-white">AI.planetdigit.com</strong></span>
+          <div class="flex items-center gap-3">
+            <button onclick="closeAppModal()" class="interactive-target px-4 py-2 rounded-xl border border-white/15 text-slate-300 hover:text-white font-mono text-xs cursor-pointer">Close Pod</button>
+            <button id="modal-launch-direct-btn" class="interactive-target px-5 py-2.5 rounded-xl bg-cyan-400 text-slate-950 font-display font-bold text-xs tracking-wider uppercase shadow-[0_0_20px_rgba(0,240,255,0.4)] hover:brightness-110 transition-all cursor-pointer">ENTER FULL WORKSPACE &rarr;</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    class Spatial8DAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.isEnabled = false;
+        this.masterGain = null;
+        this.panner = null;
+        this.droneOsc1 = null;
+        this.droneOsc2 = null;
+        this.panPhase = 0;
+        this.animationFrame = null;
+        this.voiceGender = 'male';
+        this.selectedFemaleVoice = null;
+        this.selectedMaleVoice = null;
+        this.speechSequenceId = 0;
+        this.vocalSheenInterval = null;
+        this.profileIndex = 0;
+        this.voiceProfiles = [
+          { id: 'titan-heavy', femaleTag: 'ARIA-X [CYBER-GIRL]', maleTag: 'ORION-M [TITAN-CORE]', femaleP1Pitch: 1.18, femaleP2Pitch: 1.12, maleP1Pitch: 0.76, maleP2Pitch: 0.70, p1Rate: 0.96, p2Rate: 0.88, sheenIntensity: 1.25 },
+          { id: 'hyper-excited', femaleTag: 'NOVA-V [EXCITED]', maleTag: 'VULCAN-X [OVERDRIVE]', femaleP1Pitch: 1.24, femaleP2Pitch: 1.16, maleP1Pitch: 0.84, maleP2Pitch: 0.78, p1Rate: 1.02, p2Rate: 0.92, sheenIntensity: 1.35 },
+          { id: 'colossus-android', femaleTag: 'LYRA-9 [ANDROID]', maleTag: 'KRONOS-9 [COLOSSUS]', femaleP1Pitch: 1.13, femaleP2Pitch: 1.07, maleP1Pitch: 0.68, maleP2Pitch: 0.62, p1Rate: 0.92, p2Rate: 0.84, sheenIntensity: 1.5 }
+        ];
+      }
+      getCurrentProfile() { return this.voiceProfiles[this.profileIndex]; }
+      setVoiceGender(gender, preview = true) {
+        if (gender !== 'female' && gender !== 'male') return;
+        this.voiceGender = gender;
+        this.resolveVoices();
+        this.updateGenderButtonsUI();
+        if (preview) {
+          if (!this.isEnabled) this.enable(false);
+          this.playClickBlip(gender === 'female' ? 860 : 540);
+          setTimeout(() => this.speakWelcome(), 180);
+        }
+      }
+      updateGenderButtonsUI() {
+        document.querySelectorAll('.voice-gender-btn').forEach((btn) => {
+          const btnGender = btn.getAttribute('data-voice-gender');
+          const isActive = btnGender === this.voiceGender;
+          btn.classList.remove('bg-pink-500/20', 'text-pink-200', 'border-pink-400/40', 'bg-cyan-500/20', 'text-cyan-200', 'border-cyan-400/40', 'text-slate-400', 'border-transparent');
+          if (isActive && btnGender === 'female') btn.classList.add('bg-pink-500/20', 'text-pink-200', 'border-pink-400/40');
+          else if (isActive && btnGender === 'male') btn.classList.add('bg-cyan-500/20', 'text-cyan-200', 'border-cyan-400/40');
+          else btn.classList.add('text-slate-400', 'border-transparent');
+        });
+      }
+      cycleVoiceProfile() {
+        this.profileIndex = (this.profileIndex + 1) % this.voiceProfiles.length;
+        this.resolveVoices();
+        if (!this.isEnabled) this.enable(false);
+        this.playClickBlip(820);
+        setTimeout(() => this.speakWelcome(), 180);
+      }
+      init() {
+        if (!this.ctx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioContextClass();
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.setValueAtTime(0.001, this.ctx.currentTime);
+          if (this.ctx.createStereoPanner) {
+            this.panner = this.ctx.createStereoPanner();
+            this.panner.pan.setValueAtTime(0, this.ctx.currentTime);
+            this.masterGain.connect(this.panner);
+            this.panner.connect(this.ctx.destination);
+          } else {
+            this.masterGain.connect(this.ctx.destination);
+          }
+          this.startAmbient8DDrone();
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+      }
+      resolveVoices() {
+        if (!('speechSynthesis' in window)) return null;
+        const voices = window.speechSynthesis.getVoices();
+        if (!voices || voices.length === 0) return null;
+        const englishVoices = voices.filter(v => v.lang && /^en(-|_)/i.test(v.lang));
+        const searchPool = englishVoices.length > 0 ? englishVoices : voices;
+        this.selectedFemaleVoice = searchPool.find(v => /Aria|Jenny|Samantha|Zira|Female/i.test(v.name)) || searchPool[0];
+        this.selectedMaleVoice = searchPool.find(v => /Guy|Christopher|Ryan|Daniel|David|Mark|Male/i.test(v.name)) || searchPool[0];
+        const activeVoice = this.voiceGender === 'male' ? this.selectedMaleVoice : this.selectedFemaleVoice;
+        const label = document.getElementById('voice-persona-label');
+        if (label) label.textContent = this.voiceGender === 'male' ? this.getCurrentProfile().maleTag : this.getCurrentProfile().femaleTag;
+        return activeVoice;
+      }
+      setSpeakingVisualState(isSpeaking) {
+        const waveform = document.getElementById('voice-waveform');
+        if (waveform) waveform.classList.toggle('voice-speaking', isSpeaking);
+      }
+      startAmbient8DDrone() {
+        const now = this.ctx.currentTime;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(320, now);
+        const droneGain = this.ctx.createGain();
+        droneGain.gain.setValueAtTime(0.14, now);
+        this.droneOsc1 = this.ctx.createOscillator();
+        this.droneOsc1.type = 'sine';
+        this.droneOsc1.frequency.setValueAtTime(65.41, now);
+        this.droneOsc2 = this.ctx.createOscillator();
+        this.droneOsc2.type = 'triangle';
+        this.droneOsc2.frequency.setValueAtTime(98.00, now);
+        this.droneOsc1.connect(filter);
+        this.droneOsc2.connect(filter);
+        filter.connect(droneGain);
+        droneGain.connect(this.masterGain);
+        this.droneOsc1.start();
+        this.droneOsc2.start();
+        const update8DPan = () => {
+          if (this.isEnabled && this.panner && this.ctx) {
+            this.panPhase += 0.015;
+            this.panner.pan.setTargetAtTime(Math.sin(this.panPhase) * 0.85, this.ctx.currentTime, 0.05);
+          }
+          this.animationFrame = requestAnimationFrame(update8DPan);
+        };
+        update8DPan();
+      }
+      enable(withEntranceSequence = true) {
+        this.init();
+        this.isEnabled = true;
+        this.masterGain.gain.setTargetAtTime(0.45, this.ctx.currentTime, 0.3);
+        this.updateUI();
+        if (withEntranceSequence) {
+          this.playPortalActivationSFX();
+          setTimeout(() => this.speakWelcome(), 400);
+        }
+      }
+      disable() {
+        this.isEnabled = false;
+        this.speechSequenceId++;
+        if (this.ctx && this.masterGain) this.masterGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.2);
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        this.setSpeakingVisualState(false);
+        this.updateUI();
+      }
+      toggle() { if (this.isEnabled) this.disable(); else { this.enable(false); this.playClickBlip(680); } }
+      updateUI() {
+        const label = document.getElementById('audio-status-label');
+        const eq = document.getElementById('eq-visualizer');
+        if (label) label.textContent = this.isEnabled ? '8D AUDIO: ON' : '8D AUDIO: OFF';
+        if (eq) eq.classList.toggle('audio-active', this.isEnabled);
+      }
+      playPortalActivationSFX() {
+        if (!this.ctx || !this.isEnabled) return;
+        const now = this.ctx.currentTime;
+        const subOsc = this.ctx.createOscillator();
+        const subGain = this.ctx.createGain();
+        subOsc.type = 'sine';
+        subOsc.frequency.setValueAtTime(150, now);
+        subOsc.frequency.exponentialRampToValueAtTime(38, now + 1.4);
+        subGain.gain.setValueAtTime(0.45, now);
+        subGain.gain.exponentialRampToValueAtTime(0.001, now + 1.5);
+        subOsc.connect(subGain);
+        subGain.connect(this.masterGain);
+        subOsc.start(now);
+        subOsc.stop(now + 1.55);
+      }
+      speakWelcome() {
+        if (!('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const activeVoice = this.resolveVoices();
+        const utt = new SpeechSynthesisUtterance('Welcome to the Future! This is the Neural Nexus of Planet Digit.');
+        if (activeVoice) utt.voice = activeVoice;
+        utt.pitch = this.voiceGender === 'male' ? 0.78 : 1.15;
+        utt.rate = 0.95;
+        utt.onstart = () => this.setSpeakingVisualState(true);
+        utt.onend = () => this.setSpeakingVisualState(false);
+        window.speechSynthesis.speak(utt);
+      }
+      playHoverBlip(freq = 920) {
+        if (!this.ctx || !this.isEnabled) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.25, now + 0.06);
+        gain.gain.setValueAtTime(0.04, now);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.07);
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + 0.08);
+      }
+      playClickBlip(freq = 640) {
+        if (!this.ctx || !this.isEnabled) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.4, now + 0.11);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.12);
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + 0.13);
+      }
+    }
+
+    const audioEngine = new Spatial8DAudioEngine();
+    if ('speechSynthesis' in window) {
+      audioEngine.resolveVoices();
+      window.speechSynthesis.onvoiceschanged = () => audioEngine.resolveVoices();
+    }
+
+    const entrancePortal = document.getElementById('entrance-portal');
+    document.querySelectorAll('.voice-gender-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const isPortalVisible = entrancePortal && entrancePortal.style.display !== 'none';
+        audioEngine.setVoiceGender(btn.getAttribute('data-voice-gender'), !isPortalVisible);
+      });
+    });
+
+    function dismissPortal(withAudio) {
+      if (withAudio) audioEngine.enable(true); else audioEngine.updateUI();
+      entrancePortal.style.opacity = '0';
+      entrancePortal.style.transform = 'scale(1.06)';
+      setTimeout(() => { entrancePortal.style.display = 'none'; }, 950);
+    }
+
+    document.getElementById('enter-portal-btn').addEventListener('click', () => dismissPortal(true));
+    document.getElementById('enter-portal-cta').addEventListener('click', () => dismissPortal(true));
+    document.getElementById('enter-silent-btn').addEventListener('click', () => dismissPortal(false));
+    document.getElementById('toggle-audio-btn').addEventListener('click', () => audioEngine.toggle());
+    document.getElementById('voice-persona-badge')?.addEventListener('click', () => audioEngine.cycleVoiceProfile());
+    document.getElementById('replay-welcome-btn').addEventListener('click', () => {
+      if (!audioEngine.isEnabled) audioEngine.enable(false);
+      audioEngine.playPortalActivationSFX();
+      setTimeout(() => audioEngine.speakWelcome(), 320);
+    });
+
+    let vrDepthActive = false;
+    const vrDepthBtn = document.getElementById('vr-depth-btn');
+    const vrDepthLabel = document.getElementById('vr-depth-label');
+    vrDepthBtn.addEventListener('click', () => {
+      vrDepthActive = !vrDepthActive;
+      document.body.classList.toggle('vr-depth-active', vrDepthActive);
+      vrDepthLabel.textContent = vrDepthActive ? 'VR: 8D MAX' : 'VR: STD';
+      audioEngine.playClickBlip(vrDepthActive ? 880 : 480);
+    });
+
+    const reticle = document.getElementById('vr-reticle');
+    const reticleDot = document.getElementById('vr-reticle-dot');
+    let targetMouseX = 0, targetMouseY = 0, currentMouseX = 0, currentMouseY = 0;
+
+    window.addEventListener('mousemove', (e) => {
+      const normX = e.clientX / window.innerWidth;
+      const normY = e.clientY / window.innerHeight;
+      document.documentElement.style.setProperty('--mouse-x', normX.toFixed(3));
+      document.documentElement.style.setProperty('--mouse-y', normY.toFixed(3));
+      targetMouseX = (normX - 0.5) * 2;
+      targetMouseY = (normY - 0.5) * 2;
+      if (reticle && reticleDot) {
+        reticle.style.left = `${e.clientX}px`; reticle.style.top = `${e.clientY}px`;
+        reticleDot.style.left = `${e.clientX}px`; reticleDot.style.top = `${e.clientY}px`;
+      }
+    });
+
+    document.querySelectorAll('.interactive-target').forEach((el) => {
+      el.addEventListener('mouseenter', () => { document.body.classList.add('hovering-interactive'); audioEngine.playHoverBlip(960); });
+      el.addEventListener('mouseleave', () => document.body.classList.remove('hovering-interactive'));
+    });
+
+    document.querySelectorAll('.holo-card').forEach((card) => {
+      card.addEventListener('mousemove', (e) => {
+        const rect = card.getBoundingClientRect();
+        const x = e.clientX - rect.left, y = e.clientY - rect.top;
+        const intensity = vrDepthActive ? 14 : 8;
+        const rotateX = ((y - rect.height / 2) / (rect.height / 2)) * -intensity;
+        const rotateY = ((x - rect.width / 2) / (rect.width / 2)) * intensity;
+        card.style.setProperty('--card-mouse-x', `${x}px`);
+        card.style.setProperty('--card-mouse-y', `${y}px`);
+        card.style.transform = `perspective(1000px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) scale3d(1.015, 1.015, 1.015)`;
+      });
+      card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)'; });
+    });
+
+    function initNeuralUniverse() {
+      const canvas = document.getElementById('neural-canvas');
+      if (!canvas || typeof THREE === 'undefined') return;
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+      camera.position.z = 26;
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+      const universeGroup = new THREE.Group();
+      universeGroup.position.set(5.5, 0.5, 0);
+      scene.add(universeGroup);
+
+      const coreMesh = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(5.6, 2),
+        new THREE.MeshBasicMaterial({ color: 0x00f0ff, wireframe: true, transparent: true, opacity: 0.22 })
+      );
+      universeGroup.add(coreMesh);
+
+      const innerMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(3.4, 24, 24),
+        new THREE.MeshBasicMaterial({ color: 0xb829ff, wireframe: true, transparent: true, opacity: 0.14 })
+      );
+      universeGroup.add(innerMesh);
+
+      const rings = [];
+      [0x00f0ff, 0x00ffa3, 0xb829ff, 0xffb800].forEach((hexColor, index) => {
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(7.4 + index * 1.15, 0.03, 12, 120),
+          new THREE.MeshBasicMaterial({ color: hexColor, transparent: true, opacity: 0.35 })
+        );
+        ring.rotation.x = Math.PI / 2.4 + index * 0.35;
+        ring.rotation.y = index * 0.45;
+        universeGroup.add(ring);
+        rings.push(ring);
+      });
+
+      const particleCount = 1100;
+      const posArray = new Float32Array(particleCount * 3);
+      const colorArray = new Float32Array(particleCount * 3);
+      const palette = [new THREE.Color(0x00f0ff), new THREE.Color(0x00ffa3), new THREE.Color(0xb829ff), new THREE.Color(0xffb800)];
+      for (let i = 0; i < particleCount; i++) {
+        posArray[i * 3] = (Math.random() - 0.5) * 65;
+        posArray[i * 3 + 1] = (Math.random() - 0.5) * 45;
+        posArray[i * 3 + 2] = (Math.random() - 0.5) * 45;
+        const c = palette[i % palette.length];
+        colorArray[i * 3] = c.r; colorArray[i * 3 + 1] = c.g; colorArray[i * 3 + 2] = c.b;
+      }
+      const particlesGeo = new THREE.BufferGeometry();
+      particlesGeo.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+      particlesGeo.setAttribute('color', new THREE.BufferAttribute(colorArray, 3));
+      const particleSystem = new THREE.Points(particlesGeo, new THREE.PointsMaterial({ size: 0.16, vertexColors: true, transparent: true, opacity: 0.75 }));
+      scene.add(particleSystem);
+
+      const clock = new THREE.Clock();
+      function animate() {
+        requestAnimationFrame(animate);
+        const elapsed = clock.getElapsedTime();
+        currentMouseX += (targetMouseX - currentMouseX) * 0.06;
+        currentMouseY += (targetMouseY - currentMouseY) * 0.06;
+        const m = vrDepthActive ? 4.2 : 2.1;
+        camera.position.x = currentMouseX * m;
+        camera.position.y = -currentMouseY * m;
+        camera.lookAt(0, 0, 0);
+        coreMesh.rotation.y = elapsed * 0.18;
+        innerMesh.rotation.y = -elapsed * 0.28;
+        rings.forEach((ring, idx) => { ring.rotation.z = elapsed * (0.14 + idx * 0.04) * (idx % 2 === 0 ? 1 : -1); });
+        particleSystem.rotation.y = elapsed * 0.03;
+        renderer.render(scene, camera);
+      }
+      animate();
+    }
+
+    const APP_DATA = {
+      gammit: {
+        name: 'GammIT',
+        url: 'https://gammit.planetdigit.com',
+        accentHex: '#00f0ff',
+        desc: 'GammIT is Planet Digit’s next-gen gaming & cognitive arcade portal with 34+ games, 15-minute daily free trial, and Mathipie Student access.',
+        bootLogs: ['[SYS] Connecting to Gammit.planetdigit.com...', '[OK] 34+ Arcade & Word/Number games ready.'],
+        prompts: []
+      },
+      toolit: {
+        name: 'ToolIT',
+        url: 'https://toolit.planetdigit.com',
+        accentHex: '#00ffa3',
+        desc: 'ToolIT automates complex engineering workflows and provides instant AI micro-utilities.',
+        bootLogs: ['[SYS] Initializing ToolIT Autonomous Agent Mesh...', '[OK] Connected to PlanetID encrypted workspace.'],
+        prompts: [{ label: 'Auto-Architect Microservice API', output: ['> Command: "Scaffold edge-cached GraphQL gateway"', '[ToolIT Status] Deployment bundle verified in 210ms.'] }]
+      },
+      learnit: {
+        name: 'LearnIT',
+        url: 'https://learnit.planetdigit.com',
+        accentHex: '#b829ff',
+        desc: 'LearnIT transforms complex subjects into interactive 3D neural knowledge graphs.',
+        bootLogs: ['[SYS] Loading LearnIT Cognitive Graph Engine...', '[OK] Adaptive Socratic Mentor calibrated.'],
+        prompts: [{ label: 'Map Quantum Computing Path', output: ['> Topic: "Quantum Entanglement"', '[LearnIT Graph] Constructed 14 interactive visual nodes.'] }]
+      },
+      omit: {
+        name: 'OmIT',
+        url: 'https://omit.planetdigit.com',
+        accentHex: '#ffb800',
+        desc: 'OmIT is the universal multimodal intelligence uniting GammIT, ToolIT, and LearnIT.',
+        bootLogs: ['[SYS] Awakening OmIT Universal Singularity Core...', '[OK] Full orchestration authority granted.'],
+        prompts: [{ label: 'Activate 8D Executive Briefing', output: ['> Directive: "Summarize ecosystem telemetry"', '[OmIT Core] All 4 engines operating at 99.98% coherence.'] }]
+      }
+    };
+
+    const appModal = document.getElementById('app-modal');
+    const appModalPanel = document.getElementById('app-modal-panel');
+    function openAppModal(appKey) {
+      const data = APP_DATA[appKey];
+      if (!data) return;
+      audioEngine.playClickBlip(660);
+      document.getElementById('modal-dot').style.backgroundColor = data.accentHex;
+      document.getElementById('modal-app-name').textContent = data.name;
+      document.getElementById('modal-app-url').textContent = data.url;
+      document.getElementById('modal-app-desc').textContent = data.desc;
+      const launchBtn = document.getElementById('modal-launch-direct-btn');
+      launchBtn.style.backgroundColor = data.accentHex;
+      launchBtn.onclick = () => window.open(data.url, '_blank', 'noopener,noreferrer');
+      const out = document.getElementById('modal-console-output');
+      out.innerHTML = data.bootLogs.map(l => `<div>${l}</div>`).join('');
+      const prompts = document.getElementById('modal-prompts');
+      prompts.innerHTML = '';
+      data.prompts.forEach((item) => {
+        const btn = document.createElement('button');
+        btn.className = 'px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/15 border border-white/15 text-xs font-mono text-slate-200 transition-all cursor-pointer';
+        btn.textContent = `▶ ${item.label}`;
+        btn.onclick = () => item.output.forEach(line => { const d = document.createElement('div'); d.textContent = line; out.appendChild(d); });
+        prompts.appendChild(btn);
+      });
+      appModal.classList.remove('hidden');
+      appModal.classList.add('flex');
+      requestAnimationFrame(() => { appModalPanel.classList.remove('scale-95'); appModalPanel.classList.add('scale-100'); });
+    }
+    function closeAppModal() {
+      appModalPanel.classList.remove('scale-100');
+      appModalPanel.classList.add('scale-95');
+      setTimeout(() => { appModal.classList.add('hidden'); appModal.classList.remove('flex'); }, 200);
+    }
+
+    const ARCH_NODES = {
+      core: { badge: 'UNIFIED CORE FABRIC', color: '#00f0ff', title: 'AI.planetdigit.com Neural Bus', desc: 'Zero-trust encrypted vector memory layer across all Planet Digit applications.', specs: [['Identity Protocol:', 'PlanetID Quantum SSO'], ['Context Window:', 'Infinite Cross-App Vector']] },
+      gammit: { badge: 'GAMING & ARCADE NODE', color: '#00f0ff', title: 'GammIT Arcade Portal', desc: '34+ cognitive word, number, and multiplayer games hosted on Gammit.planetdigit.com.', specs: [['Free Trial:', '15 Min Daily (Secured)'], ['Student Access:', 'Mathipie Email SSO'], ['Connected Hub:', 'gammit.planetdigit.com']] },
+      toolit: { badge: 'AUTONOMOUS AUTOMATION NODE', color: '#00ffa3', title: 'ToolIT Execution Pipeline', desc: 'Instant code generation and API orchestration.', specs: [['Execution Speed:', '< 180ms Edge'], ['Connected Hub:', 'toolit.planetdigit.com']] },
+      learnit: { badge: 'COGNITIVE GRAPH NODE', color: '#b829ff', title: 'LearnIT Knowledge Matrix', desc: '3D semantic concept web & Socratic AI mentor.', specs: [['Adaptation:', 'Real-Time Socratic AI'], ['Connected Hub:', 'learnit.planetdigit.com']] },
+      omit: { badge: 'UNIVERSAL ORCHESTRATOR NODE', color: '#ffb800', title: 'OmIT Multimodal Singularity', desc: 'Supreme executive intelligence across Planet Digit.', specs: [['Modalities:', 'Voice + Vision + Code'], ['Connected Hub:', 'omit.planetdigit.com']] }
+    };
+
+    function selectArchitectureNode(nodeKey) {
+      const info = ARCH_NODES[nodeKey];
+      if (!info) return;
+      document.getElementById('arch-badge').textContent = info.badge;
+      document.getElementById('arch-title').textContent = info.title;
+      document.getElementById('arch-desc').textContent = info.desc;
+      document.getElementById('arch-specs').innerHTML = info.specs.map(([k, v]) => `<div class="flex justify-between"><span class="text-slate-400">${k}</span><span style="color:${info.color}">${v}</span></div>`).join('');
+    }
+
+    window.onload = function () {
+      initNeuralUniverse();
+      const latencyEl = document.getElementById('latency-counter');
+      setInterval(() => { if (latencyEl) latencyEl.textContent = `${(3.4 + Math.random() * 0.9).toFixed(1)} ms`; }, 2400);
+    };
+  </script>
+</body>
+</html>

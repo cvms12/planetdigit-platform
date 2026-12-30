@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gammit Arcade — Word & Number Puzzles</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', sans-serif; box-sizing: border-box; }
+        body[data-theme="sky"] { background: linear-gradient(180deg, #38bdf8 0%, #bae6fd 52%, #e0f2fe 100%); color: #0f172a; }
+        body[data-theme="sunset"] { background: linear-gradient(180deg, #fb7185 0%, #fdba74 52%, #fef3c7 100%); color: #1e1b4b; }
+        body[data-theme="aurora"] { background: linear-gradient(180deg, #090d16 0%, #1e1b4b 55%, #0f172a 100%); color: #f8fafc; }
+        body[data-theme="sapphire"] { background: linear-gradient(180deg, #1d4ed8 0%, #3b82f6 55%, #93c5fd 100%); color: #0f172a; }
+        body[data-theme="mint"] { background: linear-gradient(180deg, #10b981 0%, #a7f3d0 55%, #ecfdf5 100%); color: #064e3b; }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.72);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.75);
+            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+        }
+        body[data-theme="aurora"] .glass-panel {
+            background: rgba(15, 23, 42, 0.78);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            color: #f8fafc;
+        }
+        .btn-3d { transition: transform 0.12s ease, box-shadow 0.12s ease; box-shadow: 0 4px 0 rgba(15, 23, 42, 0.18), 0 8px 16px rgba(15, 23, 42, 0.12); }
+        .btn-3d:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 rgba(15, 23, 42, 0.2); }
+        .tile-3d { transition: transform 0.2s ease, background-color 0.25s ease; box-shadow: 0 3px 0 rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.65); }
+        .tile-empty { background: rgba(255, 255, 255, 0.68); border: 2px solid rgba(148, 163, 184, 0.45); color: #0f172a; }
+        body[data-theme="aurora"] .tile-empty { background: rgba(30, 41, 59, 0.72); border: 2px solid rgba(148, 163, 184, 0.3); color: #f8fafc; }
+        .tile-filled { background: rgba(255, 255, 255, 0.95); border: 2px solid #38bdf8; color: #0f172a; transform: scale(1.02); }
+        body[data-theme="aurora"] .tile-filled { background: rgba(30, 41, 59, 0.95); border: 2px solid #38bdf8; color: #ffffff; }
+        .tile-cursor { outline: 3px solid #f59e0b; outline-offset: -2px; }
+        .tile-correct { background: linear-gradient(180deg, #10b981 0%, #059669 100%) !important; border: 2px solid #047857 !important; color: #ffffff !important; }
+        .tile-present { background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%) !important; border: 2px solid #b45309 !important; color: #ffffff !important; }
+        .tile-absent { background: linear-gradient(180deg, #64748b 0%, #475569 100%) !important; border: 2px solid #334155 !important; color: #ffffff !important; }
+        body.high-contrast .tile-correct { background: linear-gradient(180deg, #f97316 0%, #ea580c 100%) !important; border-color: #c2410c !important; }
+        body.high-contrast .tile-present { background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%) !important; border-color: #0369a1 !important; }
+        .key-3d { background: rgba(255, 255, 255, 0.88); color: #0f172a; border: 1px solid rgba(148, 163, 184, 0.4); box-shadow: 0 3px 0 rgba(15, 23, 42, 0.2); }
+        body[data-theme="aurora"] .key-3d { background: rgba(30, 41, 59, 0.9); color: #f8fafc; border-color: rgba(148, 163, 184, 0.25); }
+    </style>
+</head>
+<body data-theme="aurora" data-layout="balanced" class="min-h-screen flex flex-col justify-between overflow-x-hidden select-none">
+
+    <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-[70] flex flex-col items-center gap-2 pointer-events-none"></div>
+
+    <header class="relative z-20 w-full max-w-7xl mx-auto px-3 sm:px-6 pt-3">
+        <div class="glass-panel rounded-2xl px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <span class="text-lg font-black tracking-tight">Gammit</span>
+                <span id="active-mode-badge" class="px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-200 font-extrabold text-[11px] uppercase tracking-wider">Classic Wordle • 5L</span>
+                <span id="dict-status" class="hidden sm:inline text-[11px] font-semibold opacity-75">Global Dictionary Active</span>
+            </div>
+
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <div class="flex items-center gap-1 bg-white/10 px-2 py-1 rounded-xl">
+                    <button data-len="4" class="len-btn px-2 py-0.5 rounded-lg text-xs font-black bg-white/20">4L</button>
+                    <button data-len="5" class="len-btn px-2 py-0.5 rounded-lg text-xs font-black bg-sky-500 text-white">5L</button>
+                    <button data-len="6" class="len-btn px-2 py-0.5 rounded-lg text-xs font-black bg-white/20">6L</button>
+                </div>
+                <div class="flex items-center gap-1 bg-white/10 px-2 py-1 rounded-xl">
+                    <button data-dlen="5" class="digit-len-btn px-1.5 py-0.5 rounded-lg text-[11px] font-black bg-sky-500 text-white">5D</button>
+                    <button data-dlen="6" class="digit-len-btn px-1.5 py-0.5 rounded-lg text-[11px] font-black bg-white/20">6D</button>
+                    <button data-dlen="8" class="digit-len-btn px-1.5 py-0.5 rounded-lg text-[11px] font-black bg-white/20">8D</button>
+                </div>
+                <button id="btn-quick-dark" class="btn-3d px-2.5 py-1.5 rounded-xl bg-white/80 text-slate-800 font-extrabold text-xs">☀️</button>
+                <button id="btn-hint" class="btn-3d px-2.5 py-1.5 rounded-xl bg-amber-400 text-slate-900 font-extrabold text-xs" title="Smart Hint">💡</button>
+                <button id="btn-open-stats" class="btn-3d px-2.5 py-1.5 rounded-xl bg-white/80 text-slate-800 font-extrabold text-xs">🏆</button>
+                <button id="btn-new-round" class="btn-3d px-3 py-1.5 rounded-xl bg-sky-500 text-white font-extrabold text-xs">New ↻</button>
+            </div>
+        </div>
+    </header>
+
+    <div id="blitz-bar" class="hidden relative z-10 max-w-md mx-auto mt-2 px-4">
+        <div class="glass-panel rounded-2xl px-4 py-2 flex items-center justify-between text-xs sm:text-sm font-black">
+            <span>⚡ Time Left: <span id="blitz-timer" class="text-rose-400">90s</span></span>
+            <span>Solved: <span id="blitz-score" class="text-emerald-400">0</span></span>
+        </div>
+    </div>
+
+    <main id="main-game-stage" tabindex="-1" class="relative z-10 flex-1 w-full max-w-7xl mx-auto px-3 sm:px-6 py-4 flex flex-col items-center justify-center outline-none">
+        <div id="boards-container" class="w-full"></div>
+
+        <div id="arcade-stage" class="hidden w-full max-w-3xl mx-auto">
+            <div class="glass-panel rounded-3xl p-4 sm:p-6 shadow-2xl">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/20">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h2 id="arcade-title" class="text-xl sm:text-2xl font-black">Arcade Game</h2>
+                            <span id="arcade-level-badge" class="px-2.5 py-0.5 rounded-full bg-sky-500 text-white text-xs font-black">Level 1</span>
+                        </div>
+                        <p id="arcade-desc" class="text-xs sm:text-sm opacity-80 mt-0.5">Complete the level to unlock the next stage.</p>
+                    </div>
+                    <button id="btn-arcade-next" disabled class="btn-3d px-3 py-1.5 rounded-xl bg-slate-400/60 text-slate-700 font-extrabold text-xs cursor-not-allowed">🔒 Complete Level First</button>
+                </div>
+                <div id="arcade-body" class="mt-4"></div>
+            </div>
+        </div>
+    </main>
+
+    <footer id="keyboard-footer" class="relative z-20 w-full max-w-2xl mx-auto px-2 sm:px-4 pb-3">
+        <div id="virtual-keyboard" class="glass-panel rounded-2xl p-2 sm:p-3 flex flex-col gap-1.5"></div>
+    </footer>
+
+    <!-- Results Modal -->
+    <div id="modal-stats" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="glass-panel w-full max-w-md rounded-3xl p-6 shadow-2xl">
+            <div class="flex items-center justify-between pb-3 border-b border-white/20">
+                <h2 class="text-xl font-black">Round Results</h2>
+                <button data-close-modal="modal-stats" class="btn-3d w-8 h-8 rounded-xl bg-white/80 text-slate-800 font-black">✕</button>
+            </div>
+            <div id="result-banner" class="hidden mt-3 p-3.5 rounded-2xl bg-white/20 text-center"></div>
+            <div class="grid grid-cols-4 gap-2 text-center mt-4">
+                <div class="p-2.5 rounded-2xl bg-white/10"><div id="stat-played" class="text-xl font-black">0</div><div class="text-[10px] font-bold uppercase opacity-75">Played</div></div>
+                <div class="p-2.5 rounded-2xl bg-white/10"><div id="stat-winpct" class="text-xl font-black">0%</div><div class="text-[10px] font-bold uppercase opacity-75">Win %</div></div>
+                <div class="p-2.5 rounded-2xl bg-white/10"><div id="stat-streak" class="text-xl font-black">0</div><div class="text-[10px] font-bold uppercase opacity-75">Streak</div></div>
+                <div class="p-2.5 rounded-2xl bg-white/10"><div id="stat-maxstreak" class="text-xl font-black">0</div><div class="text-[10px] font-bold uppercase opacity-75">Max</div></div>
+            </div>
+            <button id="btn-play-again" class="btn-3d mt-5 w-full py-3 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 text-white font-black text-sm">Play Next Round ↻</button>
+        </div>
+    </div>
+
+    <script>
+        const STARTER_WORDS = {
+            4: ["STAR", "WAVE", "MINT", "GOLD", "BLUE", "FIRE", "WIND", "TREE", "BOOK", "GAME", "PLAY", "TIME", "MOON", "SAND", "SHIP", "BIRD", "FISH", "LION", "BEAR", "WOLF", "FROG", "DUCK", "SWAN", "HAWK", "DOVE", "CROW", "DEER", "GOAT", "SEAL", "CRAB", "REEF", "TIDE", "SURF", "COVE", "PIER", "DOCK", "BOAT", "SAIL"],
+            5: ["BLANK", "CLOUD", "WATER", "EARTH", "LIGHT", "WORLD", "STONE", "FLAME", "SPARK", "SHINE", "DREAM", "HEART", "BRAVE", "SMART", "QUICK", "SHARP", "CLEAR", "FRESH", "CLEAN", "SWEET", "GREEN", "SOLAR", "LUNAR", "ORBIT", "COMET", "STARS", "NIGHT", "SUNNY", "RAINY", "WINDY", "STORM", "FROST", "OCEAN", "RIVER", "MOUNT", "PLANT", "GRASS", "APPLE", "GRAPE", "LEMON", "PEACH", "BERRY", "MANGO", "MUSIC", "VOICE", "DANCE", "PAINT", "COLOR", "SPACE", "SCORE", "MATCH", "PRIZE", "CROWN", "MAGIC", "POWER", "SPEED", "LEVEL", "QUEST", "STORY", "TIGER", "EAGLE", "SHARK", "WHALE", "HORSE"],
+            6: ["PLANET", "GALAXY", "ROCKET", "METEOR", "COSMOS", "ZENITH", "AURORA", "BREEZE", "SUMMER", "WINTER", "SPRING", "AUTUMN", "FOREST", "JUNGLE", "DESERT", "ISLAND", "CANYON", "VALLEY", "STREAM", "BRIDGE", "CASTLE", "PALACE", "TEMPLE", "GARDEN", "MEADOW", "FLOWER", "SILVER", "GOLDEN", "BRONZE", "COPPER", "COBALT", "INDIGO", "VIOLET", "PURPLE", "ORANGE", "YELLOW", "SUMMIT", "SUNSET", "MEMORY", "WISDOM", "ENERGY", "SYSTEM", "DESIGN", "CREATE", "WONDER", "PUZZLE", "RIDDLE", "SECRET", "LEGEND", "KNIGHT", "SHIELD", "TARGET", "MASTER"]
+        };
+
+        const MODE_CONFIGS = {
+            classic:      { name: "Classic Wordle",       boards: 1,  maxGuesses: 6,  type: "word",     blitz: false },
+            dordle:       { name: "Dordle Dual (2×)",     boards: 2,  maxGuesses: 7,  type: "word",     blitz: false },
+            quordle:      { name: "Quordle Quad (4×)",    boards: 4,  maxGuesses: 9,  type: "word",     blitz: false },
+            octordle:     { name: "Octordle Pro (8×)",    boards: 8,  maxGuesses: 13, type: "word",     blitz: false },
+            sedecordle:   { name: "Sedecordle (16×)",     boards: 16, maxGuesses: 21, type: "word",     blitz: false },
+            blitz:        { name: "Speed Blitz (⚡)",     boards: 1,  maxGuesses: 6,  type: "word",     blitz: true  },
+            num_digits:   { name: "Numberle Digits (1×)", boards: 1,  maxGuesses: 6,  type: "digits",   blitz: false },
+            num_digits2:  { name: "Numberle Digits (2×)", boards: 2,  maxGuesses: 8,  type: "digits",   blitz: false },
+            num_digits4:  { name: "Numberle Digits (4×)", boards: 4,  maxGuesses: 10, type: "digits",   blitz: false },
+            num_digits8:  { name: "Numberle Digits (8×)", boards: 8,  maxGuesses: 14, type: "digits",   blitz: false },
+            num_digits16: { name: "Numberle Digits (16×)",boards: 16, maxGuesses: 22, type: "digits",   blitz: false },
+            num_eq:       { name: "Numberle Eq (1×)",     boards: 1,  maxGuesses: 6,  type: "equation", blitz: false },
+            num_eq2:      { name: "Numberle Eq (2×)",     boards: 2,  maxGuesses: 7,  type: "equation", blitz: false },
+            num_eq4:      { name: "Numberle Eq (4×)",     boards: 4,  maxGuesses: 9,  type: "equation", blitz: false },
+            num_eq8:      { name: "Numberle Eq (8×)",     boards: 8,  maxGuesses: 13, type: "equation", blitz: false },
+            num_eq16:     { name: "Numberle Eq (16×)",    boards: 16, maxGuesses: 21, type: "equation", blitz: false }
+        };
+
+        const ARCADE_META = {
+            closeword:    { name: "CloseWord",    desc: "Guess the secret word ranked #1 by semantic & letter closeness." },
+            spellingbee:  { name: "Spelling Bee", desc: "Build valid words using the 7 hive letters." },
+            connect:      { name: "Connect Game", desc: "Group 16 words into 4 hidden thematic categories." },
+            squares:      { name: "Squares",      desc: "Find valid words inside the 4×4 letter grid." },
+            combinations: { name: "Combinations", desc: "Combine letter clusters to forge target words." },
+            waffle:       { name: "Waffle",       desc: "Solve intersecting words in 15 moves." },
+            phrazle:      { name: "Phrazle",      desc: "Guess the hidden multi-word phrase." },
+            wordsearch:   { name: "Word Search",  desc: "Locate all hidden words inside the grid." },
+            crosswordle:  { name: "Crosswordle",  desc: "Solve intersecting Across and Down words." },
+            weaver:       { name: "Weaver",       desc: "Transform the start word one letter at a time." },
+            strands:      { name: "Strands",      desc: "Find all theme words spanning the letter grid." }
+        };
+
+        class GammitArcadeEngine {
+            constructor() {
+                const params = new URLSearchParams(window.location.search);
+                this.mode = params.get("mode") && MODE_CONFIGS[params.get("mode")] ? params.get("mode") : "classic";
+                this.activeArcadeGame = params.get("arcade") && ARCADE_META[params.get("arcade")] ? params.get("arcade") : null;
+                this.wordLength = 5;
+                this.digitLength = 5;
+                this.equationLength = 8;
+                this.arcadeLevelIdx = 0;
+                this.arcadeLevelCompleted = false;
+                this.targets = [];
+                this.guesses = [];
+                this.currentInput = [];
+                this.cursorPos = 0;
+                this.solvedBoards = [];
+                this.solvedTurn = [];
+                this.gameOver = false;
+                this.isValidating = false;
+                this.dictionarySets = { 4: new Set(STARTER_WORDS[4]), 5: new Set(STARTER_WORDS[5]), 6: new Set(STARTER_WORDS[6]) };
+                this.wordPool = { 4: [...STARTER_WORDS[4]], 5: [...STARTER_WORDS[5]], 6: [...STARTER_WORDS[6]] };
+                this.blitzTimer = null;
+                this.blitzRemaining = 90;
+                this.blitzScore = 0;
+                this.soundEnabled = true;
+                this.synth = null;
+                this.stats = this.loadStats();
+
+                this.initAudio();
+                this.syncGlobalDictionaries();
+                this.bindUIEvents();
+
+                if (this.activeArcadeGame) this.launchArcadeGame(this.activeArcadeGame);
+                else this.startNewRound();
+            }
+
+            async validateWordOnline(word) {
+                const len = word.length;
+                if (this.dictionarySets[len]?.has(word)) return true;
+                try {
+                    const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${word.toLowerCase()}`);
+                    if (res.ok) { this.dictionarySets[len]?.add(word); return true; }
+                } catch {}
+                return false;
+            }
+
+            getSequenceLength() {
+                const cfg = MODE_CONFIGS[this.mode] || MODE_CONFIGS.classic;
+                if (cfg.type === "word") return this.wordLength;
+                if (cfg.type === "digits") return this.digitLength;
+                return this.equationLength;
+            }
+
+            pickTargets(count) {
+                const cfg = MODE_CONFIGS[this.mode] || MODE_CONFIGS.classic;
+                const chosen = [];
+                while (chosen.length < count) {
+                    let c = "";
+                    if (cfg.type === "word") {
+                        const pool = this.wordPool[this.wordLength] || STARTER_WORDS[5];
+                        c = pool[Math.floor(Math.random() * pool.length)];
+                    } else if (cfg.type === "digits") {
+                        for (let i = 0; i < this.digitLength; i++) c += Math.floor(Math.random() * 10);
+                    } else {
+                        c = this.generateEquation(this.equationLength);
+                    }
+                    if (!chosen.includes(c) || chosen.length >= 20) chosen.push(c);
+                }
+                return chosen;
+            }
+
+            generateEquation(len = 8) {
+                const ops = ["+", "-", "*"];
+                for (let attempt = 0; attempt < 400; attempt++) {
+                    const op = ops[Math.floor(Math.random() * ops.length)];
+                    const a = op === "*" ? Math.floor(Math.random() * 12) + 2 : Math.floor(Math.random() * 89) + 10;
+                    const b = op === "*" ? Math.floor(Math.random() * 9) + 2 : Math.floor(Math.random() * 89) + 10;
+                    const res = op === "+" ? a + b : op === "-" ? a - b : a * b;
+                    if (res >= 0) {
+                        const eq = `${a}${op}${b}=${res}`;
+                        if (eq.length === len) return eq;
+                    }
+                }
+                return "12+34=46";
+            }
+
+            isValidEquation(eq) {
+                if (!eq.includes("=")) return false;
+                const parts = eq.split("=");
+                if (parts.length !== 2 || !parts[0] || !parts[1]) return false;
+                if (!/^[0-9+\-*/]+$/.test(parts[0]) || !/^[0-9]+$/.test(parts[1])) return false;
+                try {
+                    const lhs = Function(`"use strict"; return (${parts[0]});`)();
+                    return Number.isFinite(lhs) && Math.abs(lhs - Number(parts[1])) < 1e-9;
+                } catch { return false; }
+            }
+
+            evaluateGuess(guess, target) {
+                const len = target.length;
+                const status = new Array(len).fill("absent");
+                const remaining = {};
+                for (let i = 0; i < len; i++) {
+                    if (guess[i] === target[i]) status[i] = "correct";
+                    else remaining[target[i]] = (remaining[target[i]] || 0) + 1;
+                }
+                for (let i = 0; i < len; i++) {
+                    if (status[i] !== "correct" && remaining[guess[i]] > 0) {
+                        status[i] = "present";
+                        remaining[guess[i]]--;
+                    }
+                }
+                return status;
+            }
+
+            async submitGuess() {
+                const cfg = MODE_CONFIGS[this.mode];
+                const seqLen = this.getSequenceLength();
+                if (this.currentInput.some(ch => !ch)) { this.showToast(`Enter all ${seqLen} characters`); return; }
+                const guess = this.currentInput.join("");
+                if (cfg.type === "word") {
+                    this.isValidating = true;
+                    const ok = await this.validateWordOnline(guess);
+                    this.isValidating = false;
+                    if (!ok) { this.showToast("Not in global word list"); return; }
+                } else if (cfg.type === "equation" && !this.isValidEquation(guess)) {
+                    this.showToast("Equation does not balance!"); return;
+                }
+
+                const turnIdx = this.guesses.length;
+                this.guesses.push(guess);
+                this.playTone("G4", "16n");
+
+                let newlySolved = 0;
+                for (let b = 0; b < cfg.boards; b++) {
+                    if (!this.solvedBoards[b] && guess === this.targets[b]) {
+                        this.solvedBoards[b] = true;
+                        this.solvedTurn[b] = turnIdx;
+                        newlySolved++;
+                    }
+                }
+
+                if (newlySolved > 0 && cfg.blitz) {
+                    this.blitzScore += newlySolved;
+                    this.blitzRemaining += 15 * newlySolved;
+                    document.getElementById("blitz-score").textContent = this.blitzScore;
+                    this.targets = this.pickTargets(1);
+                    this.guesses = [];
+                    this.solvedBoards = [false];
+                    this.solvedTurn = [null];
+                    this.currentInput = new Array(seqLen).fill("");
+                    this.cursorPos = 0;
+                    this.showToast("+15s Bonus!");
+                    this.renderBoards();
+                    this.buildKeyboard();
+                    return;
+                }
+
+                this.currentInput = new Array(seqLen).fill("");
+                this.cursorPos = 0;
+                this.renderBoards();
+                this.updateKeyboardColors();
+
+                if (this.solvedBoards.every(Boolean)) this.finishMultiBoardRound(true);
+                else if (this.guesses.length >= cfg.maxGuesses) this.finishMultiBoardRound(false);
+            }
+
+            handleKeyInput(key) {
+                if (this.gameOver || this.isValidating || this.activeArcadeGame) return;
+                const cfg = MODE_CONFIGS[this.mode];
+                const seqLen = this.getSequenceLength();
+
+                if (key === "ARROWLEFT") { this.cursorPos = Math.max(0, this.cursorPos - 1); this.renderBoards(); return; }
+                if (key === "ARROWRIGHT") { this.cursorPos = Math.min(seqLen - 1, this.cursorPos + 1); this.renderBoards(); return; }
+                if (key === "BACKSPACE") {
+                    if (this.currentInput[this.cursorPos]) this.currentInput[this.cursorPos] = "";
+                    else if (this.cursorPos > 0) { this.cursorPos--; this.currentInput[this.cursorPos] = ""; }
+                    this.renderBoards();
+                    return;
+                }
+                if (key === "ENTER") { this.submitGuess(); return; }
+
+                const validChar = cfg.type === "word" ? /^[A-Z]$/.test(key) : cfg.type === "digits" ? /^[0-9]$/.test(key) : /^[0-9+\-*/=]$/.test(key);
+                if (!validChar) return;
+
+                this.currentInput[this.cursorPos] = key;
+                if (this.cursorPos < seqLen - 1) this.cursorPos++;
+                this.playTone("E4", "32n");
+                this.renderBoards();
+            }
+
+            renderBoards() {
+                const container = document.getElementById("boards-container");
+                const cfg = MODE_CONFIGS[this.mode];
+                const seqLen = this.getSequenceLength();
+                let gridCols = "grid-cols-1 max-w-md mx-auto";
+                if (cfg.boards === 2) gridCols = "grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto";
+                else if (cfg.boards === 4) gridCols = "grid-cols-2 lg:grid-cols-4 max-w-6xl mx-auto";
+                else if (cfg.boards >= 8) gridCols = "grid-cols-2 sm:grid-cols-4 max-w-7xl mx-auto";
+
+                container.className = `w-full grid ${gridCols} gap-2.5 sm:gap-3.5`;
+                container.innerHTML = "";
+                const tileSize = cfg.boards >= 4 || seqLen >= 8 ? "h-8 sm:h-9 text-xs sm:text-base" : "h-11 sm:h-12 text-lg sm:text-xl";
+
+                for (let b = 0; b < cfg.boards; b++) {
+                    const card = document.createElement("div");
+                    card.className = `board-card glass-panel rounded-2xl p-2 sm:p-2.5 ${this.solvedBoards[b] ? "ring-2 ring-emerald-500 opacity-75" : ""}`;
+                    const grid = document.createElement("div");
+                    grid.className = "flex flex-col gap-1";
+
+                    for (let r = 0; r < cfg.maxGuesses; r++) {
+                        const rowEl = document.createElement("div");
+                        rowEl.className = "grid gap-1";
+                        rowEl.style.gridTemplateColumns = `repeat(${seqLen}, minmax(0, 1fr))`;
+
+                        const isSubmitted = r < this.guesses.length;
+                        const isActiveRow = !this.gameOver && !this.solvedBoards[b] && r === this.guesses.length;
+                        const lockedAfterSolve = this.solvedBoards[b] && this.solvedTurn[b] !== null && r > this.solvedTurn[b];
+
+                        let rowChars = new Array(seqLen).fill("");
+                        let rowStatus = null;
+                        if (isSubmitted && !lockedAfterSolve) {
+                            rowChars = this.guesses[r].split("");
+                            rowStatus = this.evaluateGuess(this.guesses[r], this.targets[b]);
+                        } else if (isActiveRow) {
+                            rowChars = [...this.currentInput];
+                        }
+
+                        for (let c = 0; c < seqLen; c++) {
+                            const tile = document.createElement("div");
+                            let st = "tile-empty";
+                            if (rowStatus) st = `tile-${rowStatus[c]}`;
+                            else if (isActiveRow && rowChars[c]) st = "tile-filled";
+                            tile.className = `tile-3d ${st} ${isActiveRow && c === this.cursorPos ? "tile-cursor" : ""} ${tileSize} rounded-lg font-black flex items-center justify-center uppercase cursor-pointer`;
+                            tile.textContent = rowChars[c] || "";
+                            if (isActiveRow) tile.addEventListener("click", () => { this.cursorPos = c; this.renderBoards(); });
+                            rowEl.appendChild(tile);
+                        }
+                        grid.appendChild(rowEl);
+                    }
+                    card.appendChild(grid);
+                    container.appendChild(card);
+                }
+            }
+
+            buildKeyboard() {
+                const kb = document.getElementById("virtual-keyboard");
+                const cfg = MODE_CONFIGS[this.mode];
+                kb.innerHTML = "";
+                const rows = cfg.type === "word"
+                    ? [["Q","W","E","R","T","Y","U","I","O","P"],["A","S","D","F","G","H","J","K","L"],["ENTER","Z","X","C","V","B","N","M","BACKSPACE"]]
+                    : cfg.type === "digits"
+                        ? [["1","2","3","4","5","6","7","8","9","0"],["ENTER","BACKSPACE"]]
+                        : [["1","2","3","4","5","6","7","8","9","0"],["ENTER","+","-","*","/","=","BACKSPACE"]];
+
+                rows.forEach(rowKeys => {
+                    const rowDiv = document.createElement("div");
+                    rowDiv.className = "flex justify-center gap-1 sm:gap-1.5";
+                    rowKeys.forEach(k => {
+                        const btn = document.createElement("button");
+                        btn.type = "button";
+                        btn.dataset.key = k;
+                        const isWide = k === "ENTER" || k === "BACKSPACE";
+                        btn.className = `key-3d ${isWide ? "px-2.5 sm:px-4 text-[11px] sm:text-xs" : "flex-1 max-w-[44px] text-xs sm:text-sm"} h-10 sm:h-11 rounded-xl font-black flex items-center justify-center uppercase`;
+                        btn.textContent = k === "BACKSPACE" ? "⌫" : k;
+                        btn.addEventListener("click", () => this.handleKeyInput(k));
+                        rowDiv.appendChild(btn);
+                    });
+                    kb.appendChild(rowDiv);
+                });
+                this.updateKeyboardColors();
+            }
+
+            updateKeyboardColors() {
+                const cfg = MODE_CONFIGS[this.mode];
+                const rank = { absent: 1, present: 2, correct: 3 };
+                const keyStates = {};
+                for (let b = 0; b < cfg.boards; b++) {
+                    const limit = this.solvedBoards[b] && this.solvedTurn[b] !== null ? this.solvedTurn[b] + 1 : this.guesses.length;
+                    for (let r = 0; r < limit; r++) {
+                        const g = this.guesses[r];
+                        const evalRes = this.evaluateGuess(g, this.targets[b]);
+                        for (let i = 0; i < g.length; i++) {
+                            const ch = g[i];
+                            if (!keyStates[ch]) keyStates[ch] = new Array(cfg.boards).fill(null);
+                            if (!keyStates[ch][b] || rank[evalRes[i]] > rank[keyStates[ch][b]]) keyStates[ch][b] = evalRes[i];
+                        }
+                    }
+                }
+                const colorMap = { correct: "#10b981", present: "#f59e0b", absent: "#64748b" };
+                document.querySelectorAll("#virtual-keyboard [data-key]").forEach(btn => {
+                    const k = btn.dataset.key;
+                    if (k === "ENTER" || k === "BACKSPACE") return;
+                    const states = keyStates[k];
+                    if (!states || states.every(s => !s)) { btn.style.background = ""; btn.style.color = ""; return; }
+                    if (cfg.boards === 1 && states[0]) { btn.style.background = colorMap[states[0]]; btn.style.color = "#ffffff"; }
+                    else {
+                        const step = 100 / cfg.boards;
+                        const stops = states.map((st, idx) => `${st ? colorMap[st] : "rgba(255,255,255,0.4)"} ${(idx * step).toFixed(1)}% ${((idx + 1) * step).toFixed(1)}%`);
+                        btn.style.background = `linear-gradient(90deg, ${stops.join(", ")})`;
+                        btn.style.color = "#ffffff";
+                    }
+                });
+            }
+
+            finishMultiBoardRound(won) {
+                this.gameOver = true;
+                if (this.blitzTimer) clearInterval(this.blitzTimer);
+                this.stats.played++;
+                if (won) { this.stats.wins++; this.stats.streak++; this.stats.maxStreak = Math.max(this.stats.maxStreak, this.stats.streak); this.playWinFanfare(); }
+                else { this.stats.streak = 0; }
+                this.saveStats();
+
+                document.getElementById("result-banner").classList.remove("hidden");
+                document.getElementById("result-banner").innerHTML = won
+                    ? `<div class="text-lg font-black text-emerald-400">🎉 Victory! Solved ${this.targets.join(", ")}</div>`
+                    : `<div class="text-lg font-black text-rose-400">Answer: ${this.targets.join(", ")}</div>`;
+                document.getElementById("stat-played").textContent = this.stats.played;
+                document.getElementById("stat-winpct").textContent = this.stats.played ? `${Math.round((this.stats.wins / this.stats.played) * 100)}%` : "0%";
+                document.getElementById("stat-streak").textContent = this.stats.streak;
+                document.getElementById("stat-maxstreak").textContent = this.stats.maxStreak;
+                document.getElementById("modal-stats").classList.remove("hidden");
+            }
+
+            startNewRound() {
+                this.activeArcadeGame = null;
+                document.getElementById("arcade-stage").classList.add("hidden");
+                document.getElementById("boards-container").classList.remove("hidden");
+                document.getElementById("keyboard-footer").classList.remove("hidden");
+
+                const cfg = MODE_CONFIGS[this.mode];
+                const blitzBar = document.getElementById("blitz-bar");
+                if (this.blitzTimer) clearInterval(this.blitzTimer);
+                if (cfg.blitz) {
+                    blitzBar.classList.remove("hidden");
+                    this.blitzRemaining = 90; this.blitzScore = 0;
+                    document.getElementById("blitz-timer").textContent = "90s";
+                    document.getElementById("blitz-score").textContent = "0";
+                    this.blitzTimer = setInterval(() => {
+                        this.blitzRemaining--;
+                        document.getElementById("blitz-timer").textContent = `${this.blitzRemaining}s`;
+                        if (this.blitzRemaining <= 0) { clearInterval(this.blitzTimer); this.finishMultiBoardRound(this.blitzScore > 0); }
+                    }, 1000);
+                } else {
+                    blitzBar.classList.add("hidden");
+                }
+
+                const seqLen = this.getSequenceLength();
+                const badgeSuffix = cfg.type === "word" ? `${this.wordLength}L` : cfg.type === "digits" ? `${this.digitLength}D` : "EQ";
+                document.getElementById("active-mode-badge").textContent = `${cfg.name} • ${badgeSuffix}`;
+
+                this.targets = this.pickTargets(cfg.boards);
+                this.guesses = [];
+                this.currentInput = new Array(seqLen).fill("");
+                this.cursorPos = 0;
+                this.solvedBoards = new Array(cfg.boards).fill(false);
+                this.solvedTurn = new Array(cfg.boards).fill(null);
+                this.gameOver = false;
+
+                this.renderBoards();
+                this.buildKeyboard();
+            }
+
+            launchArcadeGame(gameKey) {
+                this.activeArcadeGame = gameKey;
+                this.arcadeLevelCompleted = false;
+                document.getElementById("boards-container").classList.add("hidden");
+                document.getElementById("keyboard-footer").classList.add("hidden");
+                document.getElementById("arcade-stage").classList.remove("hidden");
+
+                const meta = ARCADE_META[gameKey] || { name: gameKey, desc: "" };
+                document.getElementById("arcade-title").textContent = meta.name;
+                document.getElementById("arcade-desc").textContent = meta.desc;
+                document.getElementById("arcade-level-badge").textContent = `Level ${this.arcadeLevelIdx + 1}`;
+                document.getElementById("active-mode-badge").textContent = `${meta.name} • Lv ${this.arcadeLevelIdx + 1}`;
+
+                const puzzles = [
+                    { word: "PLANET", hint: "Orbits a star in space", clue: "6-letter celestial body" },
+                    { word: "GARDEN", hint: "Place where flowers grow", clue: "6-letter sanctuary" },
+                    { word: "BRIDGE", hint: "Connects two sides over water", clue: "6-letter span" },
+                    { word: "SILVER", hint: "Precious shiny metallic element", clue: "6-letter metal" },
+                    { word: "ROCKET", hint: "Launches satellites into orbit", clue: "6-letter spacecraft" }
+                ];
+                const p = puzzles[this.arcadeLevelIdx % puzzles.length];
+                const scrambled = p.word.split("").sort(() => Math.random() - 0.5).join(" • ");
+                const body = document.getElementById("arcade-body");
+                body.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="p-4 rounded-2xl bg-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                                <div class="text-xs font-extrabold uppercase tracking-wider opacity-75">Clue (${p.clue})</div>
+                                <div class="text-base font-black mt-0.5">${p.hint}</div>
+                            </div>
+                            <div class="px-3 py-1.5 rounded-xl bg-sky-500/20 font-mono font-black text-sm tracking-widest text-center">${scrambled}</div>
+                        </div>
+                        <div class="flex gap-2">
+                            <input id="arcade-answer-input" type="text" maxlength="${p.word.length}" placeholder="Type ${p.word.length}-letter solution..." class="flex-1 px-4 py-3 rounded-2xl bg-white/90 text-slate-900 font-black uppercase tracking-widest outline-none border-2 border-sky-400/50" />
+                            <button id="btn-arcade-submit" class="btn-3d px-5 py-3 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 text-white font-black text-sm">Submit</button>
+                        </div>
+                        <div id="arcade-feedback" class="text-xs font-extrabold opacity-80">Solve the puzzle above to unlock Level ${this.arcadeLevelIdx + 2}.</div>
+                    </div>
+                `;
+
+                const check = () => {
+                    const val = (document.getElementById("arcade-answer-input")?.value || "").trim().toUpperCase();
+                    const fb = document.getElementById("arcade-feedback");
+                    if (val === p.word) {
+                        this.arcadeLevelCompleted = true;
+                        this.playWinFanfare();
+                        if (fb) { fb.textContent = `🎉 Solved! "${p.word}" is correct!`; fb.className = "text-sm font-black text-emerald-400"; }
+                        const nextBtn = document.getElementById("btn-arcade-next");
+                        nextBtn.disabled = false;
+                        nextBtn.textContent = "Next Level →";
+                        nextBtn.className = "btn-3d px-3 py-1.5 rounded-xl bg-emerald-500 text-white font-extrabold text-xs cursor-pointer";
+                    } else {
+                        this.playTone("C3", "16n");
+                        if (fb) { fb.textContent = `Not quite ("${val || "..."}"). Try again!`; fb.className = "text-xs font-extrabold text-rose-400"; }
+                    }
+                };
+                document.getElementById("btn-arcade-submit")?.addEventListener("click", check);
+                document.getElementById("arcade-answer-input")?.addEventListener("keydown", (e) => { if (e.key === "Enter") check(); });
+            }
+
+            initAudio() { try { this.synth = new Tone.PolySynth(Tone.Synth).toDestination(); this.synth.volume.value = -10; } catch {} }
+            playTone(note, dur = "16n") { if (!this.soundEnabled || !this.synth) return; try { if (Tone.context.state !== "running") Tone.start(); this.synth.triggerAttackRelease(note, dur); } catch {} }
+            playWinFanfare() {
+                if (!this.soundEnabled || !this.synth) return;
+                try {
+                    if (Tone.context.state !== "running") Tone.start();
+                    const now = Tone.now();
+                    this.synth.triggerAttackRelease("C5", "16n", now);
+                    this.synth.triggerAttackRelease("E5", "16n", now + 0.09);
+                    this.synth.triggerAttackRelease("G5", "16n", now + 0.18);
+                } catch {}
+            }
+            showToast(msg) {
+                const c = document.getElementById("toast-container");
+                const t = document.createElement("div");
+                t.className = "px-4 py-2 rounded-2xl bg-slate-900/90 text-white font-extrabold text-xs shadow-xl";
+                t.textContent = msg;
+                c.appendChild(t);
+                setTimeout(() => t.remove(), 2200);
+            }
+            loadStats() { try { return JSON.parse(localStorage.getItem("gammit_stats_v1")) || { played: 0, wins: 0, streak: 0, maxStreak: 0 }; } catch { return { played: 0, wins: 0, streak: 0, maxStreak: 0 }; } }
+            saveStats() { try { localStorage.setItem("gammit_stats_v1", JSON.stringify(this.stats)); } catch {} }
+            async syncGlobalDictionaries() {
+                try {
+                    const res = await fetch("https://raw.githubusercontent.com/dwyl/english-words/master/words_alpha.txt");
+                    if (!res.ok) return;
+                    const lines = (await res.text()).split(/\r?\n/);
+                    for (const raw of lines) {
+                        const w = raw.trim().toUpperCase();
+                        if (w.length >= 4 && w.length <= 6 && /^[A-Z]+$/.test(w)) this.dictionarySets[w.length].add(w);
+                    }
+                    const total = this.dictionarySets[4].size + this.dictionarySets[5].size + this.dictionarySets[6].size;
+                    document.getElementById("dict-status").textContent = `Global Dictionary (${total.toLocaleString()} words)`;
+                } catch {}
+            }
+            bindUIEvents() {
+                document.querySelectorAll("[data-close-modal]").forEach(b => b.addEventListener("click", () => document.getElementById(b.dataset.closeModal).classList.add("hidden")));
+                window.addEventListener("keydown", (e) => {
+                    if (e.ctrlKey || e.metaKey || e.altKey || this.activeArcadeGame) return;
+                    const tag = e.target?.tagName || "";
+                    if (tag === "INPUT" || tag === "SELECT") return;
+                    let k = (e.key || "").toUpperCase();
+                    if (k === "ENTER" || k === "BACKSPACE" || k === "ARROWLEFT" || k === "ARROWRIGHT" || /^[A-Z0-9+\-*/=]$/.test(k)) {
+                        e.preventDefault();
+                        this.handleKeyInput(k);
+                    }
+                }, true);
+                document.querySelectorAll(".len-btn").forEach(btn => btn.addEventListener("click", () => {
+                    this.wordLength = Number(btn.dataset.len);
+                    document.querySelectorAll(".len-btn").forEach(b => b.className = Number(b.dataset.len) === this.wordLength ? "len-btn px-2 py-0.5 rounded-lg text-xs font-black bg-sky-500 text-white" : "len-btn px-2 py-0.5 rounded-lg text-xs font-black bg-white/20");
+                    if (!this.activeArcadeGame && MODE_CONFIGS[this.mode].type === "word") this.startNewRound();
+                }));
+                document.querySelectorAll(".digit-len-btn").forEach(btn => btn.addEventListener("click", () => {
+                    this.digitLength = Number(btn.dataset.dlen);
+                    document.querySelectorAll(".digit-len-btn").forEach(b => b.className = Number(b.dataset.dlen) === this.digitLength ? "digit-len-btn px-1.5 py-0.5 rounded-lg text-[11px] font-black bg-sky-500 text-white" : "digit-len-btn px-1.5 py-0.5 rounded-lg text-[11px] font-black bg-white/20");
+                    if (!this.activeArcadeGame && MODE_CONFIGS[this.mode].type === "digits") this.startNewRound();
+                }));
+                document.getElementById("btn-quick-dark").addEventListener("click", () => {
+                    const isDark = document.body.dataset.theme === "aurora";
+                    document.body.dataset.theme = isDark ? "sky" : "aurora";
+                    document.getElementById("btn-quick-dark").textContent = isDark ? "🌙" : "☀️";
+                });
+                document.getElementById("btn-hint").addEventListener("click", () => {
+                    if (this.activeArcadeGame || this.gameOver) return;
+                    const idx = this.solvedBoards.findIndex(s => !s);
+                    if (idx === -1) return;
+                    const pos = this.currentInput.findIndex((ch, i) => ch !== this.targets[idx][i]);
+                    if (pos !== -1) { this.currentInput[pos] = this.targets[idx][pos]; this.renderBoards(); }
+                });
+                document.getElementById("btn-open-stats").addEventListener("click", () => document.getElementById("modal-stats").classList.remove("hidden"));
+                document.getElementById("btn-new-round").addEventListener("click", () => this.activeArcadeGame ? this.launchArcadeGame(this.activeArcadeGame) : this.startNewRound());
+                document.getElementById("btn-play-again").addEventListener("click", () => { document.getElementById("modal-stats").classList.add("hidden"); this.startNewRound(); });
+                document.getElementById("btn-arcade-next").addEventListener("click", () => {
+                    if (!this.arcadeLevelCompleted || !this.activeArcadeGame) return;
+                    this.arcadeLevelIdx++;
+                    this.launchArcadeGame(this.activeArcadeGame);
+                });
+            }
+        }
+        window.addEventListener("load", () => { window.gammitArcade = new GammitArcadeEngine(); });
+    </script>
+</body>
+</html>

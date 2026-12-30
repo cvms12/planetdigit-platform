@@ -1,0 +1,639 @@
+/**
+ * Gammit.planetdigit.com — Cloudflare Worker Backend & Static Asset Router
+ *
+ * Features:
+ * 1. Independent user auth (Email + Password, PBKDF2-SHA256) stored in gammit_db (D1).
+ * 2. Mathipie Student Verification via read-only HTTPS API (no shared database).
+ * 3. Tamper-resistant 15-minute (900s) daily free trial tracked server-side across
+ *    user ID, signed HTTP-only device cookie, and hashed IP + client fingerprint.
+ * 4. Subscription code redemption & admin code generation.
+ * 5. Fast static asset serving via Cloudflare Workers Static Assets (env.ASSETS).
+ */
+
+const SESSION_TTL_SECONDS = 60 * 60 * 24 * 14; // 14 days
+const DEVICE_TTL_SECONDS = 60 * 60 * 24 * 365; // 1 year
+const DEFAULT_DAILY_TRIAL_SECONDS = 900; // 15 minutes
+
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+
+    // Handle API routes
+    if (url.pathname.startsWith('/api/')) {
+      return handleApiRequest(request, url, env, ctx);
+    }
+
+    // Serve static files smoothly from Cloudflare's edge CDN
+    if (env.ASSETS) {
+      const assetResponse = await env.ASSETS.fetch(request);
+      const headers = new Headers(assetResponse.headers);
+      headers.set('X-Content-Type-Options', 'nosniff');
+      headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+      return new Response(assetResponse.body, {
+        status: assetResponse.status,
+        statusText: assetResponse.statusText,
+        headers,
+      });
+    }
+
+    return json({ error: 'Static assets binding not configured' }, 500);
+  },
+};
+
+async function handleApiRequest(request, url, env) {
+  const method = request.method.toUpperCase();
+  const path = url.pathname;
+
+  // CORS preflight for local/cross-subdomain calls if needed
+  if (method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: corsHeaders(request) });
+  }
+
+  try {
+    const now = Math.floor(Date.now() / 1000);
+    const ip = request.headers.get('CF-Connecting-IP') || request.headers.get('X-Forwarded-For') || '127.0.0.1';
+    const ua = request.headers.get('User-Agent') || 'unknown';
+    const fpHeader = request.headers.get('X-Gammit-FP') || '';
+    const secret = env.SESSION_SECRET || 'dev-insecure-secret-change-in-prod';
+
+    const ipHash = await sha256Hex(`${ip}|${secret}`);
+    const fpHash = await sha256Hex(`${fpHeader}|${ua}|${ip}|${secret}`);
+
+    const cookies = parseCookies(request.headers.get('Cookie') || '');
+    const deviceInfo = await resolveOrCreateDeviceId(cookies.gammit_device, secret);
+    const currentUser = await resolveSessionUser(cookies.gammit_session, env.DB, now);
+
+    // Health check
+    if (path === '/api/health' && method === 'GET') {
+      return json({ ok: true, service: 'gammit-planetdigit', utcDate: getUtcDateString(now) });
+    }
+
+    // Auth: Register
+    if (path === '/api/auth/register' && method === 'POST') {
+      const rateOk = await checkRateLimit(env.DB, `reg:${ipHash}`, 10, 300, now);
+      if (!rateOk) return json({ error: 'Too many registration attempts. Please wait a few minutes.' }, 429);
+
+      const body = await readJson(request);
+      const email = normalizeEmail(body?.email);
+      const password = String(body?.password || '');
+      const displayName = String(body?.displayName || '').trim() || email.split('@')[0];
+
+      if (!isValidEmail(email)) return json({ error: 'Please enter a valid email address.' }, 400);
+      if (password.length < 6) return json({ error: 'Password must be at least 6 characters.' }, 400);
+
+      const existing = await env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
+      if (existing) return json({ error: 'An account with this email already exists. Please sign in.' }, 409);
+
+      const userId = crypto.randomUUID();
+      const salt = randomHex(16);
+      const passwordHash = await hashPassword(password, salt);
+
+      await env.DB.prepare(
+        `INSERT INTO users (id, email, password_hash, password_salt, display_name, account_type, created_at)
+         VALUES (?, ?, ?, ?, ?, 'standard', ?)`
+      ).bind(userId, email, passwordHash, salt, displayName.slice(0, 48), now).run();
+
+      const sessionCookie = await createSession(env.DB, userId, ipHash, deviceInfo.deviceId, now);
+      const user = await env.DB.prepare('SELECT id, email, display_name, account_type, subscription_expires_at FROM users WHERE id = ?').bind(userId).first();
+      const trial = await getTrialStatus(env, user, deviceInfo.deviceId, fpHash, now);
+
+      return json({ user: sanitizeUser(user, now), trial }, 201, {
+        'Set-Cookie': buildSetCookieHeaders(sessionCookie, deviceInfo, request),
+      });
+    }
+
+    // Auth: Login (Standard Email+Password)
+    if (path === '/api/auth/login' && method === 'POST') {
+      const rateOk = await checkRateLimit(env.DB, `login:${ipHash}`, 15, 300, now);
+      if (!rateOk) return json({ error: 'Too many login attempts. Please wait a few minutes.' }, 429);
+
+      const body = await readJson(request);
+      const email = normalizeEmail(body?.email);
+      const password = String(body?.password || '');
+
+      if (!isValidEmail(email) || !password) {
+        return json({ error: 'Email and password are required.' }, 400);
+      }
+
+      const user = await env.DB.prepare(
+        'SELECT id, email, password_hash, password_salt, display_name, account_type, subscription_expires_at FROM users WHERE email = ?'
+      ).bind(email).first();
+
+      if (!user || !user.password_hash || !user.password_salt) {
+        return json({ error: 'Invalid email or password.' }, 401);
+      }
+
+      const valid = await verifyPassword(password, user.password_salt, user.password_hash);
+      if (!valid) return json({ error: 'Invalid email or password.' }, 401);
+
+      const sessionCookie = await createSession(env.DB, user.id, ipHash, deviceInfo.deviceId, now);
+      const trial = await getTrialStatus(env, user, deviceInfo.deviceId, fpHash, now);
+
+      return json({ user: sanitizeUser(user, now), trial }, 200, {
+        'Set-Cookie': buildSetCookieHeaders(sessionCookie, deviceInfo, request),
+      });
+    }
+
+    // Auth: Mathipie Student Verification (Read-Only API — Separate DB!)
+    if (path === '/api/auth/mathipie-verify' && method === 'POST') {
+      const rateOk = await checkRateLimit(env.DB, `mathipie:${ipHash}`, 12, 300, now);
+      if (!rateOk) return json({ error: 'Too many verification attempts. Try again shortly.' }, 429);
+
+      const body = await readJson(request);
+      const email = normalizeEmail(body?.email);
+      if (!isValidEmail(email)) return json({ error: 'Please enter a valid Mathipie student email.' }, 400);
+
+      const verification = await verifyMathipieStudent(email, env);
+      if (!verification.isStudent || !verification.active) {
+        return json({ error: 'Email not found as an active Mathipie student.' }, 403);
+      }
+
+      let user = await env.DB.prepare(
+        'SELECT id, email, display_name, account_type, subscription_expires_at FROM users WHERE email = ?'
+      ).bind(email).first();
+
+      if (!user) {
+        const userId = crypto.randomUUID();
+        const displayName = verification.displayName || email.split('@')[0];
+        await env.DB.prepare(
+          `INSERT INTO users (id, email, display_name, account_type, mathipie_verified_at, created_at)
+           VALUES (?, ?, ?, 'mathipie_student', ?, ?)`
+        ).bind(userId, email, displayName.slice(0, 48), now, now).run();
+        user = await env.DB.prepare(
+          'SELECT id, email, display_name, account_type, subscription_expires_at FROM users WHERE id = ?'
+        ).bind(userId).first();
+      } else {
+        await env.DB.prepare(
+          `UPDATE users SET account_type = 'mathipie_student', mathipie_verified_at = ? WHERE id = ?`
+        ).bind(now, user.id).run();
+        user.account_type = 'mathipie_student';
+      }
+
+      const sessionCookie = await createSession(env.DB, user.id, ipHash, deviceInfo.deviceId, now);
+      const trial = await getTrialStatus(env, user, deviceInfo.deviceId, fpHash, now);
+
+      return json({
+        verified: true,
+        message: 'Mathipie student verified! Full Gammit access unlocked.',
+        user: sanitizeUser(user, now),
+        trial,
+      }, 200, {
+        'Set-Cookie': buildSetCookieHeaders(sessionCookie, deviceInfo, request),
+      });
+    }
+
+    // Auth: Logout
+    if (path === '/api/auth/logout' && method === 'POST') {
+      if (cookies.gammit_session) {
+        const tokenHash = await sha256Hex(cookies.gammit_session);
+        await env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(tokenHash).run();
+      }
+      return json({ ok: true }, 200, {
+        'Set-Cookie': `gammit_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`,
+      });
+    }
+
+    // Auth & Trial Status: Me
+    if (path === '/api/auth/me' && method === 'GET') {
+      const trial = await getTrialStatus(env, currentUser, deviceInfo.deviceId, fpHash, now);
+      const headers = deviceInfo.isNew
+        ? { 'Set-Cookie': buildDeviceCookie(deviceInfo.signedValue, request) }
+        : {};
+      return json({
+        user: currentUser ? sanitizeUser(currentUser, now) : null,
+        trial,
+      }, 200, headers);
+    }
+
+    // Trial: Heartbeat (Strongly enforced server-side 15-minute daily clock)
+    if (path === '/api/trial/heartbeat' && method === 'POST') {
+      const trial = await recordTrialHeartbeat(env, currentUser, deviceInfo.deviceId, fpHash, now);
+      const headers = deviceInfo.isNew
+        ? { 'Set-Cookie': buildDeviceCookie(deviceInfo.signedValue, request) }
+        : {};
+      return json(trial, trial.allowed ? 200 : 403, headers);
+    }
+
+    // Subscription: Redeem Code
+    if (path === '/api/subscription/redeem' && method === 'POST') {
+      if (!currentUser) {
+        return json({ error: 'Please sign in or create a Gammit account before redeeming a code.' }, 401);
+      }
+
+      const rateOk = await checkRateLimit(env.DB, `redeem:${currentUser.id}`, 10, 300, now);
+      if (!rateOk) return json({ error: 'Too many code attempts. Please wait a few minutes.' }, 429);
+
+      const body = await readJson(request);
+      const code = String(body?.code || '').trim().toUpperCase();
+      if (!code || code.length < 4) return json({ error: 'Please enter a valid subscription code.' }, 400);
+
+      const codeRow = await env.DB.prepare(
+        'SELECT code, plan_name, duration_days, max_uses, uses_count, expires_at, is_active FROM subscription_codes WHERE code = ?'
+      ).bind(code).first();
+
+      if (!codeRow || codeRow.is_active !== 1) {
+        return json({ error: 'Invalid or inactive subscription code.' }, 404);
+      }
+      if (codeRow.expires_at && codeRow.expires_at < now) {
+        return json({ error: 'This subscription code has expired.' }, 410);
+      }
+      if (codeRow.uses_count >= codeRow.max_uses) {
+        return json({ error: 'This subscription code has reached its maximum redemptions.' }, 409);
+      }
+
+      const alreadyRedeemed = await env.DB.prepare(
+        'SELECT id FROM code_redemptions WHERE code = ? AND user_id = ?'
+      ).bind(code, currentUser.id).first();
+      if (alreadyRedeemed) {
+        return json({ error: 'You have already redeemed this code.' }, 409);
+      }
+
+      const baseTime = currentUser.subscription_expires_at && currentUser.subscription_expires_at > now
+        ? currentUser.subscription_expires_at
+        : now;
+      const newExpiry = baseTime + codeRow.duration_days * 86400;
+
+      // Atomic batch update in D1
+      await env.DB.batch([
+        env.DB.prepare('UPDATE subscription_codes SET uses_count = uses_count + 1 WHERE code = ? AND uses_count < max_uses').bind(code),
+        env.DB.prepare('INSERT INTO code_redemptions (id, code, user_id, redeemed_at) VALUES (?, ?, ?, ?)').bind(crypto.randomUUID(), code, currentUser.id, now),
+        env.DB.prepare('UPDATE users SET subscription_expires_at = ? WHERE id = ?').bind(newExpiry, currentUser.id),
+      ]);
+
+      currentUser.subscription_expires_at = newExpiry;
+      const trial = await getTrialStatus(env, currentUser, deviceInfo.deviceId, fpHash, now);
+
+      return json({
+        ok: true,
+        planName: codeRow.plan_name,
+        durationDays: codeRow.duration_days,
+        user: sanitizeUser(currentUser, now),
+        trial,
+      });
+    }
+
+    // Admin: Create / List Subscription Codes
+    if (path === '/api/admin/codes') {
+      const authHeader = request.headers.get('Authorization') || '';
+      const adminSecret = env.ADMIN_SECRET;
+      if (!adminSecret || authHeader !== `Bearer ${adminSecret}`) {
+        return json({ error: 'Unauthorized' }, 401);
+      }
+
+      if (method === 'GET') {
+        const rows = await env.DB.prepare(
+          'SELECT code, plan_name, duration_days, max_uses, uses_count, expires_at, is_active, created_at FROM subscription_codes ORDER BY created_at DESC LIMIT 100'
+        ).all();
+        return json({ codes: rows.results || [] });
+      }
+
+      if (method === 'POST') {
+        const body = await readJson(request);
+        const durationDays = Math.max(1, Math.min(3650, Number(body?.durationDays || 30)));
+        const maxUses = Math.max(1, Math.min(10000, Number(body?.maxUses || 1)));
+        const planName = String(body?.planName || `Gammit ${durationDays}-Day Pass`).slice(0, 64);
+        const customCode = body?.code ? String(body.code).trim().toUpperCase() : `GAMMIT-${randomHex(4).toUpperCase()}`;
+
+        await env.DB.prepare(
+          `INSERT INTO subscription_codes (code, plan_name, duration_days, max_uses, uses_count, expires_at, is_active, created_at)
+           VALUES (?, ?, ?, ?, 0, NULL, 1, ?)`
+        ).bind(customCode, planName, durationDays, maxUses, now).run();
+
+        return json({ code: customCode, planName, durationDays, maxUses }, 201);
+      }
+    }
+
+    return json({ error: 'Not found' }, 404);
+  } catch (err) {
+    console.error(JSON.stringify({ level: 'error', path, message: err?.message || String(err) }));
+    return json({ error: 'Internal server error' }, 500);
+  }
+}
+
+// ==================== MATHIPIE READ-ONLY VERIFICATION ====================
+async function verifyMathipieStudent(email, env) {
+  // Optional test allowlist for local/staging testing without Mathipie live server
+  if (env.MATHIPIE_TEST_STUDENTS) {
+    const allowed = env.MATHIPIE_TEST_STUDENTS.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+    if (allowed.includes(email)) {
+      return { isStudent: true, active: true, displayName: email.split('@')[0] };
+    }
+  }
+
+  if (!env.MATHIPIE_VERIFY_URL) {
+    return { isStudent: false, active: false };
+  }
+
+  try {
+    const res = await fetch(env.MATHIPIE_VERIFY_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(env.MATHIPIE_API_KEY ? { 'X-Mathipie-Api-Key': env.MATHIPIE_API_KEY } : {}),
+      },
+      body: JSON.stringify({ email }),
+    });
+    if (!res.ok) return { isStudent: false, active: false };
+    const data = await res.json();
+    return {
+      isStudent: Boolean(data?.isStudent),
+      active: Boolean(data?.active ?? data?.isStudent),
+      displayName: data?.displayName || null,
+    };
+  } catch (err) {
+    console.error(JSON.stringify({ level: 'warn', event: 'mathipie_verify_failed', message: err?.message }));
+    return { isStudent: false, active: false };
+  }
+}
+
+// ==================== 15-MINUTE DAILY FREE TRIAL SECURITY ====================
+function hasUnlimitedAccess(user, now) {
+  if (!user) return { unlimited: false, reason: 'trial' };
+  if (user.account_type === 'mathipie_student') {
+    return { unlimited: true, reason: 'mathipie_student' };
+  }
+  if (user.subscription_expires_at && user.subscription_expires_at > now) {
+    return { unlimited: true, reason: 'subscription' };
+  }
+  return { unlimited: false, reason: 'trial' };
+}
+
+function getTrialSubjectKeys(user, deviceId, fpHash) {
+  const keys = [`dev:${deviceId}`, `fp:${fpHash}`];
+  if (user?.id) keys.push(`usr:${user.id}`);
+  return keys;
+}
+
+async function getTrialStatus(env, user, deviceId, fpHash, now) {
+  const dailyLimit = Number(env.DAILY_TRIAL_SECONDS || DEFAULT_DAILY_TRIAL_SECONDS);
+  const access = hasUnlimitedAccess(user, now);
+  const utcDate = getUtcDateString(now);
+  const resetsAtUtc = getNextUtcMidnight(now);
+
+  if (access.unlimited) {
+    return {
+      allowed: true,
+      unlimited: true,
+      reason: access.reason,
+      secondsUsed: 0,
+      secondsRemaining: dailyLimit,
+      dailyLimit,
+      resetsAtUtc,
+    };
+  }
+
+  const keys = getTrialSubjectKeys(user, deviceId, fpHash);
+  const placeholders = keys.map(() => '?').join(',');
+  const row = await env.DB.prepare(
+    `SELECT COALESCE(MAX(seconds_used), 0) AS max_used FROM daily_trials WHERE usage_date_utc = ? AND subject_key IN (${placeholders})`
+  ).bind(utcDate, ...keys).first();
+
+  const secondsUsed = Number(row?.max_used || 0);
+  const secondsRemaining = Math.max(0, dailyLimit - secondsUsed);
+
+  return {
+    allowed: secondsRemaining > 0,
+    unlimited: false,
+    reason: secondsRemaining > 0 ? 'trial' : 'trial_expired',
+    secondsUsed,
+    secondsRemaining,
+    dailyLimit,
+    resetsAtUtc,
+  };
+}
+
+async function recordTrialHeartbeat(env, user, deviceId, fpHash, now) {
+  const dailyLimit = Number(env.DAILY_TRIAL_SECONDS || DEFAULT_DAILY_TRIAL_SECONDS);
+  const access = hasUnlimitedAccess(user, now);
+  const utcDate = getUtcDateString(now);
+  const resetsAtUtc = getNextUtcMidnight(now);
+
+  if (access.unlimited) {
+    return {
+      allowed: true,
+      unlimited: true,
+      reason: access.reason,
+      secondsUsed: 0,
+      secondsRemaining: dailyLimit,
+      dailyLimit,
+      resetsAtUtc,
+    };
+  }
+
+  const keys = getTrialSubjectKeys(user, deviceId, fpHash);
+  const placeholders = keys.map(() => '?').join(',');
+  const existing = await env.DB.prepare(
+    `SELECT COALESCE(MAX(seconds_used), 0) AS max_used, COALESCE(MAX(last_heartbeat_at), 0) AS last_hb
+     FROM daily_trials WHERE usage_date_utc = ? AND subject_key IN (${placeholders})`
+  ).bind(utcDate, ...keys).first();
+
+  const prevUsed = Number(existing?.max_used || 0);
+  const lastHb = Number(existing?.last_hb || 0);
+
+  // Server-calculated elapsed seconds (prevents client clock tampering).
+  // Clamped between 5s and 45s per heartbeat; if gap > 120s (tab reopened), counts 15s resume tick.
+  let delta = 15;
+  if (lastHb > 0) {
+    const rawDelta = now - lastHb;
+    if (rawDelta <= 120) {
+      delta = Math.max(0, Math.min(45, rawDelta));
+    }
+  }
+
+  const newUsed = Math.min(dailyLimit, prevUsed + delta);
+  const lockedAt = newUsed >= dailyLimit ? now : null;
+
+  const stmts = keys.map((key) =>
+    env.DB.prepare(
+      `INSERT INTO daily_trials (subject_key, usage_date_utc, seconds_used, last_heartbeat_at, locked_at)
+       VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(subject_key, usage_date_utc) DO UPDATE SET
+         seconds_used = MAX(daily_trials.seconds_used, excluded.seconds_used),
+         last_heartbeat_at = excluded.last_heartbeat_at,
+         locked_at = COALESCE(daily_trials.locked_at, excluded.locked_at)`
+    ).bind(key, utcDate, newUsed, now, lockedAt)
+  );
+  await env.DB.batch(stmts);
+
+  const secondsRemaining = Math.max(0, dailyLimit - newUsed);
+  return {
+    allowed: secondsRemaining > 0,
+    unlimited: false,
+    reason: secondsRemaining > 0 ? 'trial' : 'trial_expired',
+    secondsUsed: newUsed,
+    secondsRemaining,
+    dailyLimit,
+    resetsAtUtc,
+  };
+}
+
+// ==================== CRYPTO, SESSIONS & HELPERS ====================
+async function createSession(db, userId, ipHash, deviceId, now) {
+  const rawToken = randomHex(32);
+  const tokenHash = await sha256Hex(rawToken);
+  await db.prepare(
+    `INSERT INTO sessions (token_hash, user_id, ip_hash, device_hash, expires_at, created_at)
+     VALUES (?, ?, ?, ?, ?, ?)`
+  ).bind(tokenHash, userId, ipHash, deviceId, now + SESSION_TTL_SECONDS, now).run();
+  return rawToken;
+}
+
+async function resolveSessionUser(rawToken, db, now) {
+  if (!rawToken) return null;
+  const tokenHash = await sha256Hex(rawToken);
+  const row = await db.prepare(
+    `SELECT u.id, u.email, u.display_name, u.account_type, u.subscription_expires_at
+     FROM sessions s
+     JOIN users u ON u.id = s.user_id
+     WHERE s.token_hash = ? AND s.expires_at > ?`
+  ).bind(tokenHash, now).first();
+  return row || null;
+}
+
+async function resolveOrCreateDeviceId(cookieVal, secret) {
+  if (cookieVal && cookieVal.includes('.')) {
+    const [id, sig] = cookieVal.split('.');
+    if (id && sig && (await hmacHex(id, secret)) === sig) {
+      return { deviceId: id, signedValue: cookieVal, isNew: false };
+    }
+  }
+  const newId = randomHex(16);
+  const sig = await hmacHex(newId, secret);
+  return { deviceId: newId, signedValue: `${newId}.${sig}`, isNew: true };
+}
+
+async function checkRateLimit(db, rateKey, maxAttempts, windowSeconds, now) {
+  const row = await db.prepare('SELECT attempt_count, window_start FROM rate_limits WHERE rate_key = ?').bind(rateKey).first();
+  if (!row || now - row.window_start > windowSeconds) {
+    await db.prepare(
+      `INSERT INTO rate_limits (rate_key, attempt_count, window_start) VALUES (?, 1, ?)
+       ON CONFLICT(rate_key) DO UPDATE SET attempt_count = 1, window_start = excluded.window_start`
+    ).bind(rateKey, now).run();
+    return true;
+  }
+  if (row.attempt_count >= maxAttempts) return false;
+  await db.prepare('UPDATE rate_limits SET attempt_count = attempt_count + 1 WHERE rate_key = ?').bind(rateKey).run();
+  return true;
+}
+
+async function hashPassword(password, saltHex) {
+  const enc = new TextEncoder();
+  const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt: enc.encode(saltHex), iterations: 100000, hash: 'SHA-256' },
+    keyMaterial,
+    256
+  );
+  return bufToHex(bits);
+}
+
+async function verifyPassword(password, saltHex, expectedHash) {
+  const computed = await hashPassword(password, saltHex);
+  return timingSafeEqual(computed, expectedHash);
+}
+
+async function sha256Hex(input) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
+  return bufToHex(buf);
+}
+
+async function hmacHex(input, secret) {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('HMAC', key, enc.encode(input));
+  return bufToHex(sig);
+}
+
+function timingSafeEqual(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+function bufToHex(buf) {
+  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function randomHex(bytes) {
+  const arr = new Uint8Array(bytes);
+  crypto.getRandomValues(arr);
+  return bufToHex(arr.buffer);
+}
+
+function parseCookies(header) {
+  const out = {};
+  header.split(';').forEach((part) => {
+    const idx = part.indexOf('=');
+    if (idx > 0) out[part.slice(0, idx).trim()] = decodeURIComponent(part.slice(idx + 1).trim());
+  });
+  return out;
+}
+
+function buildDeviceCookie(signedValue, request) {
+  const secure = request.url.startsWith('https://') ? '; Secure' : '';
+  return `gammit_device=${encodeURIComponent(signedValue)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${DEVICE_TTL_SECONDS}${secure}`;
+}
+
+function buildSetCookieHeaders(sessionToken, deviceInfo, request) {
+  const secure = request.url.startsWith('https://') ? '; Secure' : '';
+  const sessionCookie = `gammit_session=${encodeURIComponent(sessionToken)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_TTL_SECONDS}${secure}`;
+  return sessionCookie;
+}
+
+function sanitizeUser(user, now) {
+  return {
+    id: user.id,
+    email: user.email,
+    displayName: user.display_name,
+    accountType: user.account_type,
+    hasActiveSubscription: Boolean(user.subscription_expires_at && user.subscription_expires_at > now),
+    subscriptionExpiresAt: user.subscription_expires_at || null,
+  };
+}
+
+function normalizeEmail(email) {
+  return String(email || '').trim().toLowerCase();
+}
+
+function isValidEmail(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+function getUtcDateString(unixSec) {
+  return new Date(unixSec * 1000).toISOString().slice(0, 10);
+}
+
+function getNextUtcMidnight(unixSec) {
+  const d = new Date(unixSec * 1000);
+  return Math.floor(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1) / 1000);
+}
+
+async function readJson(request) {
+  try {
+    return await request.json();
+  } catch {
+    return null;
+  }
+}
+
+function corsHeaders(request) {
+  const origin = request.headers.get('Origin') || '*';
+  return {
+    'Access-Control-Allow-Origin': origin,
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Gammit-FP',
+    'Access-Control-Allow-Credentials': 'true',
+  };
+}
+
+function json(data, status = 200, extraHeaders = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      ...extraHeaders,
+    },
+  });
+}
