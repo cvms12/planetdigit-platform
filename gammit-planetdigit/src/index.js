@@ -411,14 +411,17 @@ async function verifyMathipieStudent(email, env) {
   }
 
   try {
-    const res = await fetch(env.MATHIPIE_VERIFY_URL, {
+    const reqInit = {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         ...(env.MATHIPIE_API_KEY ? { 'X-Mathipie-Api-Key': env.MATHIPIE_API_KEY } : {}),
       },
       body: JSON.stringify({ email }),
-    });
+    };
+    const res = env.MATHIPIE_API
+      ? await env.MATHIPIE_API.fetch('https://mathipie-internal/api/verify-student', reqInit)
+      : await fetch(env.MATHIPIE_VERIFY_URL, reqInit);
     if (!res.ok) return { isStudent: false, active: false };
     const data = await res.json();
     return {

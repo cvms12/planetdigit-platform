@@ -20,6 +20,12 @@
       "database_id": "ceec9764-b6d2-404c-91d9-596490744d3e"
     }
   ],
+  "services": [
+    {
+      "binding": "MATHIPIE_API",
+      "service": "cvms12-student-hub-api"
+    }
+  ],
   "vars": {
     "DAILY_TRIAL_SECONDS": "900",
     "MATHIPIE_VERIFY_URL": "https://cvms12-student-hub-api.collabs-vms.workers.dev/api/verify-student"
