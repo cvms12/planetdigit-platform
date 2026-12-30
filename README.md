@@ -1,7 +1,7 @@
-# Planet Digit Platform (`Ai.planetdigit.com` & `Gammit.planetdigit.com`)
+# Planet Digit Platform (`IT.planetdigit.com` & `Gammit.planetdigit.com`)
 
 ## Structure
-- `ai-planetdigit/` — Static 8D Neural Ecosystem hub (`Ai.planetdigit.com`), linking to `https://gammit.planetdigit.com`.
+- `ai-planetdigit/` — Static 8D Neural Ecosystem hub (`IT.planetdigit.com`), linking to `https://gammit.planetdigit.com`.
 - `gammit-planetdigit/` — Cloudflare Worker + Static Assets + D1 Database (`gammit_db`) for `Gammit.planetdigit.com`.
 
 ## Features (Gammit)
