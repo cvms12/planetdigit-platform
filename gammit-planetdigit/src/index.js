@@ -471,9 +471,6 @@ async function verifyMathipieStudent(email, env, otp = '', password = '') {
 // ==================== 15-MINUTE DAILY FREE TRIAL SECURITY ====================
 function hasUnlimitedAccess(user, now) {
   if (!user) return { unlimited: false, reason: 'trial' };
-  if (user.account_type === 'mathipie_student') {
-    return { unlimited: true, reason: 'mathipie_student' };
-  }
   if (user.subscription_expires_at && user.subscription_expires_at > now) {
     return { unlimited: true, reason: 'subscription' };
   }

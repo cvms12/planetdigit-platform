@@ -301,7 +301,7 @@ test('Daily trial enforces limit and blocks after quota exhausted even without c
   }
 });
 
-test('Mathipie student verification grants unlimited access in separate Gammit DB', async () => {
+test('Mathipie student verification signs in user and requires subscription code for unlimited access', async () => {
   const env = createEnv();
   const res = await worker.fetch(new Request('https://gammit.planetdigit.com/api/auth/mathipie-verify', {
     method: 'POST',
@@ -313,8 +313,8 @@ test('Mathipie student verification grants unlimited access in separate Gammit D
   const data = await res.json();
   assert.equal(data.verified, true);
   assert.equal(data.user.accountType, 'mathipie_student');
-  assert.equal(data.trial.unlimited, true);
-  assert.equal(data.trial.reason, 'mathipie_student');
+  assert.equal(data.trial.unlimited, false);
+  assert.equal(data.trial.reason, 'trial');
 });
 
 test('Subscription code creation and redemption grants unlimited access and prevents duplicate use', async () => {

@@ -425,6 +425,19 @@
     err.classList.remove('hidden');
   }
 
+  async function postSignInFlow(successToast) {
+    await syncSessionAndTrial();
+    if (!authState.trial?.unlimited) {
+      window.openAuthModal('redeem');
+      if (typeof window.showToast === 'function') {
+        window.showToast('Signed in! Enter your Subscription Code to unlock unlimited access.');
+      }
+      return;
+    }
+    window.closeAuthModal();
+    if (typeof window.showToast === 'function') window.showToast(successToast);
+  }
+
   window.handleGammitLogin = async function (e) {
     e.preventDefault();
     const email = document.getElementById('login-email').value.trim();
@@ -434,9 +447,7 @@
     if (res.data.token) saveStoredSessionToken(res.data.token);
     authState.user = res.data.user;
     authState.trial = res.data.trial;
-    await syncSessionAndTrial();
-    window.closeAuthModal();
-    if (typeof window.showToast === 'function') window.showToast('Signed in to Gammit!');
+    await postSignInFlow('Signed in to Gammit!');
   };
 
   window.handleGammitRegister = async function (e) {
@@ -449,9 +460,7 @@
     if (res.data.token) saveStoredSessionToken(res.data.token);
     authState.user = res.data.user;
     authState.trial = res.data.trial;
-    await syncSessionAndTrial();
-    window.closeAuthModal();
-    if (typeof window.showToast === 'function') window.showToast('Account created!');
+    await postSignInFlow('Account created!');
   };
 
   let mathipieVerifyMode = 'otp';
@@ -515,9 +524,7 @@
     if (otpInput) otpInput.value = '';
     if (pwInput) pwInput.value = '';
     if (btn) btn.textContent = mathipieVerifyMode === 'password' ? 'Verify with Password & Unlock' : 'Send Verification OTP';
-    await syncSessionAndTrial();
-    window.closeAuthModal();
-    if (typeof window.showToast === 'function') window.showToast('Mathipie Student Verified! Unlimited access unlocked.');
+    await postSignInFlow('Mathipie Student Verified! Unlimited access unlocked.');
   };
 
   window.handleRedeemCode = async function (e) {
