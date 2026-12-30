@@ -382,3 +382,23 @@ test('Gammit Coins (GCs) earn via heartbeat up to 10,000/hr and enforce minimum 
   }), env);
   assert.equal(wdRes.status, 400);
 });
+
+test('Gumroad webhook generates subscription code and auto-unlocks matching user', async () => {
+  const env = createEnv();
+  await worker.fetch(new Request('https://gammit.planetdigit.com/api/auth/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ displayName: 'Buyer', email: 'buyer@example.com', password: 'password123' }),
+  }), env);
+
+  const pingRes = await worker.fetch(new Request('https://gammit.planetdigit.com/api/webhooks/gumroad', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'email=buyer%40example.com&product_name=Gammit+Pro&recurrence=monthly&sale_id=sale_123',
+  }), env);
+  assert.equal(pingRes.status, 200);
+  const pingData = await pingRes.json();
+  assert.equal(pingData.ok, true);
+  assert.ok(pingData.code.startsWith('GUM-'));
+  assert.equal(pingData.autoUnlocked, true);
+});

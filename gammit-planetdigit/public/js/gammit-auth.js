@@ -632,11 +632,22 @@
     document.body.appendChild(el);
   }
 
+  async function loadSubscriptionConfig() {
+    try {
+      const res = await apiFetch('/api/subscription/config', { method: 'GET' });
+      const link = document.getElementById('gumroad-buy-link');
+      if (link && res.ok && res.data?.gumroadUrl) {
+        link.href = res.data.gumroadUrl;
+      }
+    } catch {}
+  }
+
   window.addEventListener('DOMContentLoaded', async () => {
     if (await detectIncognitoMode()) {
       showIncognitoBlockedOverlay();
       return;
     }
+    loadSubscriptionConfig();
     await syncSessionAndTrial();
     if (!authState.trial.unlimited) {
       await sendHeartbeats();

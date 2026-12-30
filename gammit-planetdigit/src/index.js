@@ -294,6 +294,74 @@ async function handleApiRequest(request, url, env) {
       });
     }
 
+    // Subscription Config (Gumroad link)
+    if (path === '/api/subscription/config' && method === 'GET') {
+      return json({
+        gumroadUrl: env.GUMROAD_PRODUCT_URL || 'https://gumroad.com',
+      });
+    }
+
+    // Gumroad Ping / Webhook (Auto-generates subscription code & unlocks matching email)
+    if (path === '/api/webhooks/gumroad' && method === 'POST') {
+      const ct = (request.headers.get('Content-Type') || '').toLowerCase();
+      let params = {};
+      if (ct.includes('application/json')) {
+        params = (await readJson(request)) || {};
+      } else {
+        const text = await request.text();
+        const usp = new URLSearchParams(text);
+        for (const [k, v] of usp.entries()) params[k] = v;
+      }
+
+      if (env.GUMROAD_SELLER_ID && params.seller_id !== env.GUMROAD_SELLER_ID) {
+        return json({ error: 'Invalid Gumroad seller_id' }, 403);
+      }
+
+      const email = normalizeEmail(params.email || params.purchaser_email);
+      if (!isValidEmail(email)) {
+        return json({ error: 'Valid buyer email is required' }, 400);
+      }
+
+      const isRevoked = ['true', '1', true].includes(params.refunded)
+        || ['true', '1', true].includes(params.chargebacked)
+        || ['true', '1', true].includes(params.cancelled);
+
+      if (isRevoked) {
+        await env.DB.prepare('UPDATE users SET subscription_expires_at = ? WHERE email = ?').bind(now, email).run();
+        return json({ ok: true, action: 'revoked', email });
+      }
+
+      const rec = String(params.recurrence || '').toLowerCase();
+      const durationDays = rec === 'yearly' ? 365 : rec === 'quarterly' ? 90 : rec === 'weekly' ? 7 : 31;
+      const planName = String(params.product_name || `Gammit Gumroad (${durationDays}d)`).slice(0, 64);
+      const code = `GUM-${randomHex(4).toUpperCase()}`;
+
+      await env.DB.prepare(
+        `INSERT INTO subscription_codes (code, plan_name, duration_days, max_uses, uses_count, expires_at, is_active, created_at)
+         VALUES (?, ?, ?, 1, 0, NULL, 1, ?)`
+      ).bind(code, planName, durationDays, now).run();
+
+      let autoUnlocked = false;
+      const existingUser = await env.DB.prepare(
+        'SELECT id, subscription_expires_at FROM users WHERE email = ?'
+      ).bind(email).first();
+
+      if (existingUser) {
+        const baseTime = existingUser.subscription_expires_at && existingUser.subscription_expires_at > now
+          ? existingUser.subscription_expires_at
+          : now;
+        const newExpiry = baseTime + durationDays * 86400;
+        await env.DB.batch([
+          env.DB.prepare('UPDATE subscription_codes SET uses_count = 1 WHERE code = ?').bind(code),
+          env.DB.prepare('INSERT INTO code_redemptions (id, code, user_id, redeemed_at) VALUES (?, ?, ?, ?)').bind(crypto.randomUUID(), code, existingUser.id, now),
+          env.DB.prepare('UPDATE users SET subscription_expires_at = ? WHERE id = ?').bind(newExpiry, existingUser.id),
+        ]);
+        autoUnlocked = true;
+      }
+
+      return json({ ok: true, code, planName, durationDays, email, autoUnlocked }, 200);
+    }
+
     // Admin: Create / List Subscription Codes
     if (path === '/api/admin/codes') {
       const authHeader = request.headers.get('Authorization') || '';
