@@ -60,7 +60,8 @@ async function handleApiRequest(request, url, env) {
     const secret = env.SESSION_SECRET || 'dev-insecure-secret-change-in-prod';
 
     const ipHash = await sha256Hex(`${ip}|${secret}`);
-    const fpHash = await sha256Hex(`${fpHeader}|${ua}|${ip}|${secret}`);
+    // Cross-browser device fingerprint (excludes User-Agent so Chrome/Firefox/Edge on the same device share the same 15-min quota)
+    const fpHash = await sha256Hex(`${fpHeader}|${ip}|${secret}`);
 
     const cookies = parseCookies(request.headers.get('Cookie') || '');
     const deviceInfo = await resolveOrCreateDeviceId(cookies.gammit_device, secret);
@@ -98,7 +99,7 @@ async function handleApiRequest(request, url, env) {
 
       const sessionCookie = await createSession(env.DB, userId, ipHash, deviceInfo.deviceId, now);
       const user = await env.DB.prepare('SELECT id, email, display_name, account_type, subscription_expires_at FROM users WHERE id = ?').bind(userId).first();
-      const trial = await getTrialStatus(env, user, deviceInfo.deviceId, fpHash, now);
+      const trial = await getTrialStatus(env, user, deviceInfo.deviceId, ipHash, fpHash, now);
 
       return json({ user: sanitizeUser(user, now), trial }, 201, {
         'Set-Cookie': buildSetCookieHeaders(sessionCookie, deviceInfo, request),
@@ -130,7 +131,7 @@ async function handleApiRequest(request, url, env) {
       if (!valid) return json({ error: 'Invalid email or password.' }, 401);
 
       const sessionCookie = await createSession(env.DB, user.id, ipHash, deviceInfo.deviceId, now);
-      const trial = await getTrialStatus(env, user, deviceInfo.deviceId, fpHash, now);
+      const trial = await getTrialStatus(env, user, deviceInfo.deviceId, ipHash, fpHash, now);
 
       return json({ user: sanitizeUser(user, now), trial }, 200, {
         'Set-Cookie': buildSetCookieHeaders(sessionCookie, deviceInfo, request),
@@ -173,7 +174,7 @@ async function handleApiRequest(request, url, env) {
       }
 
       const sessionCookie = await createSession(env.DB, user.id, ipHash, deviceInfo.deviceId, now);
-      const trial = await getTrialStatus(env, user, deviceInfo.deviceId, fpHash, now);
+      const trial = await getTrialStatus(env, user, deviceInfo.deviceId, ipHash, fpHash, now);
 
       return json({
         verified: true,
@@ -198,7 +199,7 @@ async function handleApiRequest(request, url, env) {
 
     // Auth & Trial Status: Me
     if (path === '/api/auth/me' && method === 'GET') {
-      const trial = await getTrialStatus(env, currentUser, deviceInfo.deviceId, fpHash, now);
+      const trial = await getTrialStatus(env, currentUser, deviceInfo.deviceId, ipHash, fpHash, now);
       const headers = deviceInfo.isNew
         ? { 'Set-Cookie': buildDeviceCookie(deviceInfo.signedValue, request) }
         : {};
@@ -210,7 +211,7 @@ async function handleApiRequest(request, url, env) {
 
     // Trial: Heartbeat (Strongly enforced server-side 15-minute daily clock)
     if (path === '/api/trial/heartbeat' && method === 'POST') {
-      const trial = await recordTrialHeartbeat(env, currentUser, deviceInfo.deviceId, fpHash, now);
+      const trial = await recordTrialHeartbeat(env, currentUser, deviceInfo.deviceId, ipHash, fpHash, now);
       const headers = deviceInfo.isNew
         ? { 'Set-Cookie': buildDeviceCookie(deviceInfo.signedValue, request) }
         : {};
@@ -264,7 +265,7 @@ async function handleApiRequest(request, url, env) {
       ]);
 
       currentUser.subscription_expires_at = newExpiry;
-      const trial = await getTrialStatus(env, currentUser, deviceInfo.deviceId, fpHash, now);
+      const trial = await getTrialStatus(env, currentUser, deviceInfo.deviceId, ipHash, fpHash, now);
 
       return json({
         ok: true,
@@ -439,13 +440,13 @@ function hasUnlimitedAccess(user, now) {
   return { unlimited: false, reason: 'trial' };
 }
 
-function getTrialSubjectKeys(user, deviceId, fpHash) {
-  const keys = [`dev:${deviceId}`, `fp:${fpHash}`];
+function getTrialSubjectKeys(user, deviceId, ipHash, fpHash) {
+  const keys = [`dev:${deviceId}`, `ip:${ipHash}`, `fp:${fpHash}`];
   if (user?.id) keys.push(`usr:${user.id}`);
   return keys;
 }
 
-async function getTrialStatus(env, user, deviceId, fpHash, now) {
+async function getTrialStatus(env, user, deviceId, ipHash, fpHash, now) {
   const dailyLimit = Number(env.DAILY_TRIAL_SECONDS || DEFAULT_DAILY_TRIAL_SECONDS);
   const access = hasUnlimitedAccess(user, now);
   const utcDate = getUtcDateString(now);
@@ -463,7 +464,7 @@ async function getTrialStatus(env, user, deviceId, fpHash, now) {
     };
   }
 
-  const keys = getTrialSubjectKeys(user, deviceId, fpHash);
+  const keys = getTrialSubjectKeys(user, deviceId, ipHash, fpHash);
   const placeholders = keys.map(() => '?').join(',');
   const row = await env.DB.prepare(
     `SELECT COALESCE(MAX(seconds_used), 0) AS max_used FROM daily_trials WHERE usage_date_utc = ? AND subject_key IN (${placeholders})`
@@ -483,7 +484,7 @@ async function getTrialStatus(env, user, deviceId, fpHash, now) {
   };
 }
 
-async function recordTrialHeartbeat(env, user, deviceId, fpHash, now) {
+async function recordTrialHeartbeat(env, user, deviceId, ipHash, fpHash, now) {
   const dailyLimit = Number(env.DAILY_TRIAL_SECONDS || DEFAULT_DAILY_TRIAL_SECONDS);
   const access = hasUnlimitedAccess(user, now);
   const utcDate = getUtcDateString(now);
@@ -501,7 +502,7 @@ async function recordTrialHeartbeat(env, user, deviceId, fpHash, now) {
     };
   }
 
-  const keys = getTrialSubjectKeys(user, deviceId, fpHash);
+  const keys = getTrialSubjectKeys(user, deviceId, ipHash, fpHash);
   const placeholders = keys.map(() => '?').join(',');
   const existing = await env.DB.prepare(
     `SELECT COALESCE(MAX(seconds_used), 0) AS max_used, COALESCE(MAX(last_heartbeat_at), 0) AS last_hb
