@@ -211,7 +211,7 @@ async function handleApiRequest(request, url, env) {
         await env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(tokenHash).run();
       }
       return json({ ok: true }, 200, {
-        'Set-Cookie': `gammit_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`,
+        'Set-Cookie': `gammit_session=; Path=/; HttpOnly; SameSite=None; Secure; Max-Age=0`,
       });
     }
 
@@ -813,13 +813,15 @@ function parseCookies(header) {
 }
 
 function buildDeviceCookie(signedValue, request) {
-  const secure = request.url.startsWith('https://') ? '; Secure' : '';
-  return `gammit_device=${encodeURIComponent(signedValue)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${DEVICE_TTL_SECONDS}${secure}`;
+  const isHttps = request.url.startsWith('https://');
+  const sameSite = isHttps ? 'SameSite=None; Secure' : 'SameSite=Lax';
+  return `gammit_device=${encodeURIComponent(signedValue)}; Path=/; HttpOnly; ${sameSite}; Max-Age=${DEVICE_TTL_SECONDS}`;
 }
 
 function buildSetCookieHeaders(sessionToken, deviceInfo, request) {
-  const secure = request.url.startsWith('https://') ? '; Secure' : '';
-  const sessionCookie = `gammit_session=${encodeURIComponent(sessionToken)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_TTL_SECONDS}${secure}`;
+  const isHttps = request.url.startsWith('https://');
+  const sameSite = isHttps ? 'SameSite=None; Secure' : 'SameSite=Lax';
+  const sessionCookie = `gammit_session=${encodeURIComponent(sessionToken)}; Path=/; HttpOnly; ${sameSite}; Max-Age=${SESSION_TTL_SECONDS}`;
   return sessionCookie;
 }
 

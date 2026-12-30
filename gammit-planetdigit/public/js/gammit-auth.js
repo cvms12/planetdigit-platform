@@ -251,7 +251,7 @@
           <div style="font-size:32px;margin-bottom:10px;">🔒</div>
           <h2 style="font-size:20px;font-weight:800;margin:0 0 8px;">Daily 15-Minute Free Trial Complete</h2>
           <p style="font-size:13px;color:#94a3b8;line-height:1.5;margin:0 0 18px;">Your 15-minute daily free session has ended and resets at UTC midnight. Sign in with a Mathipie Student Email or redeem a Subscription Code on the Gammit portal to continue.</p>
-          <a href="./index.html" target="_top" style="display:inline-block;padding:10px 20px;border-radius:12px;background:linear-gradient(90deg,#2563EB,#4F46E5);color:#fff;font-weight:700;font-size:13px;text-decoration:none;">Go to Gammit Sign In</a>
+          <a href="${API_BASE || './index.html'}" target="_top" style="display:inline-block;padding:10px 20px;border-radius:12px;background:linear-gradient(90deg,#2563EB,#4F46E5);color:#fff;font-weight:700;font-size:13px;text-decoration:none;">Go to Gammit Sign In</a>
         </div>
       `;
       document.body.appendChild(el);
