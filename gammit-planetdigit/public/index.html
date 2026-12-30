@@ -40,12 +40,12 @@
 
     <style>
         :root {
-            --g-bg: #0E0C1A;
-            --g-sidebar: #151226;
-            --g-card: #1D1933;
+            --g-bg: #0B1120;
+            --g-sidebar: #0F172A;
+            --g-card: #162033;
             --g-border: rgba(255, 255, 255, 0.08);
-            --g-glow-1: rgba(255, 42, 133, 0.16);
-            --g-glow-2: rgba(45, 107, 255, 0.16);
+            --g-glow-1: rgba(56, 189, 248, 0.12);
+            --g-glow-2: rgba(99, 102, 241, 0.12);
             --mx: 0;
             --my: 0;
         }
@@ -53,29 +53,29 @@
             --g-bg: #061412;
             --g-sidebar: #0A201D;
             --g-card: #102B27;
-            --g-glow-1: rgba(16, 185, 129, 0.2);
-            --g-glow-2: rgba(6, 182, 212, 0.18);
+            --g-glow-1: rgba(16, 185, 129, 0.16);
+            --g-glow-2: rgba(6, 182, 212, 0.14);
         }
         body[data-portal-theme="solar"] {
             --g-bg: #160D13;
             --g-sidebar: #20121B;
             --g-card: #2B1824;
-            --g-glow-1: rgba(249, 115, 22, 0.2);
-            --g-glow-2: rgba(244, 63, 94, 0.18);
+            --g-glow-1: rgba(249, 115, 22, 0.16);
+            --g-glow-2: rgba(244, 63, 94, 0.14);
         }
         body[data-portal-theme="cobalt"] {
             --g-bg: #080F20;
             --g-sidebar: #0D1730;
             --g-card: #132142;
-            --g-glow-1: rgba(56, 189, 248, 0.2);
-            --g-glow-2: rgba(99, 102, 241, 0.2);
+            --g-glow-1: rgba(56, 189, 248, 0.16);
+            --g-glow-2: rgba(99, 102, 241, 0.16);
         }
 
-        body { background-color: var(--g-bg); color: #FFFFFF; overflow-x: hidden; transition: background-color 0.35s ease; }
+        body { background-color: var(--g-bg); color: #F8FAFC; overflow-x: hidden; transition: background-color 0.35s ease; }
         .theme-sidebar { background-color: var(--g-sidebar); border-color: var(--g-border); }
         .theme-card { background-color: var(--g-card); border-color: var(--g-border); }
-        .bg-gammit-gradient { background: linear-gradient(90deg, #FF2A85 0%, #8A3FFC 50%, #2D6BFF 100%); }
-        .bg-gammit-gradient-hover:hover { background: linear-gradient(90deg, #ff4293 0%, #9b59ff 50%, #477eff 100%); }
+        .bg-gammit-gradient { background: linear-gradient(90deg, #2563EB 0%, #4F46E5 50%, #0EA5E9 100%); }
+        .bg-gammit-gradient-hover:hover { background: linear-gradient(90deg, #3B82F6 0%, #6366F1 50%, #38BDF8 100%); }
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: var(--g-bg); }
         ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 9999px; }
@@ -389,12 +389,11 @@
                             <div class="max-w-lg space-y-3">
                                 <div class="flex items-center gap-2">
                                     <span id="hero-mode-pill" class="px-2.5 py-0.5 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/35">Instant Play</span>
-                                    <span id="hero-rating-pill" class="px-2.5 py-0.5 rounded-lg text-[10px] font-bold bg-amber-400/20 text-amber-300 border border-amber-400/30">★ 4.9</span>
                                     <span id="hero-meta" class="text-[11px] font-semibold uppercase tracking-wider text-slate-300">WORDLE</span>
                                 </div>
 
                                 <h1 id="hero-title" class="font-display font-extrabold text-2xl sm:text-4xl text-white tracking-tight">Classic Wordle (1×)</h1>
-                                <p id="hero-desc" class="text-xs sm:text-sm text-slate-300 line-clamp-2">4L / 5L / 6L Deduction — Earn up to 10,000 Gammit Coins per hour while playing.</p>
+                                <p id="hero-desc" class="text-xs sm:text-sm text-slate-300 line-clamp-2">4L / 5L / 6L Deduction — Train vocabulary and pattern recognition across 34 curated games.</p>
 
                                 <div class="flex items-center gap-3 pt-1">
                                     <button id="hero-play-btn" onclick="launchHeroGame()" class="px-6 py-2.5 rounded-xl bg-gammit-gradient bg-gammit-gradient-hover text-xs sm:text-sm font-bold text-white shadow-lg shadow-pink-500/25 flex items-center gap-2 transition-all active:scale-95">
@@ -413,39 +412,34 @@
                         <div id="hero-dots" class="absolute bottom-4 right-6 z-10 flex items-center gap-1.5"></div>
                     </div>
 
-                    <!-- Right 4 Cols: Share & Rewards Card -->
+                    <!-- Right 4 Cols: Planet Digit Safe Play & Ecosystem Card -->
                     <div class="lg:col-span-4 theme-card border rounded-3xl p-6 flex flex-col justify-between relative overflow-hidden shadow-xl">
                         <div class="space-y-4">
                             <div class="flex items-center gap-3.5">
-                                <div class="w-12 h-12 shrink-0 rounded-2xl bg-gradient-to-br from-amber-400/20 to-rose-500/20 border border-amber-400/30 flex items-center justify-center">
-                                    <i class="ph-fill ph-trophy text-2xl text-amber-400"></i>
+                                <div class="w-12 h-12 shrink-0 rounded-2xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center">
+                                    <i class="ph-fill ph-shield-check text-2xl text-sky-400"></i>
                                 </div>
                                 <div>
-                                    <h3 class="font-display font-bold text-base text-white">Play &amp; Earn Rewards</h3>
-                                    <p class="text-xs text-gammit-muted">Up to 10,000 GCs/hr &bull; Gift cards on the 1st</p>
+                                    <h3 class="font-display font-bold text-base text-white">Planet Digit Arcade</h3>
+                                    <p class="text-xs text-gammit-muted">Ad-free, browser-native brain &amp; skill games</p>
                                 </div>
                             </div>
 
                             <div class="grid grid-cols-2 gap-2.5 pt-1">
                                 <div class="p-3 rounded-2xl bg-black/25 border border-white/[0.06]">
-                                    <div class="text-[10px] uppercase tracking-wider text-gammit-muted">Hourly Max</div>
-                                    <div class="font-display font-bold text-sm text-amber-300 mt-0.5">10,000 GCs</div>
+                                    <div class="text-[10px] uppercase tracking-wider text-gammit-muted">Guest Pass</div>
+                                    <div class="font-display font-bold text-sm text-sky-300 mt-0.5">15 Min / Day</div>
                                 </div>
                                 <div class="p-3 rounded-2xl bg-black/25 border border-white/[0.06]">
-                                    <div class="text-[10px] uppercase tracking-wider text-gammit-muted">Min Payout</div>
-                                    <div class="font-display font-bold text-sm text-emerald-300 mt-0.5">₹1,000 / $10</div>
+                                    <div class="text-[10px] uppercase tracking-wider text-gammit-muted">Mathipie SSO</div>
+                                    <div class="font-display font-bold text-sm text-emerald-300 mt-0.5">Included</div>
                                 </div>
                             </div>
                         </div>
 
-                        <div class="mt-5">
-                            <label class="block text-[10px] font-bold text-gammit-muted mb-1.5 uppercase tracking-wider">Share Portal Link</label>
-                            <div class="flex items-center gap-2 bg-gammit-input border border-white/10 rounded-xl p-1.5 pl-3">
-                                <button onclick="copyPortalLink()" class="p-1.5 rounded-lg theme-card text-pink-400 hover:text-white shrink-0" title="Copy Link">
-                                    <i class="ph-bold ph-copy text-sm"></i>
-                                </button>
-                                <input id="share-link-input" type="text" readonly value="https://gammit.planetdigit.com" class="bg-transparent text-xs text-slate-300 font-mono w-full focus:outline-none truncate">
-                            </div>
+                        <div class="mt-5 flex items-center justify-between gap-2 pt-3 border-t border-white/[0.07]">
+                            <button onclick="openInfoModal('about')" class="text-xs font-semibold text-sky-400 hover:text-sky-300 transition-colors">About Gammit &rarr;</button>
+                            <button onclick="openInfoModal('rewards')" class="text-xs font-semibold text-gammit-muted hover:text-white transition-colors">Loyalty Rules</button>
                         </div>
                     </div>
                 </section>
@@ -488,13 +482,18 @@
         </main>
 
         <!-- FOOTER -->
-        <footer class="border-t border-white/[0.06] py-5 px-4 sm:px-8 text-center sm:text-left">
-            <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gammit-muted">
-                <p>&copy; <span id="year-span">2026</span> <strong class="text-white">Gammit</strong> (<span class="text-pink-400">gammit.planetdigit.com</span>). All rights reserved.</p>
-                <div class="flex items-center gap-4">
-                    <a href="https://ai.planetdigit.com" target="_blank" rel="noopener noreferrer" class="hover:text-white transition-colors">AI.planetdigit.com</a>
-                    <span>&bull;</span>
-                    <span>Next-Gen Cloud &amp; Web Arcade</span>
+        <footer class="border-t border-white/[0.06] py-6 px-4 sm:px-8 text-center sm:text-left">
+            <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-gammit-muted">
+                <div>
+                    <p>&copy; <span id="year-span">2026</span> <strong class="text-white">Planet Digit</strong> &mdash; Gammit (<span class="text-sky-400">gammit.planetdigit.com</span>).</p>
+                </div>
+                <div class="flex flex-wrap items-center justify-center gap-5">
+                    <button onclick="openInfoModal('about')" class="hover:text-white transition-colors">About</button>
+                    <button onclick="openInfoModal('rewards')" class="hover:text-white transition-colors">Rewards Rules</button>
+                    <button onclick="openInfoModal('privacy')" class="hover:text-white transition-colors">Privacy Policy</button>
+                    <button onclick="openInfoModal('terms')" class="hover:text-white transition-colors">Terms</button>
+                    <a href="mailto:collabs.vms@gmail.com" class="hover:text-white transition-colors">Support</a>
+                    <a href="https://ai.planetdigit.com" target="_blank" rel="noopener noreferrer" class="text-sky-400 hover:text-sky-300 transition-colors">AI.planetdigit.com</a>
                 </div>
             </div>
         </footer>
@@ -515,9 +514,9 @@
 
             <!-- Live In-Game HUD: Earning GCs + Quick Switcher + Controls -->
             <div class="flex items-center gap-2">
-                <div class="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[11px] font-bold">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
-                    <span>Earning GCs</span>
+                <div class="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-500/15 border border-sky-400/30 text-sky-300 text-[11px] font-semibold">
+                    <i class="ph-fill ph-shield-check text-xs"></i>
+                    <span>Safe Play</span>
                 </div>
 
                 <select id="ingame-quick-switch" onchange="quickSwitchGame(this.value)" class="hidden sm:block bg-gammit-input border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 max-w-[160px] focus:outline-none">
@@ -643,6 +642,19 @@
                 <button onclick="openAuthModal('redeem')" class="w-full py-3 rounded-xl bg-gammit-gradient text-xs font-bold text-white">Redeem Subscription Code</button>
                 <button onclick="openAuthModal('login')" class="w-full py-2.5 rounded-xl theme-card text-xs font-semibold text-slate-300">Sign In to Existing Account</button>
             </div>
+        </div>
+    </div>
+
+    <!-- ==================== TRUST, ABOUT, PRIVACY & TERMS MODAL ==================== -->
+    <div id="info-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="theme-sidebar border rounded-3xl w-full max-w-lg p-6 sm:p-7 shadow-2xl">
+            <div class="flex items-center justify-between mb-4 pb-3 border-b border-white/10">
+                <h3 id="info-modal-title" class="font-display font-bold text-lg text-white">About Gammit</h3>
+                <button onclick="closeInfoModal()" class="w-8 h-8 rounded-xl theme-card flex items-center justify-center text-gammit-muted hover:text-white">
+                    <i class="ph-bold ph-x"></i>
+                </button>
+            </div>
+            <div id="info-modal-body" class="text-xs sm:text-sm text-slate-300 leading-relaxed space-y-3 max-h-[65vh] overflow-y-auto"></div>
         </div>
     </div>
 
@@ -853,8 +865,7 @@
             imgEl.onerror = () => { imgEl.src = './assets/covers/wordle.jpg'; };
 
             document.getElementById('hero-title').textContent = current.title;
-            document.getElementById('hero-desc').textContent = `${current.studio} — Earn up to 10,000 Gammit Coins per hour while playing.`;
-            document.getElementById('hero-rating-pill').textContent = `★ ${current.rating}`;
+            document.getElementById('hero-desc').textContent = `${current.studio} — Play directly in your browser with zero ads or downloads.`;
             document.getElementById('hero-meta').textContent = current.category;
 
             const modePill = document.getElementById('hero-mode-pill');
@@ -974,7 +985,6 @@
                             <div class="absolute top-2 left-2 flex items-center gap-1.5">
                                 <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider glass-pill border border-white/10 ${isEmbed ? 'text-emerald-300' : 'text-blue-300'}">${game.badge}</span>
                             </div>
-                            <div class="absolute bottom-2 left-2 px-2 py-0.5 rounded-md glass-pill text-[10px] font-bold text-amber-300">★ ${game.rating}</div>
                             <button onclick="event.stopPropagation(); toggleFavorite('${game.id}')" class="absolute top-2 right-2 w-7 h-7 rounded-lg glass-pill flex items-center justify-center transition-colors hover:bg-black/80">
                                 <i class="${isFav ? 'ph-fill text-pink-500' : 'ph text-white'} ph-heart text-sm"></i>
                             </button>
@@ -1055,7 +1065,41 @@
         }
 
         function toggleMobileSidebar() { document.getElementById('sidebar').classList.toggle('-translate-x-full'); document.getElementById('sidebar-backdrop').classList.toggle('hidden'); }
-        function copyPortalLink() { playUiSfx(660, 0.06); navigator.clipboard?.writeText(document.getElementById('share-link-input').value).catch(() => {}); showToast('Copied portal link'); }
+        function copyPortalLink() { playUiSfx(660, 0.06); navigator.clipboard?.writeText('https://gammit.planetdigit.com').catch(() => {}); showToast('Copied portal link'); }
+
+        const INFO_PAGES = {
+            about: {
+                title: 'About Gammit & Planet Digit',
+                html: `<p><strong>Gammit</strong> (<span class="text-sky-400">gammit.planetdigit.com</span>) is part of the <strong>Planet Digit</strong> ecosystem alongside <strong>Ai.planetdigit.com</strong> and <strong>Mathipie</strong>.</p><p>Our mission is to provide clean, ad-free word, math, logic, and multiplayer skill games that run smoothly in any browser. Mathipie students can sign in with their verified student email for uninterrupted access.</p>`
+            },
+            rewards: {
+                title: 'Loyalty Rewards (Gammit Coins) Rules',
+                html: `<p><strong>Gammit Coins (GCs)</strong> are optional loyalty points earned by signed-in players based on active gameplay time (capped at <strong>10,000 GCs per hour</strong>).</p><p>Loyalty payouts are funded by Planet Digit platform subscriptions and sponsors—never by ads or hidden fees. Minimum redemption is <strong>₹1,000</strong> (1,000,000 GCs) for Amazon India Gift Cards or <strong>$10</strong> (100,000 GCs) for international gift cards, fulfilled over email once every <strong>1st of the month</strong>.</p>`
+            },
+            privacy: {
+                title: 'Privacy Policy',
+                html: `<p>We collect only the minimum data needed to run your account: your email address, hashed password (PBKDF2-SHA256), daily guest-pass timer, and loyalty coin balance. We never sell user data or serve third-party ad trackers.</p><p>For data deletion requests, contact <a href="mailto:collabs.vms@gmail.com" class="text-sky-400 underline">collabs.vms@gmail.com</a>.</p>`
+            },
+            terms: {
+                title: 'Terms & Fair Play',
+                html: `<p>Gammit is intended for fair personal and educational play. Automated bots, multi-account farming, or timer tampering will result in loyalty coin forfeiture and account suspension.</p><p>Subscription codes and gift card redemptions are non-transferable and subject to verification.</p>`
+            }
+        };
+
+        function openInfoModal(key) {
+            const p = INFO_PAGES[key];
+            if (!p) return;
+            document.getElementById('info-modal-title').textContent = p.title;
+            document.getElementById('info-modal-body').innerHTML = p.html;
+            const m = document.getElementById('info-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+        function closeInfoModal() {
+            const m = document.getElementById('info-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
 
         let toastTimer = null;
         function showToast(msg) {
