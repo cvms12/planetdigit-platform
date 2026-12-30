@@ -303,65 +303,94 @@
 
                 <!-- ==================== GAMMIT COINS (GC's) COLLECTION DASHBOARD ==================== -->
                 <section id="gc-dashboard-section" class="hidden space-y-5">
-                    <div class="theme-card border rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
-                        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                            <div>
-                                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-xs font-bold mb-3">
-                                    <i class="ph-fill ph-coins text-sm"></i>
-                                    <span>GAMMIT COINS (GC's) COLLECTION</span>
-                                </div>
-                                <h2 id="gc-balance-text" class="font-display font-extrabold text-3xl sm:text-4xl text-white">0 GCs</h2>
-                                <p id="gc-fiat-text" class="text-sm text-emerald-400 font-semibold mt-1">≈ ₹0.00 INR / $0.00 USD</p>
-                                <p class="text-xs text-gammit-muted mt-2 max-w-xl">
-                                    Earn up to <strong class="text-white">10,000 GCs per hour</strong> (₹10 / $1) based on active time spent playing any game on Gammit.
-                                </p>
+                    <!-- 3-Column Bento KPI Row -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <!-- Card 1: Wallet Balance -->
+                        <div class="theme-card border border-amber-400/35 rounded-3xl p-5 sm:p-6 relative overflow-hidden shadow-xl">
+                            <div class="absolute -top-8 -right-8 w-28 h-28 rounded-full bg-amber-400/15 blur-2xl pointer-events-none"></div>
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="px-2.5 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-[10px] font-bold uppercase tracking-wider">Gammit Coins Wallet</span>
+                                <i class="ph-fill ph-coins text-2xl text-amber-400"></i>
                             </div>
+                            <div id="gc-balance-text" class="font-display font-extrabold text-3xl sm:text-4xl text-white tracking-tight">0 GCs</div>
+                            <div id="gc-fiat-text" class="text-xs sm:text-sm text-emerald-400 font-semibold mt-1">≈ ₹0.00 INR / $0.00 USD</div>
+                            <p class="text-[11px] text-gammit-muted mt-3">Earned automatically while actively playing any game on Gammit.</p>
+                        </div>
 
-                            <div class="w-full lg:w-80 bg-black/25 border border-white/10 rounded-2xl p-4 space-y-2.5">
-                                <div class="flex items-center justify-between text-xs">
-                                    <span class="text-gammit-muted font-semibold">Hourly Collection Cap</span>
-                                    <span id="gc-hourly-text" class="font-bold text-amber-300">0 / 10,000 GCs this hour</span>
+                        <!-- Card 2: Hourly Collection Meter -->
+                        <div class="theme-card border rounded-3xl p-5 sm:p-6 relative overflow-hidden shadow-xl flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between mb-3">
+                                    <span class="px-2.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-[10px] font-bold uppercase tracking-wider">Hourly Rate Cap</span>
+                                    <i class="ph-fill ph-gauge text-2xl text-cyan-400"></i>
                                 </div>
-                                <div class="w-full h-2.5 rounded-full bg-white/10 overflow-hidden">
-                                    <div id="gc-hourly-bar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 rounded-full transition-all" style="width: 0%"></div>
-                                </div>
-                                <div class="text-[11px] text-gammit-muted flex items-center justify-between">
-                                    <span>Next Payout (1st of Month):</span>
-                                    <span id="gc-next-payout-date" class="text-white font-semibold">2027-01-01</span>
+                                <div id="gc-hourly-text" class="font-display font-bold text-lg text-white">0 / 10,000 GCs this hour</div>
+                                <p class="text-[11px] text-gammit-muted mt-1">Max 10,000 GCs/hr (equivalent to ₹10 or $1)</p>
+                            </div>
+                            <div class="mt-4">
+                                <div class="w-full h-3 rounded-full bg-black/35 border border-white/10 overflow-hidden p-0.5">
+                                    <div id="gc-hourly-bar" class="h-full bg-gradient-to-r from-amber-400 via-emerald-400 to-cyan-400 rounded-full transition-all" style="width: 0%"></div>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Gift Card Withdrawal Panel -->
-                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6 pt-6 border-t border-white/10">
-                            <form onsubmit="handleGcWithdraw(event)" class="lg:col-span-7 space-y-3">
-                                <h3 class="font-display font-bold text-base text-white">Withdraw via Gift Card (Once Every 1st of the Month)</h3>
-                                <p class="text-xs text-gammit-muted">
-                                    Minimum withdrawal: <strong class="text-white">₹1,000</strong> (1,000,000 GCs) for Amazon India Gift Card or <strong class="text-white">$10</strong> (100,000 GCs) for International Gift Cards, delivered over email.
-                                </p>
-                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                                    <select id="gc-withdraw-currency" class="bg-gammit-input border border-gammit-border rounded-xl px-3 py-2.5 text-xs text-white">
-                                        <option value="INR">₹1,000 INR (1,000,000 GCs)</option>
-                                        <option value="USD">$10 USD (100,000 GCs)</option>
-                                    </select>
-                                    <select id="gc-withdraw-card" class="bg-gammit-input border border-gammit-border rounded-xl px-3 py-2.5 text-xs text-white">
-                                        <option value="Amazon India">Amazon India Gift Card</option>
-                                        <option value="Amazon Global">Amazon Global Gift Card</option>
-                                        <option value="Google Play">Google Play Gift Card</option>
-                                    </select>
-                                    <input id="gc-withdraw-email" type="email" placeholder="Delivery email..." class="bg-gammit-input border border-gammit-border rounded-xl px-3 py-2.5 text-xs text-white">
+                        <!-- Card 3: Monthly Payout Schedule -->
+                        <div class="theme-card border rounded-3xl p-5 sm:p-6 relative overflow-hidden shadow-xl flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between mb-3">
+                                    <span class="px-2.5 py-1 rounded-full bg-pink-500/15 border border-pink-400/30 text-pink-300 text-[10px] font-bold uppercase tracking-wider">Monthly Gift Card Payout</span>
+                                    <i class="ph-fill ph-calendar-check text-2xl text-pink-400"></i>
                                 </div>
-                                <button type="submit" class="px-5 py-2.5 rounded-xl bg-gammit-gradient bg-gammit-gradient-hover text-xs font-bold text-white shadow-lg">
-                                    Schedule 1st-of-Month Gift Card Payout
-                                </button>
-                                <div id="gc-withdraw-feedback" class="text-xs"></div>
-                            </form>
+                                <div id="gc-next-payout-date" class="font-display font-extrabold text-2xl text-white">2027-01-01</div>
+                                <p class="text-xs text-slate-300 mt-1">Processed once every <strong>1st of the month</strong></p>
+                            </div>
+                            <div class="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-[11px] text-gammit-muted">
+                                <span>Min: <strong class="text-white">₹1,000</strong> or <strong class="text-white">$10</strong></span>
+                                <span class="text-emerald-400 font-semibold">Via Email</span>
+                            </div>
+                        </div>
+                    </div>
 
-                            <div class="lg:col-span-5">
-                                <h3 class="font-display font-bold text-sm text-white mb-2.5">Scheduled &amp; Past Withdrawals</h3>
-                                <div id="gc-withdrawals-list" class="space-y-2 max-h-40 overflow-y-auto">
-                                    <div class="text-xs text-gammit-muted">Sign in and play games to start collecting Gammit Coins.</div>
-                                </div>
+                    <!-- 2-Column Gift Card Storefront & History -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                        <form onsubmit="handleGcWithdraw(event)" class="lg:col-span-7 theme-card border rounded-3xl p-6 space-y-4 shadow-xl">
+                            <div class="flex items-center justify-between">
+                                <h3 class="font-display font-bold text-base sm:text-lg text-white">Claim Gift Card Withdrawal</h3>
+                                <span class="text-[11px] text-gammit-muted">Delivered over email</span>
+                            </div>
+
+                            <!-- Visual Gift Card Options -->
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                <button type="button" onclick="selectGiftCard('INR','Amazon India',this)" class="gc-card-opt text-left p-3 rounded-2xl bg-gradient-to-br from-amber-500/20 to-orange-600/10 border-2 border-amber-400/70 transition-all">
+                                    <div class="text-xs font-extrabold text-white">Amazon India</div>
+                                    <div class="text-[11px] text-amber-300 font-semibold mt-0.5">Min ₹1,000 (1M GCs)</div>
+                                </button>
+                                <button type="button" onclick="selectGiftCard('USD','Amazon Global',this)" class="gc-card-opt text-left p-3 rounded-2xl bg-gammit-input border-2 border-gammit-border hover:border-blue-400/60 transition-all">
+                                    <div class="text-xs font-extrabold text-white">Amazon Global</div>
+                                    <div class="text-[11px] text-blue-300 font-semibold mt-0.5">Min $10 (100K GCs)</div>
+                                </button>
+                                <button type="button" onclick="selectGiftCard('USD','Google Play',this)" class="gc-card-opt text-left p-3 rounded-2xl bg-gammit-input border-2 border-gammit-border hover:border-emerald-400/60 transition-all">
+                                    <div class="text-xs font-extrabold text-white">Google Play</div>
+                                    <div class="text-[11px] text-emerald-300 font-semibold mt-0.5">Min $10 (100K GCs)</div>
+                                </button>
+                            </div>
+
+                            <input type="hidden" id="gc-withdraw-currency" value="INR">
+                            <input type="hidden" id="gc-withdraw-card" value="Amazon India">
+
+                            <div class="flex flex-col sm:flex-row gap-2.5">
+                                <input id="gc-withdraw-email" type="email" placeholder="Gift card delivery email address..." class="flex-1 bg-gammit-input border border-gammit-border focus:border-pink-500 focus:outline-none rounded-xl px-4 py-2.5 text-xs text-white">
+                                <button type="submit" class="px-5 py-2.5 rounded-xl bg-gammit-gradient bg-gammit-gradient-hover text-xs font-bold text-white shadow-lg shrink-0">
+                                    Schedule Payout
+                                </button>
+                            </div>
+                            <div id="gc-withdraw-feedback" class="text-xs"></div>
+                        </form>
+
+                        <div class="lg:col-span-5 theme-card border rounded-3xl p-6 shadow-xl flex flex-col">
+                            <h3 class="font-display font-bold text-base text-white mb-3">Withdrawal History</h3>
+                            <div id="gc-withdrawals-list" class="space-y-2 max-h-48 overflow-y-auto flex-1">
+                                <div class="text-xs text-gammit-muted">Sign in and play games to start collecting Gammit Coins.</div>
                             </div>
                         </div>
                     </div>
@@ -625,40 +654,40 @@
     <script>
         const CATEGORIES = ['All', 'Wordle', 'Numberle', 'Word Arcade', 'Learn It', 'Multiplayer'];
 
-        // Lightweight inline SVG artwork generator per game (zero external requests, instant load)
+        // Lightweight high-craft neon vector SVG artwork per game (zero external requests, instant load)
         function buildGameArtwork(game) {
             const palettes = {
-                'Wordle': ['#059669', '#10b981', '#064e3b'],
-                'Numberle': ['#0284c7', '#38bdf8', '#0c4a6e'],
-                'Word Arcade': ['#d97706', '#f59e0b', '#78350f'],
-                'Learn It': ['#4f46e5', '#06b6d4', '#1e1b4b'],
-                'Multiplayer': ['#e11d48', '#f97316', '#4c0519']
+                'Wordle': ['#065f46', '#10b981', '#022c22'],
+                'Numberle': ['#075985', '#38bdf8', '#082f49'],
+                'Word Arcade': ['#92400e', '#f59e0b', '#451a03'],
+                'Learn It': ['#312e81', '#06b6d4', '#0f172a'],
+                'Multiplayer': ['#9f1239', '#fb7185', '#2e0219']
             };
-            const [c1, c2, c3] = palettes[game.category] || ['#8b5cf6', '#ec4899', '#1e1b4b'];
+            const [c1, c2, c3] = palettes[game.category] || ['#581c87', '#ec4899', '#1e1b4b'];
 
-            const icons = {
-                classic: '<rect x="52" y="34" width="26" height="26" rx="5" fill="#10b981"/><rect x="84" y="34" width="26" height="26" rx="5" fill="#f59e0b"/><rect x="116" y="34" width="26" height="26" rx="5" fill="#10b981"/><rect x="148" y="34" width="26" height="26" rx="5" fill="#475569"/><text x="65" y="53" text-anchor="middle" fill="#fff" font-size="14" font-weight="800">W</text><text x="97" y="53" text-anchor="middle" fill="#fff" font-size="14" font-weight="800">O</text><text x="129" y="53" text-anchor="middle" fill="#fff" font-size="14" font-weight="800">R</text><text x="161" y="53" text-anchor="middle" fill="#fff" font-size="14" font-weight="800">D</text>',
-                frostbie: '<circle cx="110" cy="48" r="24" fill="#0ea5e9" opacity="0.3"/><text x="110" y="58" text-anchor="middle" font-size="38">🏀</text><text x="165" y="35" font-size="18">❄️</text>',
-                cryptohack: '<rect x="78" y="24" width="64" height="48" rx="10" fill="#064e3b" stroke="#34d399" stroke-width="2"/><text x="110" y="57" text-anchor="middle" font-size="30">🔐</text>',
-                sbc_mp: '<text x="110" y="58" text-anchor="middle" font-size="40">🏏</text><text x="162" y="36" fill="#fde047" font-size="12" font-weight="900">LIVE</text>',
-                oceanic_ttt: '<text x="110" y="58" text-anchor="middle" font-size="38">🌊</text><text x="162" y="36" fill="#67e8f9" font-size="12" font-weight="900">X|O</text>',
-                cosmic_wordle: '<text x="110" y="58" text-anchor="middle" font-size="38">🪐</text><text x="162" y="36" fill="#f0abfc" font-size="14">✨</text>',
-                sky_chess: '<text x="110" y="58" text-anchor="middle" font-size="40">♞</text>',
-                connect4_ii: '<circle cx="92" cy="48" r="14" fill="#ef4444"/><circle cx="128" cy="48" r="14" fill="#facc15"/>',
-                waffle: '<text x="110" y="58" text-anchor="middle" font-size="40">🧇</text>',
-                spellingbee: '<text x="110" y="58" text-anchor="middle" font-size="40">🐝</text>',
-                blitz: '<text x="110" y="58" text-anchor="middle" font-size="40">⚡</text>'
+            const vectors = {
+                classic: '<g transform="translate(44,24)"><rect x="0" y="6" width="26" height="30" rx="6" fill="#10b981"/><rect x="31" y="6" width="26" height="30" rx="6" fill="#f59e0b"/><rect x="62" y="6" width="26" height="30" rx="6" fill="#10b981"/><rect x="93" y="6" width="26" height="30" rx="6" fill="#334155"/><rect x="124" y="6" width="26" height="30" rx="6" fill="#10b981"/><text x="13" y="27" text-anchor="middle" fill="#fff" font-size="14" font-weight="900">G</text><text x="44" y="27" text-anchor="middle" fill="#fff" font-size="14" font-weight="900">A</text><text x="75" y="27" text-anchor="middle" fill="#fff" font-size="14" font-weight="900">M</text><text x="106" y="27" text-anchor="middle" fill="#fff" font-size="14" font-weight="900">E</text><text x="137" y="27" text-anchor="middle" fill="#fff" font-size="14" font-weight="900">S</text></g>',
+                blitz: '<polygon points="120,14 96,52 114,52 104,82 140,42 120,42" fill="#facc15" stroke="#fef08a" stroke-width="2"/>',
+                frostbie: '<circle cx="110" cy="48" r="26" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="6 4"/><circle cx="110" cy="48" r="16" fill="#f97316" stroke="#fed7aa" stroke-width="2"/><path d="M96 42 Q110 52 124 42 M96 54 Q110 44 124 54" stroke="#7c2d12" stroke-width="1.5" fill="none"/>',
+                cryptohack: '<rect x="78" y="34" width="64" height="42" rx="8" fill="#064e3b" stroke="#34d399" stroke-width="2"/><path d="M92 34 V24 A18 18 0 0 1 128 24 V34" fill="none" stroke="#34d399" stroke-width="3"/><circle cx="110" cy="54" r="6" fill="#34d399"/><text x="36" y="32" fill="#34d399" opacity="0.45" font-family="monospace" font-size="10">010110</text><text x="150" y="74" fill="#34d399" opacity="0.45" font-family="monospace" font-size="10">110010</text>',
+                sbc_mp: '<rect x="30" y="64" width="160" height="4" rx="2" fill="#fde047" opacity="0.4"/><path d="M74 64 L96 22 L106 26 L86 64 Z" fill="#fef08a"/><circle cx="142" cy="36" r="12" fill="#ef4444" stroke="#fecaca" stroke-width="2"/><text x="166" y="28" fill="#fde047" font-size="10" font-weight="900">LIVE</text>',
+                oceanic_ttt: '<path d="M10 72 Q55 56 110 72 T210 72" fill="none" stroke="#67e8f9" stroke-width="2.5" opacity="0.6"/><line x1="88" y1="22" x2="108" y2="42" stroke="#22d3ee" stroke-width="3.5" stroke-linecap="round"/><line x1="108" y1="22" x2="88" y2="42" stroke="#22d3ee" stroke-width="3.5" stroke-linecap="round"/><circle cx="132" cy="32" r="10" fill="none" stroke="#f472b6" stroke-width="3.5"/>',
+                cosmic_wordle: '<circle cx="110" cy="48" r="20" fill="#a855f7" stroke="#e9d5ff" stroke-width="1.5"/><ellipse cx="110" cy="48" rx="38" ry="10" transform="rotate(-18 110 48)" fill="none" stroke="#38bdf8" stroke-width="2.5"/>',
+                sky_chess: '<path d="M92 72 H128 L124 58 L118 44 L126 36 L116 22 L102 26 L94 40 L104 44 L96 58 Z" fill="#e0f2fe" stroke="#38bdf8" stroke-width="2"/>',
+                connect4_ii: '<rect x="74" y="20" width="72" height="56" rx="8" fill="#1e3a8a" stroke="#60a5fa" stroke-width="2"/><circle cx="92" cy="36" r="8" fill="#ef4444"/><circle cx="110" cy="36" r="8" fill="#facc15"/><circle cx="128" cy="36" r="8" fill="#ef4444"/><circle cx="92" cy="58" r="8" fill="#facc15"/><circle cx="110" cy="58" r="8" fill="#ef4444"/><circle cx="128" cy="58" r="8" fill="#facc15"/>',
+                waffle: '<g transform="translate(82,18)"><rect x="0" y="0" width="16" height="16" rx="3" fill="#10b981"/><rect x="20" y="0" width="16" height="16" rx="3" fill="#f59e0b"/><rect x="40" y="0" width="16" height="16" rx="3" fill="#10b981"/><rect x="0" y="20" width="16" height="16" rx="3" fill="#f59e0b"/><rect x="40" y="20" width="16" height="16" rx="3" fill="#f59e0b"/><rect x="0" y="40" width="16" height="16" rx="3" fill="#10b981"/><rect x="20" y="40" width="16" height="16" rx="3" fill="#10b981"/><rect x="40" y="40" width="16" height="16" rx="3" fill="#10b981"/></g>',
+                spellingbee: '<polygon points="110,16 126,25 126,43 110,52 94,43 94,25" fill="#facc15" stroke="#fef08a" stroke-width="2"/><polygon points="82,32 94,39 94,55 82,62 70,55 70,39" fill="#fde047" opacity="0.45"/><polygon points="138,32 150,39 150,55 138,62 126,55 126,39" fill="#fde047" opacity="0.45"/>'
             };
 
-            let centerGraphic = icons[game.id];
+            let centerGraphic = vectors[game.id];
             if (!centerGraphic) {
                 if (game.category === 'Numberle') {
-                    centerGraphic = `<rect x="52" y="30" width="116" height="36" rx="10" fill="rgba(0,0,0,0.35)" stroke="${c2}" stroke-width="1.5"/><text x="110" y="54" text-anchor="middle" fill="#fff" font-family="monospace" font-size="18" font-weight="800">${game.id.includes('eq') ? '14+28=42' : '7 0 4 9 2'}</text>`;
+                    centerGraphic = `<rect x="44" y="28" width="132" height="40" rx="10" fill="rgba(0,0,0,0.45)" stroke="${c2}" stroke-width="1.5"/><text x="110" y="54" text-anchor="middle" fill="#e0f2fe" font-family="monospace" font-size="18" font-weight="900">${game.id.includes('eq') ? '14+28=42' : '7 0 4 9 2'}</text>`;
                 } else if (game.category === 'Wordle') {
                     const mult = game.title.match(/(\d+×)/)?.[1] || '1×';
-                    centerGraphic = `<rect x="70" y="28" width="80" height="40" rx="12" fill="rgba(0,0,0,0.35)" stroke="${c2}" stroke-width="1.5"/><text x="110" y="54" text-anchor="middle" fill="#fff" font-size="18" font-weight="900">${mult} WORD</text>`;
+                    centerGraphic = `<rect x="64" y="26" width="92" height="44" rx="12" fill="rgba(0,0,0,0.42)" stroke="${c2}" stroke-width="2"/><text x="110" y="54" text-anchor="middle" fill="#fff" font-size="18" font-weight="900">${mult} WORD</text>`;
                 } else {
-                    centerGraphic = `<circle cx="110" cy="48" r="24" fill="rgba(255,255,255,0.14)"/><text x="110" y="56" text-anchor="middle" fill="#fff" font-size="22" font-weight="900">${game.title.slice(0, 2).toUpperCase()}</text>`;
+                    centerGraphic = `<circle cx="110" cy="48" r="24" fill="rgba(255,255,255,0.12)" stroke="${c2}" stroke-width="1.5"/><text x="110" y="56" text-anchor="middle" fill="#fff" font-size="20" font-weight="900">${game.title.slice(0, 2).toUpperCase()}</text>`;
                 }
             }
 
@@ -667,16 +696,29 @@
                     <defs>
                         <linearGradient id="grad-${game.id}" x1="0" y1="0" x2="1" y2="1">
                             <stop offset="0%" stop-color="${c1}" />
-                            <stop offset="55%" stop-color="${c2}" stop-opacity="0.75" />
+                            <stop offset="60%" stop-color="${c2}" stop-opacity="0.55" />
                             <stop offset="100%" stop-color="${c3}" />
                         </linearGradient>
+                        <pattern id="grid-${game.id}" width="16" height="16" patternUnits="userSpaceOnUse">
+                            <path d="M 16 0 L 0 0 0 16" fill="none" stroke="#ffffff" stroke-opacity="0.06" stroke-width="0.7"/>
+                        </pattern>
                     </defs>
                     <rect width="220" height="96" fill="url(#grad-${game.id})" />
-                    <circle cx="24" cy="18" r="28" fill="#fff" fill-opacity="0.08" />
-                    <circle cx="198" cy="82" r="34" fill="#000" fill-opacity="0.18" />
+                    <rect width="220" height="96" fill="url(#grid-${game.id})" />
                     ${centerGraphic}
                 </svg>
             `;
+        }
+
+        function selectGiftCard(currency, cardName, btnEl) {
+            document.getElementById('gc-withdraw-currency').value = currency;
+            document.getElementById('gc-withdraw-card').value = cardName;
+            document.querySelectorAll('.gc-card-opt').forEach(b => {
+                b.className = 'gc-card-opt text-left p-3 rounded-2xl bg-gammit-input border-2 border-gammit-border hover:border-pink-400/60 transition-all';
+            });
+            if (btnEl) {
+                btnEl.className = 'gc-card-opt text-left p-3 rounded-2xl bg-gradient-to-br from-amber-500/20 to-pink-600/15 border-2 border-amber-400/80 transition-all';
+            }
         }
 
         const GAMMIT_GAMES = [
