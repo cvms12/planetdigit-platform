@@ -21,16 +21,16 @@
                     },
                     colors: {
                         gammit: {
-                            bg: '#161426',
-                            sidebar: '#1E1B33',
-                            card: '#24203B',
-                            cardHover: '#2C2747',
-                            input: '#231F38',
-                            border: '#322D4F',
+                            bg: '#0E0C1A',
+                            sidebar: '#151226',
+                            card: '#1D1933',
+                            cardHover: '#252042',
+                            input: '#1B1730',
+                            border: '#2D274D',
                             pink: '#FF2A85',
                             blue: '#2D6BFF',
-                            green: '#38B000',
-                            muted: '#8F8BA8'
+                            green: '#10B981',
+                            muted: '#948FB2'
                         }
                     }
                 }
@@ -40,38 +40,35 @@
 
     <style>
         :root {
-            --g-bg: #161426;
-            --g-sidebar: #1E1B33;
-            --g-card: #24203B;
-            --g-border: #322D4F;
-            --g-glow-1: rgba(255, 42, 133, 0.18);
-            --g-glow-2: rgba(45, 107, 255, 0.18);
+            --g-bg: #0E0C1A;
+            --g-sidebar: #151226;
+            --g-card: #1D1933;
+            --g-border: rgba(255, 255, 255, 0.08);
+            --g-glow-1: rgba(255, 42, 133, 0.16);
+            --g-glow-2: rgba(45, 107, 255, 0.16);
             --mx: 0;
             --my: 0;
         }
         body[data-portal-theme="emerald"] {
-            --g-bg: #071917;
-            --g-sidebar: #0c2622;
-            --g-card: #12332e;
-            --g-border: #1e4d45;
-            --g-glow-1: rgba(16, 185, 129, 0.22);
-            --g-glow-2: rgba(6, 182, 212, 0.2);
+            --g-bg: #061412;
+            --g-sidebar: #0A201D;
+            --g-card: #102B27;
+            --g-glow-1: rgba(16, 185, 129, 0.2);
+            --g-glow-2: rgba(6, 182, 212, 0.18);
         }
         body[data-portal-theme="solar"] {
-            --g-bg: #1b1118;
-            --g-sidebar: #261722;
-            --g-card: #331e2c;
-            --g-border: #4d2c42;
-            --g-glow-1: rgba(249, 115, 22, 0.22);
-            --g-glow-2: rgba(244, 63, 94, 0.2);
+            --g-bg: #160D13;
+            --g-sidebar: #20121B;
+            --g-card: #2B1824;
+            --g-glow-1: rgba(249, 115, 22, 0.2);
+            --g-glow-2: rgba(244, 63, 94, 0.18);
         }
         body[data-portal-theme="cobalt"] {
-            --g-bg: #0a1226;
-            --g-sidebar: #0f1b38;
-            --g-card: #16254a;
-            --g-border: #263d73;
-            --g-glow-1: rgba(56, 189, 248, 0.22);
-            --g-glow-2: rgba(99, 102, 241, 0.22);
+            --g-bg: #080F20;
+            --g-sidebar: #0D1730;
+            --g-card: #132142;
+            --g-glow-1: rgba(56, 189, 248, 0.2);
+            --g-glow-2: rgba(99, 102, 241, 0.2);
         }
 
         body { background-color: var(--g-bg); color: #FFFFFF; overflow-x: hidden; transition: background-color 0.35s ease; }
@@ -81,49 +78,30 @@
         .bg-gammit-gradient-hover:hover { background: linear-gradient(90deg, #ff4293 0%, #9b59ff 50%, #477eff 100%); }
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: var(--g-bg); }
-        ::-webkit-scrollbar-thumb { background: var(--g-border); border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 9999px; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-        .glass-pill { background: rgba(22, 20, 38, 0.78); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+        .glass-header { background: rgba(14, 12, 26, 0.75); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-bottom: 1px solid rgba(255,255,255,0.07); }
+        .glass-pill { background: rgba(14, 12, 26, 0.78); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 
-        /* Lightweight 8D Spatial Backdrop */
-        #backdrop-8d {
-            position: fixed;
-            inset: 0;
-            pointer-events: none;
-            z-index: 0;
-            overflow: hidden;
-            transition: opacity 0.35s ease;
-        }
+        /* Lightweight GPU 8D Spatial Backdrop */
+        #backdrop-8d { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; transition: opacity 0.35s ease; }
         body.backdrop-8d-off #backdrop-8d { opacity: 0; }
         .orb-8d-1 {
-            position: absolute;
-            width: 520px;
-            height: 520px;
-            top: -120px;
-            right: -80px;
-            border-radius: 9999px;
+            position: absolute; width: 560px; height: 560px; top: -140px; right: -100px; border-radius: 9999px;
             background: radial-gradient(circle, var(--g-glow-1), transparent 70%);
             transform: translate3d(calc(var(--mx) * -28px), calc(var(--my) * -28px), 0);
             transition: transform 0.18s ease-out;
         }
         .orb-8d-2 {
-            position: absolute;
-            width: 540px;
-            height: 540px;
-            bottom: -140px;
-            left: 10%;
-            border-radius: 9999px;
+            position: absolute; width: 560px; height: 560px; bottom: -160px; left: 8%; border-radius: 9999px;
             background: radial-gradient(circle, var(--g-glow-2), transparent 70%);
             transform: translate3d(calc(var(--mx) * 32px), calc(var(--my) * 32px), 0);
             transition: transform 0.18s ease-out;
         }
         .grid-8d-floor {
-            position: absolute;
-            inset: -10%;
-            background-image:
-                linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+            position: absolute; inset: -10%;
+            background-image: linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px), linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
             background-size: 56px 56px;
             transform: perspective(900px) rotateX(48deg) translate3d(calc(var(--mx) * 16px), calc(var(--my) * 16px), 0);
             mask-image: radial-gradient(ellipse 80% 70% at 50% 60%, #000 20%, transparent 100%);
@@ -131,12 +109,13 @@
             transition: transform 0.2s ease-out;
         }
 
-        /* Lightweight 3D Card Hover */
+        /* Storefront 3D Card Polish */
         .game-card-3d {
-            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+            transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.24s ease;
         }
         .game-card-3d:hover {
-            transform: translateY(-4px) scale(1.012);
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.7), 0 0 24px rgba(255, 42, 133, 0.18);
         }
     </style>
 </head>
@@ -151,84 +130,87 @@
 
     <!-- ==================== SIDEBAR NAVIGATION ==================== -->
     <aside id="sidebar" class="theme-sidebar fixed inset-y-0 left-0 z-40 w-64 border-r transform -translate-x-full lg:translate-x-0 lg:static lg:flex lg:flex-col justify-between transition-transform duration-300 ease-in-out shrink-0">
-        <div class="p-6">
+        <div class="p-5">
             <!-- Brand Logo -->
-            <a href="#" onclick="resetFilters(event)" class="flex items-center gap-3 mb-8 group">
-                <div class="w-10 h-10 rounded-xl bg-white text-gammit-bg flex items-center justify-center shadow-lg shadow-pink-500/20 group-hover:scale-105 transition-transform">
-                    <i class="ph-fill ph-game-controller text-2xl text-gammit-bg"></i>
+            <a href="#" onclick="resetFilters(event)" class="flex items-center gap-3 mb-7 group">
+                <div class="w-10 h-10 rounded-xl bg-gammit-gradient text-white flex items-center justify-center shadow-lg shadow-pink-500/25 group-hover:scale-105 transition-transform">
+                    <i class="ph-fill ph-game-controller text-2xl"></i>
                 </div>
                 <div>
-                    <span class="font-display font-extrabold text-2xl tracking-tight text-white block leading-none">Gammit</span>
+                    <span class="font-display font-extrabold text-xl tracking-tight text-white block leading-none">Gammit</span>
                     <span class="text-[11px] text-gammit-muted font-medium tracking-wide">gammit.planetdigit.com</span>
                 </div>
             </a>
 
             <!-- Navigation Menu -->
-            <nav class="space-y-1.5" id="sidebar-nav">
-                <button data-nav="all" onclick="switchNav('all')" class="nav-item w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-gammit-muted hover:text-white hover:bg-white/5 transition-all">
-                    <div class="flex items-center gap-3.5">
-                        <i class="ph-duotone ph-squares-four text-xl text-blue-400"></i>
+            <nav class="space-y-1" id="sidebar-nav">
+                <button data-nav="all" onclick="switchNav('all')" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-gammit-muted hover:text-white hover:bg-white/5 transition-all">
+                    <div class="flex items-center gap-3">
+                        <i class="ph-duotone ph-squares-four text-lg text-blue-400"></i>
                         <span>Dashboard &amp; GCs</span>
                     </div>
                     <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 font-bold">Coins</span>
                 </button>
 
-                <button data-nav="games" onclick="switchNav('games')" class="nav-item active w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold text-white bg-gammit-gradient shadow-lg shadow-pink-500/20 transition-all">
-                    <i class="ph-fill ph-joystick text-xl"></i>
+                <button data-nav="games" onclick="switchNav('games')" class="nav-item active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-white bg-gammit-gradient shadow-lg shadow-pink-500/20 transition-all">
+                    <i class="ph-fill ph-joystick text-lg"></i>
                     <span>All 34 Games</span>
                 </button>
 
-                <button data-nav="featured" onclick="switchNav('featured')" class="nav-item w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-medium text-gammit-muted hover:text-white hover:bg-white/5 transition-all">
-                    <i class="ph-duotone ph-fire text-xl text-orange-400"></i>
+                <button data-nav="featured" onclick="switchNav('featured')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-gammit-muted hover:text-white hover:bg-white/5 transition-all">
+                    <i class="ph-duotone ph-fire text-lg text-orange-400"></i>
                     <span>Trending</span>
                 </button>
 
-                <button data-nav="favorites" onclick="switchNav('favorites')" class="nav-item w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-gammit-muted hover:text-white hover:bg-white/5 transition-all">
-                    <div class="flex items-center gap-3.5">
-                        <i class="ph-duotone ph-heart text-xl text-pink-500"></i>
+                <button data-nav="favorites" onclick="switchNav('favorites')" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-gammit-muted hover:text-white hover:bg-white/5 transition-all">
+                    <div class="flex items-center gap-3">
+                        <i class="ph-duotone ph-heart text-lg text-pink-500"></i>
                         <span>Favorites</span>
                     </div>
                     <span id="fav-badge" class="text-xs bg-black/30 px-2 py-0.5 rounded-full text-white font-semibold">0</span>
                 </button>
 
-                <button data-nav="embedded" onclick="switchNav('embedded')" class="nav-item w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-medium text-gammit-muted hover:text-white hover:bg-white/5 transition-all">
-                    <i class="ph-duotone ph-corners-out text-xl text-emerald-400"></i>
+                <button data-nav="embedded" onclick="switchNav('embedded')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-gammit-muted hover:text-white hover:bg-white/5 transition-all">
+                    <i class="ph-duotone ph-corners-out text-lg text-emerald-400"></i>
                     <span>Instant Play</span>
                 </button>
 
-                <button data-nav="external" onclick="switchNav('external')" class="nav-item w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-medium text-gammit-muted hover:text-white hover:bg-white/5 transition-all">
-                    <i class="ph-duotone ph-arrow-square-out text-xl text-amber-400"></i>
+                <button data-nav="external" onclick="switchNav('external')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-gammit-muted hover:text-white hover:bg-white/5 transition-all">
+                    <i class="ph-duotone ph-arrow-square-out text-lg text-amber-400"></i>
                     <span>Live Arenas</span>
                 </button>
 
-                <a href="https://ai.planetdigit.com" target="_blank" rel="noopener noreferrer" class="w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-medium text-cyan-300/80 hover:text-cyan-200 hover:bg-white/5 transition-all">
-                    <i class="ph-duotone ph-planet text-xl text-cyan-400"></i>
+                <a href="https://ai.planetdigit.com" target="_blank" rel="noopener noreferrer" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-cyan-300/80 hover:text-cyan-200 hover:bg-white/5 transition-all">
+                    <i class="ph-duotone ph-planet text-lg text-cyan-400"></i>
                     <span>AI.planetdigit.com</span>
                 </a>
             </nav>
 
-            <!-- Lightweight Color Themes + 8D Toggle -->
-            <div class="mt-6 pt-5 border-t border-white/10">
-                <div class="flex items-center justify-between mb-2.5">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-gammit-muted">Theme &amp; 8D</span>
-                    <button id="btn-toggle-8d" onclick="toggle8DBackdrop()" class="px-2 py-0.5 rounded-lg bg-cyan-500/20 border border-cyan-400/40 text-[10px] font-bold text-cyan-300">8D: ON</button>
+            <!-- Theme, 8D Backdrop & SFX Controls -->
+            <div class="mt-6 pt-4 border-t border-white/[0.07] space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-gammit-muted">Theme &amp; FX</span>
+                    <div class="flex items-center gap-1">
+                        <button id="btn-toggle-sfx" onclick="toggleSfx()" class="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-400/35 text-[10px] font-bold text-emerald-300">SFX: ON</button>
+                        <button id="btn-toggle-8d" onclick="toggle8DBackdrop()" class="px-2 py-0.5 rounded-lg bg-cyan-500/15 border border-cyan-400/35 text-[10px] font-bold text-cyan-300">8D: ON</button>
+                    </div>
                 </div>
                 <div class="grid grid-cols-4 gap-1.5">
-                    <button onclick="setPortalTheme('nebula')" title="Cyber Nebula" class="h-7 rounded-lg bg-[#24203B] border border-pink-500/60 flex items-center justify-center text-[10px] font-bold">🌌</button>
-                    <button onclick="setPortalTheme('emerald')" title="Aurora Emerald" class="h-7 rounded-lg bg-[#12332e] border border-emerald-400/60 flex items-center justify-center text-[10px] font-bold">🌿</button>
-                    <button onclick="setPortalTheme('solar')" title="Solar Flare" class="h-7 rounded-lg bg-[#331e2c] border border-orange-400/60 flex items-center justify-center text-[10px] font-bold">🔥</button>
-                    <button onclick="setPortalTheme('cobalt')" title="Midnight Cobalt" class="h-7 rounded-lg bg-[#16254a] border border-sky-400/60 flex items-center justify-center text-[10px] font-bold">💎</button>
+                    <button onclick="setPortalTheme('nebula')" title="Cyber Nebula" class="h-7 rounded-lg bg-[#1D1933] border border-pink-500/60 flex items-center justify-center text-[10px]">🌌</button>
+                    <button onclick="setPortalTheme('emerald')" title="Aurora Emerald" class="h-7 rounded-lg bg-[#102B27] border border-emerald-400/60 flex items-center justify-center text-[10px]">🌿</button>
+                    <button onclick="setPortalTheme('solar')" title="Solar Flare" class="h-7 rounded-lg bg-[#2B1824] border border-orange-400/60 flex items-center justify-center text-[10px]">🔥</button>
+                    <button onclick="setPortalTheme('cobalt')" title="Midnight Cobalt" class="h-7 rounded-lg bg-[#132142] border border-sky-400/60 flex items-center justify-center text-[10px]">💎</button>
                 </div>
             </div>
         </div>
 
         <!-- Bottom Access Card -->
-        <div class="p-5">
+        <div class="p-4">
             <div class="theme-card border rounded-2xl p-4 text-center relative overflow-hidden">
-                <div class="w-10 h-10 mx-auto mb-2.5 rounded-xl bg-amber-400/15 border border-amber-400/30 flex items-center justify-center">
-                    <i class="ph-fill ph-lightning text-2xl text-amber-400"></i>
+                <div class="w-9 h-9 mx-auto mb-2 rounded-xl bg-amber-400/15 border border-amber-400/30 flex items-center justify-center">
+                    <i class="ph-fill ph-lightning text-xl text-amber-400"></i>
                 </div>
-                <h4 class="font-display font-bold text-sm text-white leading-snug mb-1">Unlimited Access</h4>
+                <h4 class="font-display font-bold text-xs text-white mb-0.5">Unlimited Access</h4>
                 <p id="sidebar-access-status" class="text-[11px] text-gammit-muted mb-3">15 min/day free trial</p>
                 <button onclick="openAuthModal('redeem')" class="w-full py-2 px-3 rounded-xl bg-gammit-gradient bg-gammit-gradient-hover font-semibold text-xs text-white shadow-lg transition-all active:scale-95">
                     Redeem Code / Login
@@ -243,23 +225,23 @@
     <!-- ==================== MAIN CONTENT AREA ==================== -->
     <div class="relative z-10 flex-1 flex flex-col min-w-0">
 
-        <!-- TOP HEADER BAR -->
-        <header class="px-4 sm:px-8 pt-5 pb-3">
+        <!-- STICKY FROSTED TOP HEADER BAR -->
+        <header class="glass-header sticky top-0 z-30 px-4 sm:px-8 py-3.5">
             <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
                 <!-- Mobile Menu Button + Search Bar -->
                 <div class="flex items-center gap-3 flex-1 min-w-[200px] max-w-xl">
-                    <button onclick="toggleMobileSidebar()" class="lg:hidden p-3 rounded-xl theme-card border text-white">
+                    <button onclick="toggleMobileSidebar()" class="lg:hidden p-2.5 rounded-xl theme-card border text-white">
                         <i class="ph-bold ph-list text-xl"></i>
                     </button>
 
                     <div class="relative flex-1">
-                        <i class="ph ph-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-gammit-muted text-lg"></i>
+                        <i class="ph ph-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-gammit-muted text-base"></i>
                         <input
                             type="text"
                             id="search-input"
                             oninput="handleSearch(this.value)"
                             placeholder="Search 34+ games on Gammit..."
-                            class="w-full bg-gammit-input/90 border border-gammit-border/70 focus:border-pink-500/70 focus:outline-none rounded-2xl pl-11 pr-4 py-3 text-sm text-white placeholder-gammit-muted transition-colors"
+                            class="w-full bg-gammit-input/90 border border-white/[0.08] focus:border-pink-500/70 focus:outline-none rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-gammit-muted transition-colors"
                         >
                         <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-gammit-muted hover:text-white p-1">
                             <i class="ph-bold ph-x text-sm"></i>
@@ -267,223 +249,238 @@
                     </div>
                 </div>
 
-                <!-- Right Header Actions: Gammit Coins + Trial Timer + Mathipie + Auth -->
-                <div class="flex items-center gap-2 sm:gap-2.5 flex-wrap">
-                    <button onclick="switchNav('all')" class="flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-300 text-xs font-bold transition-colors" title="Open Gammit Coins Dashboard">
-                        <i class="ph-fill ph-coins text-base"></i>
+                <!-- Right Header Actions -->
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button onclick="switchNav('all')" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-amber-300 text-xs font-bold transition-colors" title="Open Gammit Coins Dashboard">
+                        <i class="ph-fill ph-coins text-sm"></i>
                         <span id="header-gc-badge">0 GC</span>
                     </button>
 
-                    <div id="trial-status-pill" class="flex items-center gap-2 px-3 py-2 rounded-2xl theme-card border text-amber-300 text-xs font-bold">
-                        <i class="ph-fill ph-timer text-base"></i>
+                    <div id="trial-status-pill" class="flex items-center gap-1.5 px-3 py-2 rounded-xl theme-card border text-amber-300 text-xs font-bold">
+                        <i class="ph-fill ph-timer text-sm"></i>
                         <span id="trial-timer-text">Free Trial: 15:00</span>
                     </div>
 
-                    <button onclick="openAuthModal('mathipie')" class="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-400/40 text-indigo-200 text-xs font-bold transition-colors">
-                        <i class="ph-fill ph-student text-base text-indigo-300"></i>
+                    <button onclick="openAuthModal('mathipie')" class="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-400/35 text-indigo-200 text-xs font-bold transition-colors">
+                        <i class="ph-fill ph-student text-sm text-indigo-300"></i>
                         <span>Mathipie ID</span>
                     </button>
 
-                    <button id="header-auth-btn" onclick="openAuthModal('login')" class="flex items-center gap-2 theme-card hover:brightness-110 border rounded-2xl px-3.5 py-2 text-xs font-semibold text-white transition-all">
-                        <i class="ph-bold ph-sign-in text-base text-pink-400"></i>
+                    <button id="header-auth-btn" onclick="openAuthModal('login')" class="flex items-center gap-1.5 theme-card hover:brightness-110 border rounded-xl px-3 py-2 text-xs font-semibold text-white transition-all">
+                        <i class="ph-bold ph-sign-in text-sm text-pink-400"></i>
                         <span class="hidden sm:inline">Sign In</span>
                     </button>
 
-                    <div onclick="openAuthModal('login')" class="cursor-pointer flex items-center gap-2 theme-card border rounded-2xl p-1.5 pr-3">
-                        <div id="header-user-avatar" class="w-7 h-7 rounded-xl bg-gammit-gradient flex items-center justify-center font-display font-bold text-xs text-white">GP</div>
-                        <span id="header-domain-label" class="hidden sm:inline text-xs font-semibold text-slate-200 max-w-[110px] truncate">Guest (Trial)</span>
+                    <div onclick="openAuthModal('login')" class="cursor-pointer flex items-center gap-2 theme-card border rounded-xl p-1 pr-2.5">
+                        <div id="header-user-avatar" class="w-7 h-7 rounded-lg bg-gammit-gradient flex items-center justify-center font-display font-bold text-[11px] text-white">GP</div>
+                        <span id="header-domain-label" class="hidden sm:inline text-xs font-semibold text-slate-200 max-w-[100px] truncate">Guest</span>
                     </div>
                 </div>
             </div>
         </header>
 
         <!-- MAIN WORKSPACE -->
-        <main class="flex-1 px-4 sm:px-8 pb-12 pt-2">
+        <main class="flex-1 px-4 sm:px-8 pb-12 pt-5">
             <div class="max-w-7xl mx-auto space-y-8">
 
                 <!-- ==================== GAMMIT COINS (GC's) COLLECTION DASHBOARD ==================== -->
                 <section id="gc-dashboard-section" class="hidden space-y-5">
-                    <!-- 3-Column Bento KPI Row -->
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <!-- Card 1: Wallet Balance -->
-                        <div class="theme-card border border-amber-400/35 rounded-3xl p-5 sm:p-6 relative overflow-hidden shadow-xl">
-                            <div class="absolute -top-8 -right-8 w-28 h-28 rounded-full bg-amber-400/15 blur-2xl pointer-events-none"></div>
-                            <div class="flex items-center justify-between mb-3">
-                                <span class="px-2.5 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-[10px] font-bold uppercase tracking-wider">Gammit Coins Wallet</span>
-                                <i class="ph-fill ph-coins text-2xl text-amber-400"></i>
+                        <div class="theme-card border border-amber-400/30 rounded-2xl p-5 relative overflow-hidden shadow-xl">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="px-2.5 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-[10px] font-bold uppercase tracking-wider">Gammit Coins Wallet</span>
+                                <i class="ph-fill ph-coins text-xl text-amber-400"></i>
                             </div>
-                            <div id="gc-balance-text" class="font-display font-extrabold text-3xl sm:text-4xl text-white tracking-tight">0 GCs</div>
-                            <div id="gc-fiat-text" class="text-xs sm:text-sm text-emerald-400 font-semibold mt-1">≈ ₹0.00 INR / $0.00 USD</div>
-                            <p class="text-[11px] text-gammit-muted mt-3">Earned automatically while actively playing any game on Gammit.</p>
+                            <div id="gc-balance-text" class="font-display font-extrabold text-3xl text-white tracking-tight">0 GCs</div>
+                            <div id="gc-fiat-text" class="text-xs text-emerald-400 font-semibold mt-1">≈ ₹0.00 INR / $0.00 USD</div>
+                            <p class="text-[11px] text-gammit-muted mt-2.5">Earned automatically while actively playing any game.</p>
                         </div>
 
-                        <!-- Card 2: Hourly Collection Meter -->
-                        <div class="theme-card border rounded-3xl p-5 sm:p-6 relative overflow-hidden shadow-xl flex flex-col justify-between">
+                        <div class="theme-card border rounded-2xl p-5 relative overflow-hidden shadow-xl flex flex-col justify-between">
                             <div>
-                                <div class="flex items-center justify-between mb-3">
-                                    <span class="px-2.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-[10px] font-bold uppercase tracking-wider">Hourly Rate Cap</span>
-                                    <i class="ph-fill ph-gauge text-2xl text-cyan-400"></i>
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="px-2.5 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-[10px] font-bold uppercase tracking-wider">Hourly Rate Cap</span>
+                                    <i class="ph-fill ph-gauge text-xl text-cyan-400"></i>
                                 </div>
-                                <div id="gc-hourly-text" class="font-display font-bold text-lg text-white">0 / 10,000 GCs this hour</div>
-                                <p class="text-[11px] text-gammit-muted mt-1">Max 10,000 GCs/hr (equivalent to ₹10 or $1)</p>
+                                <div id="gc-hourly-text" class="font-display font-bold text-base text-white">0 / 10,000 GCs this hour</div>
+                                <p class="text-[11px] text-gammit-muted mt-1">Max 10,000 GCs/hr (₹10 or $1)</p>
                             </div>
-                            <div class="mt-4">
-                                <div class="w-full h-3 rounded-full bg-black/35 border border-white/10 overflow-hidden p-0.5">
+                            <div class="mt-3">
+                                <div class="w-full h-2.5 rounded-full bg-black/40 border border-white/10 overflow-hidden">
                                     <div id="gc-hourly-bar" class="h-full bg-gradient-to-r from-amber-400 via-emerald-400 to-cyan-400 rounded-full transition-all" style="width: 0%"></div>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Card 3: Monthly Payout Schedule -->
-                        <div class="theme-card border rounded-3xl p-5 sm:p-6 relative overflow-hidden shadow-xl flex flex-col justify-between">
+                        <div class="theme-card border rounded-2xl p-5 relative overflow-hidden shadow-xl flex flex-col justify-between">
                             <div>
-                                <div class="flex items-center justify-between mb-3">
-                                    <span class="px-2.5 py-1 rounded-full bg-pink-500/15 border border-pink-400/30 text-pink-300 text-[10px] font-bold uppercase tracking-wider">Monthly Gift Card Payout</span>
-                                    <i class="ph-fill ph-calendar-check text-2xl text-pink-400"></i>
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="px-2.5 py-0.5 rounded-full bg-pink-500/15 border border-pink-400/30 text-pink-300 text-[10px] font-bold uppercase tracking-wider">Monthly Gift Card Payout</span>
+                                    <i class="ph-fill ph-calendar-check text-xl text-pink-400"></i>
                                 </div>
                                 <div id="gc-next-payout-date" class="font-display font-extrabold text-2xl text-white">2027-01-01</div>
                                 <p class="text-xs text-slate-300 mt-1">Processed once every <strong>1st of the month</strong></p>
                             </div>
-                            <div class="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-[11px] text-gammit-muted">
+                            <div class="mt-3 pt-2.5 border-t border-white/10 flex items-center justify-between text-[11px] text-gammit-muted">
                                 <span>Min: <strong class="text-white">₹1,000</strong> or <strong class="text-white">$10</strong></span>
                                 <span class="text-emerald-400 font-semibold">Via Email</span>
                             </div>
                         </div>
                     </div>
 
-                    <!-- 2-Column Gift Card Storefront & History -->
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                        <form onsubmit="handleGcWithdraw(event)" class="lg:col-span-7 theme-card border rounded-3xl p-6 space-y-4 shadow-xl">
+                        <form onsubmit="handleGcWithdraw(event)" class="lg:col-span-7 theme-card border rounded-2xl p-5 space-y-4 shadow-xl">
                             <div class="flex items-center justify-between">
-                                <h3 class="font-display font-bold text-base sm:text-lg text-white">Claim Gift Card Withdrawal</h3>
+                                <h3 class="font-display font-bold text-base text-white">Claim Gift Card Withdrawal</h3>
                                 <span class="text-[11px] text-gammit-muted">Delivered over email</span>
                             </div>
-
-                            <!-- Visual Gift Card Options -->
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                                <button type="button" onclick="selectGiftCard('INR','Amazon India',this)" class="gc-card-opt text-left p-3 rounded-2xl bg-gradient-to-br from-amber-500/20 to-orange-600/10 border-2 border-amber-400/70 transition-all">
+                                <button type="button" onclick="selectGiftCard('INR','Amazon India',this)" class="gc-card-opt text-left p-3 rounded-xl bg-gradient-to-br from-amber-500/20 to-orange-600/10 border-2 border-amber-400/70 transition-all">
                                     <div class="text-xs font-extrabold text-white">Amazon India</div>
                                     <div class="text-[11px] text-amber-300 font-semibold mt-0.5">Min ₹1,000 (1M GCs)</div>
                                 </button>
-                                <button type="button" onclick="selectGiftCard('USD','Amazon Global',this)" class="gc-card-opt text-left p-3 rounded-2xl bg-gammit-input border-2 border-gammit-border hover:border-blue-400/60 transition-all">
+                                <button type="button" onclick="selectGiftCard('USD','Amazon Global',this)" class="gc-card-opt text-left p-3 rounded-xl bg-gammit-input border-2 border-white/10 hover:border-blue-400/60 transition-all">
                                     <div class="text-xs font-extrabold text-white">Amazon Global</div>
                                     <div class="text-[11px] text-blue-300 font-semibold mt-0.5">Min $10 (100K GCs)</div>
                                 </button>
-                                <button type="button" onclick="selectGiftCard('USD','Google Play',this)" class="gc-card-opt text-left p-3 rounded-2xl bg-gammit-input border-2 border-gammit-border hover:border-emerald-400/60 transition-all">
+                                <button type="button" onclick="selectGiftCard('USD','Google Play',this)" class="gc-card-opt text-left p-3 rounded-xl bg-gammit-input border-2 border-white/10 hover:border-emerald-400/60 transition-all">
                                     <div class="text-xs font-extrabold text-white">Google Play</div>
                                     <div class="text-[11px] text-emerald-300 font-semibold mt-0.5">Min $10 (100K GCs)</div>
                                 </button>
                             </div>
-
                             <input type="hidden" id="gc-withdraw-currency" value="INR">
                             <input type="hidden" id="gc-withdraw-card" value="Amazon India">
-
                             <div class="flex flex-col sm:flex-row gap-2.5">
-                                <input id="gc-withdraw-email" type="email" placeholder="Gift card delivery email address..." class="flex-1 bg-gammit-input border border-gammit-border focus:border-pink-500 focus:outline-none rounded-xl px-4 py-2.5 text-xs text-white">
-                                <button type="submit" class="px-5 py-2.5 rounded-xl bg-gammit-gradient bg-gammit-gradient-hover text-xs font-bold text-white shadow-lg shrink-0">
-                                    Schedule Payout
-                                </button>
+                                <input id="gc-withdraw-email" type="email" placeholder="Gift card delivery email address..." class="flex-1 bg-gammit-input border border-white/10 focus:border-pink-500 focus:outline-none rounded-xl px-4 py-2.5 text-xs text-white">
+                                <button type="submit" class="px-5 py-2.5 rounded-xl bg-gammit-gradient bg-gammit-gradient-hover text-xs font-bold text-white shadow-lg shrink-0">Schedule Payout</button>
                             </div>
                             <div id="gc-withdraw-feedback" class="text-xs"></div>
                         </form>
 
-                        <div class="lg:col-span-5 theme-card border rounded-3xl p-6 shadow-xl flex flex-col">
+                        <div class="lg:col-span-5 theme-card border rounded-2xl p-5 shadow-xl flex flex-col">
                             <h3 class="font-display font-bold text-base text-white mb-3">Withdrawal History</h3>
-                            <div id="gc-withdrawals-list" class="space-y-2 max-h-48 overflow-y-auto flex-1">
+                            <div id="gc-withdrawals-list" class="space-y-2 max-h-44 overflow-y-auto flex-1">
                                 <div class="text-xs text-gammit-muted">Sign in and play games to start collecting Gammit Coins.</div>
                             </div>
                         </div>
                     </div>
                 </section>
 
-                <!-- ==================== HERO & PROMO SECTION ==================== -->
-                <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-                    <div class="lg:col-span-8 flex flex-col">
-                        <div class="flex flex-wrap items-center justify-between gap-3 mb-3.5">
-                            <div class="flex items-center gap-2.5">
-                                <h2 class="font-display font-bold text-xl sm:text-2xl text-white">Live Online Games</h2>
-                                <span id="live-count-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold theme-card border text-pink-400">34 Games</span>
+                <!-- ==================== CINEMATIC HERO SPOTLIGHT CAROUSEL ==================== -->
+                <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+                    <div class="lg:col-span-8 relative min-h-[280px] sm:min-h-[310px] rounded-3xl overflow-hidden theme-card border group shadow-2xl">
+                        <img id="hero-cover-img" src="./assets/covers/wordle.jpg" alt="Featured Game" class="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105">
+                        <div class="absolute inset-0 bg-gradient-to-r from-[#0E0C1A] via-[#0E0C1A]/75 to-transparent"></div>
+                        <div class="absolute inset-0 bg-gradient-to-t from-[#0E0C1A] via-transparent to-transparent"></div>
+
+                        <div class="relative z-10 h-full p-6 sm:p-8 flex flex-col justify-between">
+                            <div class="flex items-center justify-between">
+                                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full glass-pill border border-white/10 text-xs font-bold">
+                                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                                    <span class="text-white">FEATURED SPOTLIGHT</span>
+                                    <span id="live-count-badge" class="text-pink-400">&bull; 34 Games</span>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <button onclick="cycleHero(-1)" class="w-8 h-8 rounded-xl glass-pill border border-white/10 hover:bg-white/15 flex items-center justify-center text-white transition-colors"><i class="ph-bold ph-caret-left text-xs"></i></button>
+                                    <button onclick="cycleHero(1)" class="w-8 h-8 rounded-xl glass-pill border border-white/10 hover:bg-white/15 flex items-center justify-center text-white transition-colors"><i class="ph-bold ph-caret-right text-xs"></i></button>
+                                </div>
                             </div>
 
-                            <div id="hero-actions" class="flex items-center gap-2.5">
-                                <button id="hero-fav-btn" onclick="toggleHeroFavorite()" class="px-4 py-2 rounded-xl theme-card hover:brightness-110 border text-xs font-semibold text-white transition-all flex items-center gap-1.5">
-                                    <i class="ph ph-heart text-sm text-pink-400"></i>
-                                    <span>Add to Fav</span>
-                                </button>
-                                <button id="hero-play-btn" onclick="launchHeroGame()" class="px-5 py-2 rounded-xl bg-gammit-green hover:bg-emerald-500 text-xs font-bold text-white shadow-lg shadow-emerald-600/25 transition-all flex items-center gap-1.5 active:scale-95">
-                                    <i class="ph-fill ph-play text-sm"></i>
-                                    <span>Play Now</span>
-                                </button>
+                            <div class="max-w-lg space-y-3">
+                                <div class="flex items-center gap-2">
+                                    <span id="hero-mode-pill" class="px-2.5 py-0.5 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/35">Instant Play</span>
+                                    <span id="hero-rating-pill" class="px-2.5 py-0.5 rounded-lg text-[10px] font-bold bg-amber-400/20 text-amber-300 border border-amber-400/30">★ 4.9</span>
+                                    <span id="hero-meta" class="text-[11px] font-semibold uppercase tracking-wider text-slate-300">WORDLE</span>
+                                </div>
+
+                                <h1 id="hero-title" class="font-display font-extrabold text-2xl sm:text-4xl text-white tracking-tight">Classic Wordle (1×)</h1>
+                                <p id="hero-desc" class="text-xs sm:text-sm text-slate-300 line-clamp-2">4L / 5L / 6L Deduction — Earn up to 10,000 Gammit Coins per hour while playing.</p>
+
+                                <div class="flex items-center gap-3 pt-1">
+                                    <button id="hero-play-btn" onclick="launchHeroGame()" class="px-6 py-2.5 rounded-xl bg-gammit-gradient bg-gammit-gradient-hover text-xs sm:text-sm font-bold text-white shadow-lg shadow-pink-500/25 flex items-center gap-2 transition-all active:scale-95">
+                                        <i class="ph-fill ph-play text-base"></i>
+                                        <span>Play Now</span>
+                                    </button>
+                                    <button id="hero-fav-btn" onclick="toggleHeroFavorite()" class="px-4 py-2.5 rounded-xl glass-pill border border-white/15 hover:bg-white/10 text-xs font-semibold text-white flex items-center gap-1.5 transition-all">
+                                        <i class="ph ph-heart text-sm text-pink-400"></i>
+                                        <span>Favorite</span>
+                                    </button>
+                                </div>
                             </div>
                         </div>
 
-                        <div class="relative flex-1 min-h-[240px] sm:min-h-[270px] rounded-3xl overflow-hidden theme-card border group shadow-2xl">
-                            <div id="hero-artwork" class="absolute inset-0"></div>
-                            <div class="absolute inset-0 bg-gradient-to-t from-[#121021] via-[#121021]/30 to-transparent"></div>
-
-                            <div id="hero-footer-bar" class="absolute bottom-3 left-3 right-3 glass-pill border border-white/10 rounded-2xl px-4 py-3 flex items-center justify-between gap-3 z-10">
-                                <div class="flex items-center gap-3 min-w-0">
-                                    <span id="hero-mode-pill" class="shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Max Embed</span>
-                                    <h3 id="hero-title" class="font-display font-bold text-sm sm:text-base text-white truncate">Classic Wordle (1×)</h3>
-                                </div>
-
-                                <div class="flex items-center gap-3 shrink-0">
-                                    <span id="hero-meta" class="hidden sm:inline text-[11px] font-semibold tracking-wider uppercase text-slate-300">WORDLE • DEDUCTION</span>
-                                    <div class="flex items-center gap-1">
-                                        <button onclick="cycleHero(-1)" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors"><i class="ph-bold ph-caret-left text-xs"></i></button>
-                                        <button onclick="cycleHero(1)" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors"><i class="ph-bold ph-caret-right text-xs"></i></button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                        <!-- Slide Dot Indicators -->
+                        <div id="hero-dots" class="absolute bottom-4 right-6 z-10 flex items-center gap-1.5"></div>
                     </div>
 
-                    <div class="lg:col-span-4 flex flex-col justify-end">
-                        <div class="h-full min-h-[240px] sm:min-h-[270px] rounded-3xl theme-card border p-6 flex flex-col justify-between relative overflow-hidden shadow-xl">
-                            <div class="flex items-center gap-4 pt-2">
-                                <div class="w-16 h-16 shrink-0 rounded-2xl bg-gradient-to-br from-rose-500/20 to-amber-500/20 border border-rose-500/30 flex items-center justify-center shadow-inner">
-                                    <i class="ph-fill ph-gift text-4xl text-rose-500"></i>
+                    <!-- Right 4 Cols: Share & Rewards Card -->
+                    <div class="lg:col-span-4 theme-card border rounded-3xl p-6 flex flex-col justify-between relative overflow-hidden shadow-xl">
+                        <div class="space-y-4">
+                            <div class="flex items-center gap-3.5">
+                                <div class="w-12 h-12 shrink-0 rounded-2xl bg-gradient-to-br from-amber-400/20 to-rose-500/20 border border-amber-400/30 flex items-center justify-center">
+                                    <i class="ph-fill ph-trophy text-2xl text-amber-400"></i>
                                 </div>
                                 <div>
-                                    <h3 class="font-display font-bold text-lg text-white leading-snug">Earn Gammit Coins &amp; Share</h3>
-                                    <p class="text-xs text-gammit-muted mt-1">Up to 10,000 GCs/hr • Gift cards on the 1st</p>
+                                    <h3 class="font-display font-bold text-base text-white">Play &amp; Earn Rewards</h3>
+                                    <p class="text-xs text-gammit-muted">Up to 10,000 GCs/hr &bull; Gift cards on the 1st</p>
                                 </div>
                             </div>
 
-                            <div class="mt-6">
-                                <label class="block text-[11px] font-medium text-gammit-muted mb-2 uppercase tracking-wider">Portal Share Link</label>
-                                <div class="flex items-center gap-2 bg-gammit-input border border-gammit-border rounded-2xl p-2 pl-3.5">
-                                    <button onclick="copyPortalLink()" class="p-2 rounded-xl theme-card text-white shrink-0" title="Copy Link">
-                                        <i class="ph-bold ph-copy text-base text-pink-400"></i>
-                                    </button>
-                                    <input id="share-link-input" type="text" readonly value="https://gammit.planetdigit.com" class="bg-transparent text-xs text-slate-300 font-mono w-full focus:outline-none truncate">
+                            <div class="grid grid-cols-2 gap-2.5 pt-1">
+                                <div class="p-3 rounded-2xl bg-black/25 border border-white/[0.06]">
+                                    <div class="text-[10px] uppercase tracking-wider text-gammit-muted">Hourly Max</div>
+                                    <div class="font-display font-bold text-sm text-amber-300 mt-0.5">10,000 GCs</div>
                                 </div>
+                                <div class="p-3 rounded-2xl bg-black/25 border border-white/[0.06]">
+                                    <div class="text-[10px] uppercase tracking-wider text-gammit-muted">Min Payout</div>
+                                    <div class="font-display font-bold text-sm text-emerald-300 mt-0.5">₹1,000 / $10</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-5">
+                            <label class="block text-[10px] font-bold text-gammit-muted mb-1.5 uppercase tracking-wider">Share Portal Link</label>
+                            <div class="flex items-center gap-2 bg-gammit-input border border-white/10 rounded-xl p-1.5 pl-3">
+                                <button onclick="copyPortalLink()" class="p-1.5 rounded-lg theme-card text-pink-400 hover:text-white shrink-0" title="Copy Link">
+                                    <i class="ph-bold ph-copy text-sm"></i>
+                                </button>
+                                <input id="share-link-input" type="text" readonly value="https://gammit.planetdigit.com" class="bg-transparent text-xs text-slate-300 font-mono w-full focus:outline-none truncate">
                             </div>
                         </div>
                     </div>
                 </section>
 
+                <!-- ==================== CONTINUE PLAYING RAIL ==================== -->
+                <section id="recent-section" class="hidden space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h2 class="font-display font-bold text-lg text-white flex items-center gap-2">
+                            <i class="ph-fill ph-clock-counter-clockwise text-cyan-400"></i>
+                            <span>Continue Playing</span>
+                        </h2>
+                    </div>
+                    <div id="recent-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3.5"></div>
+                </section>
+
                 <!-- ==================== POPULAR GAMES CATALOG ==================== -->
-                <section class="space-y-5">
+                <section class="space-y-4">
                     <div class="flex items-center justify-between gap-4">
                         <div class="flex items-center gap-2.5">
                             <h2 id="catalog-heading" class="font-display font-bold text-xl sm:text-2xl text-white">Popular Games</h2>
-                            <span class="text-xl">🔥</span>
+                            <span class="text-lg">🔥</span>
                         </div>
-
-                        <div class="flex items-center gap-2">
-                            <button onclick="scrollCategories(-200)" class="w-9 h-9 rounded-xl theme-card border flex items-center justify-center text-gammit-muted hover:text-white"><i class="ph-bold ph-caret-left text-sm"></i></button>
-                            <button onclick="scrollCategories(200)" class="w-9 h-9 rounded-xl bg-gammit-gradient text-white flex items-center justify-center shadow-md"><i class="ph-bold ph-caret-right text-sm"></i></button>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="scrollCategories(-200)" class="w-8 h-8 rounded-xl theme-card border flex items-center justify-center text-gammit-muted hover:text-white"><i class="ph-bold ph-caret-left text-xs"></i></button>
+                            <button onclick="scrollCategories(200)" class="w-8 h-8 rounded-xl bg-gammit-gradient text-white flex items-center justify-center shadow-md"><i class="ph-bold ph-caret-right text-xs"></i></button>
                         </div>
                     </div>
 
-                    <div id="category-tabs" class="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1"></div>
+                    <div id="category-tabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
 
-                    <div id="games-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+                    <div id="games-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5"></div>
 
-                    <div id="empty-state" class="hidden rounded-3xl theme-card border-2 border-dashed p-10 sm:p-16 text-center">
-                        <h3 class="font-display font-bold text-xl text-white mb-2">No Matching Games Found</h3>
-                        <p class="text-sm text-gammit-muted max-w-md mx-auto">Try clearing your search filter or switching to another category tab.</p>
+                    <div id="empty-state" class="hidden rounded-3xl theme-card border border-dashed p-12 text-center">
+                        <h3 class="font-display font-bold text-lg text-white mb-1">No Matching Games Found</h3>
+                        <p class="text-xs text-gammit-muted">Try clearing your search filter or switching categories.</p>
                     </div>
                 </section>
 
@@ -491,41 +488,53 @@
         </main>
 
         <!-- FOOTER -->
-        <footer class="border-t border-white/10 py-5 px-4 sm:px-8 text-center sm:text-left">
+        <footer class="border-t border-white/[0.06] py-5 px-4 sm:px-8 text-center sm:text-left">
             <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gammit-muted">
                 <p>&copy; <span id="year-span">2026</span> <strong class="text-white">Gammit</strong> (<span class="text-pink-400">gammit.planetdigit.com</span>). All rights reserved.</p>
                 <div class="flex items-center gap-4">
                     <a href="https://ai.planetdigit.com" target="_blank" rel="noopener noreferrer" class="hover:text-white transition-colors">AI.planetdigit.com</a>
                     <span>&bull;</span>
-                    <span>Instant Cloud &amp; Web Arcade</span>
+                    <span>Next-Gen Cloud &amp; Web Arcade</span>
                 </div>
             </div>
         </footer>
     </div>
 
-    <!-- ==================== MAX-SCREEN EMBEDDED GAME PLAYER OVERLAY ==================== -->
-    <div id="embed-player-modal" class="fixed inset-0 z-50 bg-[#0B0A14] hidden flex-col">
-        <div id="embed-topbar" class="h-12 bg-gammit-sidebar/95 backdrop-blur-md border-b border-gammit-border px-4 flex items-center justify-between shrink-0">
+    <!-- ==================== IN-GAME PRO HUD & MAX-SCREEN PLAYER OVERLAY ==================== -->
+    <div id="embed-player-modal" class="fixed inset-0 z-50 bg-[#080710] hidden flex-col">
+        <div id="embed-topbar" class="h-13 py-2 bg-[#131024]/95 backdrop-blur-md border-b border-white/10 px-4 flex items-center justify-between gap-3 shrink-0">
             <div class="flex items-center gap-3 min-w-0">
-                <div class="w-7 h-7 rounded-lg bg-gammit-gradient flex items-center justify-center text-white shrink-0">
-                    <i class="ph-fill ph-game-controller text-sm"></i>
+                <div class="w-8 h-8 rounded-xl bg-gammit-gradient flex items-center justify-center text-white shrink-0 shadow">
+                    <i class="ph-fill ph-game-controller text-base"></i>
                 </div>
-                <span id="embed-game-title" class="font-display font-bold text-sm text-white truncate">Playing Game</span>
-                <span id="embed-game-cat" class="hidden sm:inline-block px-2 py-0.5 rounded-md bg-gammit-card text-[11px] text-gammit-muted font-medium">Category</span>
+                <div class="min-w-0">
+                    <span id="embed-game-title" class="font-display font-bold text-sm text-white truncate block leading-tight">Playing Game</span>
+                    <span id="embed-game-cat" class="text-[10px] text-gammit-muted font-medium">Category</span>
+                </div>
             </div>
 
+            <!-- Live In-Game HUD: Earning GCs + Quick Switcher + Controls -->
             <div class="flex items-center gap-2">
-                <a id="embed-external-fallback" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-gammit-card hover:bg-gammit-cardHover border border-gammit-border text-xs font-medium text-slate-200 flex items-center gap-1.5 transition-colors">
+                <div class="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[11px] font-bold">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+                    <span>Earning GCs</span>
+                </div>
+
+                <select id="ingame-quick-switch" onchange="quickSwitchGame(this.value)" class="hidden sm:block bg-gammit-input border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 max-w-[160px] focus:outline-none">
+                    <option value="">Switch Game...</option>
+                </select>
+
+                <a id="embed-external-fallback" href="#" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-slate-200 flex items-center gap-1.5 transition-colors">
                     <i class="ph-bold ph-arrow-square-out text-sm text-blue-400"></i>
-                    <span class="hidden sm:inline">Open in New Tab</span>
+                    <span class="hidden lg:inline">New Tab</span>
                 </a>
-                <button onclick="toggleTrueFullscreen()" class="px-3 py-1.5 rounded-lg bg-gammit-card hover:bg-gammit-cardHover border border-gammit-border text-xs font-medium text-slate-200 flex items-center gap-1.5 transition-colors">
+                <button onclick="toggleTrueFullscreen()" class="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-slate-200 flex items-center gap-1.5 transition-colors">
                     <i class="ph-bold ph-corners-out text-sm text-emerald-400"></i>
-                    <span class="hidden sm:inline">Fullscreen</span>
+                    <span class="hidden lg:inline">Fullscreen</span>
                 </button>
                 <button onclick="closeEmbedPlayer()" class="px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white flex items-center gap-1.5 shadow-md transition-colors">
                     <i class="ph-bold ph-x text-sm"></i>
-                    <span>Exit Game</span>
+                    <span>Exit</span>
                 </button>
             </div>
         </div>
@@ -550,9 +559,8 @@
                 </button>
             </div>
 
-            <div id="account-status-summary" class="mb-4 p-3 rounded-2xl bg-gammit-input border border-gammit-border/70"></div>
+            <div id="account-status-summary" class="mb-4 p-3 rounded-2xl bg-gammit-input border border-white/10"></div>
 
-            <!-- Tabs -->
             <div class="grid grid-cols-4 gap-1.5 mb-4">
                 <button id="auth-tab-login" onclick="switchAuthTab('login')" class="px-3 py-2 rounded-xl text-xs font-bold bg-gammit-gradient text-white">Sign In</button>
                 <button id="auth-tab-register" onclick="switchAuthTab('register')" class="px-3 py-2 rounded-xl text-xs font-semibold bg-gammit-card text-gammit-muted">Sign Up</button>
@@ -562,50 +570,44 @@
 
             <div id="auth-error-msg" class="hidden mb-3 p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs font-medium"></div>
 
-            <!-- Login Form -->
             <form id="auth-panel-login" onsubmit="handleGammitLogin(event)" class="space-y-3">
                 <div>
                     <label class="block text-xs font-semibold text-slate-300 mb-1">Email</label>
-                    <input type="email" id="login-email" required placeholder="you@example.com" class="w-full bg-gammit-input border border-gammit-border focus:border-pink-500 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-white">
+                    <input type="email" id="login-email" required placeholder="you@example.com" class="w-full bg-gammit-input border border-white/10 focus:border-pink-500 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-white">
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-300 mb-1">Password</label>
-                    <input type="password" id="login-password" required placeholder="••••••" class="w-full bg-gammit-input border border-gammit-border focus:border-pink-500 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-white">
+                    <input type="password" id="login-password" required placeholder="••••••" class="w-full bg-gammit-input border border-white/10 focus:border-pink-500 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-white">
                 </div>
                 <button type="submit" class="w-full py-2.5 rounded-xl bg-gammit-gradient bg-gammit-gradient-hover text-xs font-bold text-white shadow-lg">Sign In</button>
                 <button type="button" onclick="handleGammitLogout()" class="w-full py-2 rounded-xl theme-card text-xs font-semibold text-gammit-muted hover:text-white">Sign Out</button>
             </form>
 
-            <!-- Register Form -->
             <form id="auth-panel-register" onsubmit="handleGammitRegister(event)" class="hidden space-y-3">
                 <div>
                     <label class="block text-xs font-semibold text-slate-300 mb-1">Display Name</label>
-                    <input type="text" id="reg-name" required placeholder="Player Name" class="w-full bg-gammit-input border border-gammit-border focus:border-pink-500 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-white">
+                    <input type="text" id="reg-name" required placeholder="Player Name" class="w-full bg-gammit-input border border-white/10 focus:border-pink-500 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-white">
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-300 mb-1">Email</label>
-                    <input type="email" id="reg-email" required placeholder="you@example.com" class="w-full bg-gammit-input border border-gammit-border focus:border-pink-500 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-white">
+                    <input type="email" id="reg-email" required placeholder="you@example.com" class="w-full bg-gammit-input border border-white/10 focus:border-pink-500 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-white">
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-300 mb-1">Password (min 6 chars)</label>
-                    <input type="password" id="reg-password" required minlength="6" placeholder="••••••" class="w-full bg-gammit-input border border-gammit-border focus:border-pink-500 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-white">
+                    <input type="password" id="reg-password" required minlength="6" placeholder="••••••" class="w-full bg-gammit-input border border-white/10 focus:border-pink-500 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-white">
                 </div>
                 <button type="submit" class="w-full py-2.5 rounded-xl bg-gammit-gradient bg-gammit-gradient-hover text-xs font-bold text-white shadow-lg">Create Gammit Account</button>
             </form>
 
-            <!-- Mathipie Student Verification -->
             <form id="auth-panel-mathipie" onsubmit="handleMathipieVerify(event)" class="hidden space-y-3">
-                <p class="text-xs text-slate-300 leading-relaxed">
-                    Are you a <strong class="text-indigo-300">Mathipie</strong> student? Enter your Mathipie Email ID to unlock unlimited Gammit access.
-                </p>
+                <p class="text-xs text-slate-300 leading-relaxed">Are you a <strong class="text-indigo-300">Mathipie</strong> student? Enter your Mathipie Email ID to unlock unlimited Gammit access.</p>
                 <div>
                     <label class="block text-xs font-semibold text-slate-300 mb-1">Mathipie Student Email ID</label>
-                    <input type="email" id="mathipie-email" required placeholder="student@mathipie.com" class="w-full bg-gammit-input border border-gammit-border focus:border-indigo-400 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-white">
+                    <input type="email" id="mathipie-email" required placeholder="student@mathipie.com" class="w-full bg-gammit-input border border-white/10 focus:border-indigo-400 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-white">
                 </div>
                 <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white shadow-lg">Verify Mathipie Student Email</button>
             </form>
 
-            <!-- Subscription Code Redemption (Login Required First) -->
             <div id="auth-panel-redeem" class="hidden space-y-3">
                 <div id="redeem-login-required" class="p-4 rounded-2xl bg-amber-500/10 border border-amber-400/30 text-center space-y-3">
                     <i class="ph-fill ph-lock-key text-3xl text-amber-400"></i>
@@ -618,7 +620,7 @@
                     <p class="text-xs text-slate-300 leading-relaxed">Enter your Gammit subscription code below to activate unlimited access.</p>
                     <div>
                         <label class="block text-xs font-semibold text-slate-300 mb-1">Subscription Code</label>
-                        <input type="text" id="redeem-code-input" required placeholder="GAMMIT-PRO-30D" class="w-full bg-gammit-input border border-gammit-border focus:border-emerald-400 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm font-mono uppercase text-white">
+                        <input type="text" id="redeem-code-input" required placeholder="GAMMIT-PRO-30D" class="w-full bg-gammit-input border border-white/10 focus:border-emerald-400 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm font-mono uppercase text-white">
                     </div>
                     <button type="submit" class="w-full py-2.5 rounded-xl bg-gammit-green hover:bg-emerald-500 text-xs font-bold text-white shadow-lg">Redeem Subscription Code</button>
                 </form>
@@ -627,7 +629,7 @@
     </div>
 
     <!-- ==================== 15-MIN DAILY TRIAL LOCK OVERLAY ==================== -->
-    <div id="trial-lock-overlay" class="fixed inset-0 z-50 bg-[#0D0B18]/95 backdrop-blur-xl hidden flex items-center justify-center p-4">
+    <div id="trial-lock-overlay" class="fixed inset-0 z-50 bg-[#080710]/95 backdrop-blur-xl hidden flex items-center justify-center p-4">
         <div class="theme-sidebar border border-pink-500/40 rounded-3xl max-w-md w-full p-7 text-center shadow-2xl">
             <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-rose-500/15 border border-rose-500/40 flex items-center justify-center">
                 <i class="ph-fill ph-lock-key text-3xl text-rose-400"></i>
@@ -654,121 +656,83 @@
     <script>
         const CATEGORIES = ['All', 'Wordle', 'Numberle', 'Word Arcade', 'Learn It', 'Multiplayer'];
 
-        // Lightweight high-craft neon vector SVG artwork per game (zero external requests, instant load)
-        function buildGameArtwork(game) {
-            const palettes = {
-                'Wordle': ['#065f46', '#10b981', '#022c22'],
-                'Numberle': ['#075985', '#38bdf8', '#082f49'],
-                'Word Arcade': ['#92400e', '#f59e0b', '#451a03'],
-                'Learn It': ['#312e81', '#06b6d4', '#0f172a'],
-                'Multiplayer': ['#9f1239', '#fb7185', '#2e0219']
-            };
-            const [c1, c2, c3] = palettes[game.category] || ['#581c87', '#ec4899', '#1e1b4b'];
-
-            const vectors = {
-                classic: '<g transform="translate(44,24)"><rect x="0" y="6" width="26" height="30" rx="6" fill="#10b981"/><rect x="31" y="6" width="26" height="30" rx="6" fill="#f59e0b"/><rect x="62" y="6" width="26" height="30" rx="6" fill="#10b981"/><rect x="93" y="6" width="26" height="30" rx="6" fill="#334155"/><rect x="124" y="6" width="26" height="30" rx="6" fill="#10b981"/><text x="13" y="27" text-anchor="middle" fill="#fff" font-size="14" font-weight="900">G</text><text x="44" y="27" text-anchor="middle" fill="#fff" font-size="14" font-weight="900">A</text><text x="75" y="27" text-anchor="middle" fill="#fff" font-size="14" font-weight="900">M</text><text x="106" y="27" text-anchor="middle" fill="#fff" font-size="14" font-weight="900">E</text><text x="137" y="27" text-anchor="middle" fill="#fff" font-size="14" font-weight="900">S</text></g>',
-                blitz: '<polygon points="120,14 96,52 114,52 104,82 140,42 120,42" fill="#facc15" stroke="#fef08a" stroke-width="2"/>',
-                frostbie: '<circle cx="110" cy="48" r="26" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="6 4"/><circle cx="110" cy="48" r="16" fill="#f97316" stroke="#fed7aa" stroke-width="2"/><path d="M96 42 Q110 52 124 42 M96 54 Q110 44 124 54" stroke="#7c2d12" stroke-width="1.5" fill="none"/>',
-                cryptohack: '<rect x="78" y="34" width="64" height="42" rx="8" fill="#064e3b" stroke="#34d399" stroke-width="2"/><path d="M92 34 V24 A18 18 0 0 1 128 24 V34" fill="none" stroke="#34d399" stroke-width="3"/><circle cx="110" cy="54" r="6" fill="#34d399"/><text x="36" y="32" fill="#34d399" opacity="0.45" font-family="monospace" font-size="10">010110</text><text x="150" y="74" fill="#34d399" opacity="0.45" font-family="monospace" font-size="10">110010</text>',
-                sbc_mp: '<rect x="30" y="64" width="160" height="4" rx="2" fill="#fde047" opacity="0.4"/><path d="M74 64 L96 22 L106 26 L86 64 Z" fill="#fef08a"/><circle cx="142" cy="36" r="12" fill="#ef4444" stroke="#fecaca" stroke-width="2"/><text x="166" y="28" fill="#fde047" font-size="10" font-weight="900">LIVE</text>',
-                oceanic_ttt: '<path d="M10 72 Q55 56 110 72 T210 72" fill="none" stroke="#67e8f9" stroke-width="2.5" opacity="0.6"/><line x1="88" y1="22" x2="108" y2="42" stroke="#22d3ee" stroke-width="3.5" stroke-linecap="round"/><line x1="108" y1="22" x2="88" y2="42" stroke="#22d3ee" stroke-width="3.5" stroke-linecap="round"/><circle cx="132" cy="32" r="10" fill="none" stroke="#f472b6" stroke-width="3.5"/>',
-                cosmic_wordle: '<circle cx="110" cy="48" r="20" fill="#a855f7" stroke="#e9d5ff" stroke-width="1.5"/><ellipse cx="110" cy="48" rx="38" ry="10" transform="rotate(-18 110 48)" fill="none" stroke="#38bdf8" stroke-width="2.5"/>',
-                sky_chess: '<path d="M92 72 H128 L124 58 L118 44 L126 36 L116 22 L102 26 L94 40 L104 44 L96 58 Z" fill="#e0f2fe" stroke="#38bdf8" stroke-width="2"/>',
-                connect4_ii: '<rect x="74" y="20" width="72" height="56" rx="8" fill="#1e3a8a" stroke="#60a5fa" stroke-width="2"/><circle cx="92" cy="36" r="8" fill="#ef4444"/><circle cx="110" cy="36" r="8" fill="#facc15"/><circle cx="128" cy="36" r="8" fill="#ef4444"/><circle cx="92" cy="58" r="8" fill="#facc15"/><circle cx="110" cy="58" r="8" fill="#ef4444"/><circle cx="128" cy="58" r="8" fill="#facc15"/>',
-                waffle: '<g transform="translate(82,18)"><rect x="0" y="0" width="16" height="16" rx="3" fill="#10b981"/><rect x="20" y="0" width="16" height="16" rx="3" fill="#f59e0b"/><rect x="40" y="0" width="16" height="16" rx="3" fill="#10b981"/><rect x="0" y="20" width="16" height="16" rx="3" fill="#f59e0b"/><rect x="40" y="20" width="16" height="16" rx="3" fill="#f59e0b"/><rect x="0" y="40" width="16" height="16" rx="3" fill="#10b981"/><rect x="20" y="40" width="16" height="16" rx="3" fill="#10b981"/><rect x="40" y="40" width="16" height="16" rx="3" fill="#10b981"/></g>',
-                spellingbee: '<polygon points="110,16 126,25 126,43 110,52 94,43 94,25" fill="#facc15" stroke="#fef08a" stroke-width="2"/><polygon points="82,32 94,39 94,55 82,62 70,55 70,39" fill="#fde047" opacity="0.45"/><polygon points="138,32 150,39 150,55 138,62 126,55 126,39" fill="#fde047" opacity="0.45"/>'
-            };
-
-            let centerGraphic = vectors[game.id];
-            if (!centerGraphic) {
-                if (game.category === 'Numberle') {
-                    centerGraphic = `<rect x="44" y="28" width="132" height="40" rx="10" fill="rgba(0,0,0,0.45)" stroke="${c2}" stroke-width="1.5"/><text x="110" y="54" text-anchor="middle" fill="#e0f2fe" font-family="monospace" font-size="18" font-weight="900">${game.id.includes('eq') ? '14+28=42' : '7 0 4 9 2'}</text>`;
-                } else if (game.category === 'Wordle') {
-                    const mult = game.title.match(/(\d+×)/)?.[1] || '1×';
-                    centerGraphic = `<rect x="64" y="26" width="92" height="44" rx="12" fill="rgba(0,0,0,0.42)" stroke="${c2}" stroke-width="2"/><text x="110" y="54" text-anchor="middle" fill="#fff" font-size="18" font-weight="900">${mult} WORD</text>`;
-                } else {
-                    centerGraphic = `<circle cx="110" cy="48" r="24" fill="rgba(255,255,255,0.12)" stroke="${c2}" stroke-width="1.5"/><text x="110" y="56" text-anchor="middle" fill="#fff" font-size="20" font-weight="900">${game.title.slice(0, 2).toUpperCase()}</text>`;
-                }
-            }
-
-            return `
-                <svg viewBox="0 0 220 96" class="w-full h-full object-cover" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
-                    <defs>
-                        <linearGradient id="grad-${game.id}" x1="0" y1="0" x2="1" y2="1">
-                            <stop offset="0%" stop-color="${c1}" />
-                            <stop offset="60%" stop-color="${c2}" stop-opacity="0.55" />
-                            <stop offset="100%" stop-color="${c3}" />
-                        </linearGradient>
-                        <pattern id="grid-${game.id}" width="16" height="16" patternUnits="userSpaceOnUse">
-                            <path d="M 16 0 L 0 0 0 16" fill="none" stroke="#ffffff" stroke-opacity="0.06" stroke-width="0.7"/>
-                        </pattern>
-                    </defs>
-                    <rect width="220" height="96" fill="url(#grad-${game.id})" />
-                    <rect width="220" height="96" fill="url(#grid-${game.id})" />
-                    ${centerGraphic}
-                </svg>
-            `;
-        }
-
-        function selectGiftCard(currency, cardName, btnEl) {
-            document.getElementById('gc-withdraw-currency').value = currency;
-            document.getElementById('gc-withdraw-card').value = cardName;
-            document.querySelectorAll('.gc-card-opt').forEach(b => {
-                b.className = 'gc-card-opt text-left p-3 rounded-2xl bg-gammit-input border-2 border-gammit-border hover:border-pink-400/60 transition-all';
-            });
-            if (btnEl) {
-                btnEl.className = 'gc-card-opt text-left p-3 rounded-2xl bg-gradient-to-br from-amber-500/20 to-pink-600/15 border-2 border-amber-400/80 transition-all';
-            }
-        }
-
         const GAMMIT_GAMES = [
-            { id: 'classic', title: 'Classic Wordle (1×)', url: './arcade.html?mode=classic&embed=1', launchMode: 'embed', category: 'Wordle', studio: '4L / 5L / 6L Deduction', featured: true },
-            { id: 'dordle', title: 'Dordle Dual (2×)', url: './arcade.html?mode=dordle&embed=1', launchMode: 'embed', category: 'Wordle', studio: '2 Simultaneous Boards', featured: false },
-            { id: 'quordle', title: 'Quordle Quad (4×)', url: './arcade.html?mode=quordle&embed=1', launchMode: 'embed', category: 'Wordle', studio: '4 Boards in 9 Guesses', featured: true },
-            { id: 'octordle', title: 'Octordle Pro (8×)', url: './arcade.html?mode=octordle&embed=1', launchMode: 'embed', category: 'Wordle', studio: '8 Boards in 13 Guesses', featured: false },
-            { id: 'sedecordle', title: 'Sedecordle (16×)', url: './arcade.html?mode=sedecordle&embed=1', launchMode: 'embed', category: 'Wordle', studio: '16-Board Marathon', featured: false },
-            { id: 'blitz', title: 'Speed Blitz (⚡)', url: './arcade.html?mode=blitz&embed=1', launchMode: 'embed', category: 'Wordle', studio: '90s Clock +15s Bonus', featured: true },
-            { id: 'num_digits', title: 'Numberle Digits (1×)', url: './arcade.html?mode=num_digits&embed=1', launchMode: 'embed', category: 'Numberle', studio: '5D–10D Secret Code', featured: true },
-            { id: 'num_digits2', title: 'Numberle Digits (2×)', url: './arcade.html?mode=num_digits2&embed=1', launchMode: 'embed', category: 'Numberle', studio: '2 Digit Codes', featured: false },
-            { id: 'num_digits4', title: 'Numberle Digits (4×)', url: './arcade.html?mode=num_digits4&embed=1', launchMode: 'embed', category: 'Numberle', studio: '4 Digit Codes', featured: false },
-            { id: 'num_digits8', title: 'Numberle Digits (8×)', url: './arcade.html?mode=num_digits8&embed=1', launchMode: 'embed', category: 'Numberle', studio: '8 Digit Codes', featured: false },
-            { id: 'num_digits16', title: 'Numberle Digits (16×)', url: './arcade.html?mode=num_digits16&embed=1', launchMode: 'embed', category: 'Numberle', studio: '16 Digit Codes', featured: false },
-            { id: 'num_eq', title: 'Numberle Eq (1×)', url: './arcade.html?mode=num_eq&embed=1', launchMode: 'embed', category: 'Numberle', studio: 'Math Equation Puzzle', featured: false },
-            { id: 'num_eq2', title: 'Numberle Eq (2×)', url: './arcade.html?mode=num_eq2&embed=1', launchMode: 'embed', category: 'Numberle', studio: '2 Equations', featured: false },
-            { id: 'num_eq4', title: 'Numberle Eq (4×)', url: './arcade.html?mode=num_eq4&embed=1', launchMode: 'embed', category: 'Numberle', studio: '4 Equations', featured: false },
-            { id: 'num_eq8', title: 'Numberle Eq (8×)', url: './arcade.html?mode=num_eq8&embed=1', launchMode: 'embed', category: 'Numberle', studio: '8 Equations', featured: false },
-            { id: 'num_eq16', title: 'Numberle Eq (16×)', url: './arcade.html?mode=num_eq16&embed=1', launchMode: 'embed', category: 'Numberle', studio: '16 Equations', featured: false },
-            { id: 'closeword', title: 'CloseWord', url: './arcade.html?arcade=closeword&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: 'Semantic Closeness', featured: false },
-            { id: 'spellingbee', title: 'Spelling Bee', url: './arcade.html?arcade=spellingbee&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: '7-Letter Honeycomb', featured: false },
-            { id: 'connect', title: 'Connect Game', url: './arcade.html?arcade=connect&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: '4 Hidden Categories', featured: false },
-            { id: 'squares', title: 'Squares', url: './arcade.html?arcade=squares&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: '4×4 Letter Grid', featured: false },
-            { id: 'combinations', title: 'Combinations', url: './arcade.html?arcade=combinations&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: 'Cluster Forge', featured: false },
-            { id: 'waffle', title: 'Waffle', url: './arcade.html?arcade=waffle&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: '6 Words in 15 Swaps', featured: true },
-            { id: 'phrazle', title: 'Phrazle', url: './arcade.html?arcade=phrazle&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: 'Multi-Word Phrase', featured: false },
-            { id: 'wordsearch', title: 'Word Search', url: './arcade.html?arcade=wordsearch&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: 'Letter Matrix', featured: false },
-            { id: 'crosswordle', title: 'Crosswordle', url: './arcade.html?arcade=crosswordle&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: 'Across & Down', featured: false },
-            { id: 'weaver', title: 'Weaver', url: './arcade.html?arcade=weaver&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: 'Word Ladder', featured: false },
-            { id: 'strands', title: 'Strands', url: './arcade.html?arcade=strands&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: 'Theme Connections', featured: false },
-            { id: 'frostbie', title: 'Frostbie Hoops', url: 'https://cvms12.github.io/frostbie-hoops/', launchMode: 'embed', category: 'Learn It', studio: '3D Physics & Angles', featured: true },
-            { id: 'cryptohack', title: 'Crypto Hack', url: 'https://cvms12.github.io/crypto-hack/', launchMode: 'embed', category: 'Learn It', studio: 'Cipher & Logic Lab', featured: true },
-            { id: 'sbc_mp', title: 'Sky Blimp Cricket Live', url: 'https://cvms12.github.io/sbc-2/', launchMode: 'newtab', category: 'Multiplayer', studio: 'Live PvP Stadium', featured: true },
-            { id: 'oceanic_ttt', title: 'Oceanic Tic-Tac-Toe', url: 'https://cvms12.github.io/oceanic-tic-tac-toe/', launchMode: 'newtab', category: 'Multiplayer', studio: 'Deep Sea Duel', featured: false },
-            { id: 'cosmic_wordle', title: 'Cosmic Wordle', url: 'https://cvms12.github.io/cosmicwordle/', launchMode: 'newtab', category: 'Multiplayer', studio: 'Galactic Arena', featured: false },
-            { id: 'sky_chess', title: 'Sky Chess', url: 'https://cvms12.github.io/sky-chess/', launchMode: 'newtab', category: 'Multiplayer', studio: 'Cloud Grandmaster', featured: true },
-            { id: 'connect4_ii', title: 'Connect 4', url: 'https://cvms12.github.io/connect4-II/', launchMode: 'newtab', category: 'Multiplayer', studio: '4-In-A-Row PvP', featured: false }
+            { id: 'classic', title: 'Classic Wordle (1×)', url: './arcade.html?mode=classic&embed=1', launchMode: 'embed', category: 'Wordle', studio: '4L / 5L / 6L Deduction', cover: './assets/covers/wordle.jpg', rating: '4.9', badge: 'Solo', featured: true },
+            { id: 'dordle', title: 'Dordle Dual (2×)', url: './arcade.html?mode=dordle&embed=1', launchMode: 'embed', category: 'Wordle', studio: '2 Simultaneous Boards', cover: './assets/covers/wordle.jpg', rating: '4.8', badge: '2× Board', featured: false },
+            { id: 'quordle', title: 'Quordle Quad (4×)', url: './arcade.html?mode=quordle&embed=1', launchMode: 'embed', category: 'Wordle', studio: '4 Boards in 9 Guesses', cover: './assets/covers/wordle.jpg', rating: '4.9', badge: '4× Board', featured: true },
+            { id: 'octordle', title: 'Octordle Pro (8×)', url: './arcade.html?mode=octordle&embed=1', launchMode: 'embed', category: 'Wordle', studio: '8 Boards in 13 Guesses', cover: './assets/covers/wordle.jpg', rating: '4.8', badge: '8× Board', featured: false },
+            { id: 'sedecordle', title: 'Sedecordle (16×)', url: './arcade.html?mode=sedecordle&embed=1', launchMode: 'embed', category: 'Wordle', studio: '16-Board Marathon', cover: './assets/covers/wordle.jpg', rating: '4.8', badge: '16× Pro', featured: false },
+            { id: 'blitz', title: 'Speed Blitz (⚡)', url: './arcade.html?mode=blitz&embed=1', launchMode: 'embed', category: 'Wordle', studio: '90s Clock +15s Bonus', cover: './assets/covers/wordle.jpg', rating: '4.9', badge: 'Timed', featured: true },
+            { id: 'num_digits', title: 'Numberle Digits (1×)', url: './arcade.html?mode=num_digits&embed=1', launchMode: 'embed', category: 'Numberle', studio: '5D–10D Secret Code', cover: './assets/covers/numberle.jpg', rating: '4.9', badge: 'Digits', featured: true },
+            { id: 'num_digits2', title: 'Numberle Digits (2×)', url: './arcade.html?mode=num_digits2&embed=1', launchMode: 'embed', category: 'Numberle', studio: '2 Digit Codes', cover: './assets/covers/numberle.jpg', rating: '4.8', badge: '2× Digits', featured: false },
+            { id: 'num_digits4', title: 'Numberle Digits (4×)', url: './arcade.html?mode=num_digits4&embed=1', launchMode: 'embed', category: 'Numberle', studio: '4 Digit Codes', cover: './assets/covers/numberle.jpg', rating: '4.8', badge: '4× Digits', featured: false },
+            { id: 'num_digits8', title: 'Numberle Digits (8×)', url: './arcade.html?mode=num_digits8&embed=1', launchMode: 'embed', category: 'Numberle', studio: '8 Digit Codes', cover: './assets/covers/numberle.jpg', rating: '4.7', badge: '8× Digits', featured: false },
+            { id: 'num_digits16', title: 'Numberle Digits (16×)', url: './arcade.html?mode=num_digits16&embed=1', launchMode: 'embed', category: 'Numberle', studio: '16 Digit Codes', cover: './assets/covers/numberle.jpg', rating: '4.8', badge: '16× Pro', featured: false },
+            { id: 'num_eq', title: 'Numberle Eq (1×)', url: './arcade.html?mode=num_eq&embed=1', launchMode: 'embed', category: 'Numberle', studio: 'Math Equation Puzzle', cover: './assets/covers/numberle.jpg', rating: '4.9', badge: 'Equations', featured: false },
+            { id: 'num_eq2', title: 'Numberle Eq (2×)', url: './arcade.html?mode=num_eq2&embed=1', launchMode: 'embed', category: 'Numberle', studio: '2 Equations', cover: './assets/covers/numberle.jpg', rating: '4.8', badge: '2× Eq', featured: false },
+            { id: 'num_eq4', title: 'Numberle Eq (4×)', url: './arcade.html?mode=num_eq4&embed=1', launchMode: 'embed', category: 'Numberle', studio: '4 Equations', cover: './assets/covers/numberle.jpg', rating: '4.8', badge: '4× Eq', featured: false },
+            { id: 'num_eq8', title: 'Numberle Eq (8×)', url: './arcade.html?mode=num_eq8&embed=1', launchMode: 'embed', category: 'Numberle', studio: '8 Equations', cover: './assets/covers/numberle.jpg', rating: '4.7', badge: '8× Eq', featured: false },
+            { id: 'num_eq16', title: 'Numberle Eq (16×)', url: './arcade.html?mode=num_eq16&embed=1', launchMode: 'embed', category: 'Numberle', studio: '16 Equations', cover: './assets/covers/numberle.jpg', rating: '4.8', badge: '16× Eq', featured: false },
+            { id: 'closeword', title: 'CloseWord', url: './arcade.html?arcade=closeword&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: 'Semantic Closeness', cover: './assets/covers/arcade.jpg', rating: '4.8', badge: 'Arcade', featured: false },
+            { id: 'spellingbee', title: 'Spelling Bee', url: './arcade.html?arcade=spellingbee&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: '7-Letter Honeycomb', cover: './assets/covers/arcade.jpg', rating: '4.9', badge: 'Hive', featured: false },
+            { id: 'connect', title: 'Connect Game', url: './arcade.html?arcade=connect&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: '4 Hidden Categories', cover: './assets/covers/arcade.jpg', rating: '4.9', badge: 'Logic', featured: false },
+            { id: 'squares', title: 'Squares', url: './arcade.html?arcade=squares&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: '4×4 Letter Grid', cover: './assets/covers/arcade.jpg', rating: '4.8', badge: 'Grid', featured: false },
+            { id: 'combinations', title: 'Combinations', url: './arcade.html?arcade=combinations&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: 'Cluster Forge', cover: './assets/covers/arcade.jpg', rating: '4.7', badge: 'Forge', featured: false },
+            { id: 'waffle', title: 'Waffle', url: './arcade.html?arcade=waffle&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: '6 Words in 15 Swaps', cover: './assets/covers/arcade.jpg', rating: '4.9', badge: 'Popular', featured: true },
+            { id: 'phrazle', title: 'Phrazle', url: './arcade.html?arcade=phrazle&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: 'Multi-Word Phrase', cover: './assets/covers/arcade.jpg', rating: '4.8', badge: 'Phrase', featured: false },
+            { id: 'wordsearch', title: 'Word Search', url: './arcade.html?arcade=wordsearch&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: 'Letter Matrix', cover: './assets/covers/arcade.jpg', rating: '4.8', badge: 'Classic', featured: false },
+            { id: 'crosswordle', title: 'Crosswordle', url: './arcade.html?arcade=crosswordle&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: 'Across & Down', cover: './assets/covers/arcade.jpg', rating: '4.8', badge: 'Hybrid', featured: false },
+            { id: 'weaver', title: 'Weaver', url: './arcade.html?arcade=weaver&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: 'Word Ladder', cover: './assets/covers/arcade.jpg', rating: '4.9', badge: 'Ladder', featured: false },
+            { id: 'strands', title: 'Strands', url: './arcade.html?arcade=strands&embed=1', launchMode: 'embed', category: 'Word Arcade', studio: 'Theme Connections', cover: './assets/covers/arcade.jpg', rating: '4.9', badge: 'Theme', featured: false },
+            { id: 'frostbie', title: 'Frostbie Hoops', url: 'https://cvms12.github.io/frostbie-hoops/', launchMode: 'embed', category: 'Learn It', studio: '3D Physics & Angles', cover: './assets/covers/frostbie.jpg', rating: '4.9', badge: '3D Physics', featured: true },
+            { id: 'cryptohack', title: 'Crypto Hack', url: 'https://cvms12.github.io/crypto-hack/', launchMode: 'embed', category: 'Learn It', studio: 'Cipher & Logic Lab', cover: './assets/covers/cryptohack.jpg', rating: '4.9', badge: 'Cipher Lab', featured: true },
+            { id: 'sbc_mp', title: 'Sky Blimp Cricket Live', url: 'https://cvms12.github.io/sbc-2/', launchMode: 'newtab', category: 'Multiplayer', studio: 'Live PvP Stadium', cover: './assets/covers/multiplayer.jpg', rating: '4.9', badge: 'Live PvP', featured: true },
+            { id: 'oceanic_ttt', title: 'Oceanic Tic-Tac-Toe', url: 'https://cvms12.github.io/oceanic-tic-tac-toe/', launchMode: 'newtab', category: 'Multiplayer', studio: 'Deep Sea Duel', cover: './assets/covers/multiplayer.jpg', rating: '4.8', badge: 'Live PvP', featured: false },
+            { id: 'cosmic_wordle', title: 'Cosmic Wordle', url: 'https://cvms12.github.io/cosmicwordle/', launchMode: 'newtab', category: 'Multiplayer', studio: 'Galactic Arena', cover: './assets/covers/multiplayer.jpg', rating: '4.9', badge: 'Live PvP', featured: false },
+            { id: 'sky_chess', title: 'Sky Chess', url: 'https://cvms12.github.io/sky-chess/', launchMode: 'newtab', category: 'Multiplayer', studio: 'Cloud Grandmaster', cover: './assets/covers/multiplayer.jpg', rating: '4.9', badge: 'Live PvP', featured: true },
+            { id: 'connect4_ii', title: 'Connect 4', url: 'https://cvms12.github.io/connect4-II/', launchMode: 'newtab', category: 'Multiplayer', studio: '4-In-A-Row PvP', cover: './assets/covers/multiplayer.jpg', rating: '4.9', badge: 'Live PvP', featured: false }
         ];
 
         let state = {
             games: GAMMIT_GAMES,
             favorites: [],
+            recentIds: [],
             activeCategory: 'All',
             activeNav: 'games',
             searchQuery: '',
             heroIndex: 0,
-            backdrop8D: true
+            backdrop8D: true,
+            sfxEnabled: true
         };
 
-        // Lightweight 8D parallax mouse listener
+        // Lightweight Web Audio UI SFX
+        let audioCtx = null;
+        function playUiSfx(freq = 620, dur = 0.06) {
+            if (!state.sfxEnabled) return;
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(freq * 1.25, audioCtx.currentTime + dur);
+                gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + dur + 0.01);
+            } catch {}
+        }
+
+        function toggleSfx() {
+            state.sfxEnabled = !state.sfxEnabled;
+            const btn = document.getElementById('btn-toggle-sfx');
+            if (btn) btn.textContent = state.sfxEnabled ? 'SFX: ON' : 'SFX: OFF';
+            if (state.sfxEnabled) playUiSfx(740, 0.08);
+        }
+
         window.addEventListener('mousemove', (e) => {
             if (!state.backdrop8D) return;
             const nx = (e.clientX / window.innerWidth) - 0.5;
@@ -778,28 +742,53 @@
         });
 
         function setPortalTheme(theme) {
+            playUiSfx(580, 0.06);
             document.body.setAttribute('data-portal-theme', theme);
             try { localStorage.setItem('gammit_portal_theme', theme); } catch {}
         }
 
         function toggle8DBackdrop() {
+            playUiSfx(580, 0.06);
             state.backdrop8D = !state.backdrop8D;
             document.body.classList.toggle('backdrop-8d-off', !state.backdrop8D);
             const btn = document.getElementById('btn-toggle-8d');
             if (btn) btn.textContent = state.backdrop8D ? '8D: ON' : '8D: OFF';
         }
 
+        function selectGiftCard(currency, cardName, btnEl) {
+            playUiSfx(640, 0.06);
+            document.getElementById('gc-withdraw-currency').value = currency;
+            document.getElementById('gc-withdraw-card').value = cardName;
+            document.querySelectorAll('.gc-card-opt').forEach(b => {
+                b.className = 'gc-card-opt text-left p-3 rounded-xl bg-gammit-input border-2 border-white/10 hover:border-pink-400/60 transition-all';
+            });
+            if (btnEl) btnEl.className = 'gc-card-opt text-left p-3 rounded-xl bg-gradient-to-br from-amber-500/20 to-pink-600/15 border-2 border-amber-400/80 transition-all';
+        }
+
         window.addEventListener('DOMContentLoaded', () => {
             document.getElementById('year-span').textContent = new Date().getFullYear();
             try {
-                const savedFavs = JSON.parse(localStorage.getItem('gammit_player_favs') || '[]');
-                state.favorites = Array.isArray(savedFavs) ? savedFavs : [];
+                state.favorites = JSON.parse(localStorage.getItem('gammit_player_favs') || '[]') || [];
+                state.recentIds = JSON.parse(localStorage.getItem('gammit_recent_v1') || '[]') || [];
                 const savedTheme = localStorage.getItem('gammit_portal_theme');
                 if (savedTheme) setPortalTheme(savedTheme);
-            } catch { state.favorites = []; }
+            } catch {}
+
+            // Populate In-Game Quick Switcher
+            const switcher = document.getElementById('ingame-quick-switch');
+            if (switcher) {
+                GAMMIT_GAMES.filter(g => g.launchMode === 'embed').forEach(g => {
+                    const opt = document.createElement('option');
+                    opt.value = g.id;
+                    opt.textContent = g.title;
+                    switcher.appendChild(opt);
+                });
+            }
 
             renderCategoryTabs();
+            renderRecentRail();
             renderAll();
+            setInterval(() => cycleHero(1, true), 7000);
         });
 
         function persistFavs() { try { localStorage.setItem('gammit_player_favs', JSON.stringify(state.favorites)); } catch {} }
@@ -808,63 +797,89 @@
 
         function renderHero() {
             const pool = getHeroPool();
-            document.getElementById('live-count-badge').textContent = `${state.games.length} Games`;
+            document.getElementById('live-count-badge').textContent = `• ${state.games.length} Games`;
             if (pool.length === 0) return;
 
             if (state.heroIndex >= pool.length) state.heroIndex = 0;
             if (state.heroIndex < 0) state.heroIndex = pool.length - 1;
             const current = pool[state.heroIndex];
 
-            document.getElementById('hero-artwork').innerHTML = buildGameArtwork(current);
+            const imgEl = document.getElementById('hero-cover-img');
+            imgEl.src = current.cover;
+            imgEl.onerror = () => { imgEl.src = './assets/covers/wordle.jpg'; };
+
             document.getElementById('hero-title').textContent = current.title;
-            document.getElementById('hero-meta').textContent = `${current.studio} • ${current.category.toUpperCase()}`;
+            document.getElementById('hero-desc').textContent = `${current.studio} — Earn up to 10,000 Gammit Coins per hour while playing.`;
+            document.getElementById('hero-rating-pill').textContent = `★ ${current.rating}`;
+            document.getElementById('hero-meta').textContent = current.category;
 
             const modePill = document.getElementById('hero-mode-pill');
             if (current.launchMode === 'embed') {
-                modePill.textContent = 'Max Embed';
-                modePill.className = 'shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                modePill.textContent = 'Instant Play';
+                modePill.className = 'px-2.5 py-0.5 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/35';
             } else {
-                modePill.textContent = 'New Tab';
-                modePill.className = 'shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-blue-500/20 text-blue-300 border border-blue-500/30';
+                modePill.textContent = 'Live Arena';
+                modePill.className = 'px-2.5 py-0.5 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-blue-500/20 text-blue-300 border border-blue-500/35';
             }
 
             const isFav = state.favorites.includes(current.id);
             document.getElementById('hero-fav-btn').innerHTML = isFav
                 ? `<i class="ph-fill ph-heart text-sm text-pink-500"></i><span>Favorited</span>`
-                : `<i class="ph ph-heart text-sm text-pink-400"></i><span>Add to Fav</span>`;
+                : `<i class="ph ph-heart text-sm text-pink-400"></i><span>Favorite</span>`;
+
+            document.getElementById('hero-dots').innerHTML = pool.map((_, i) => `
+                <button onclick="state.heroIndex=${i}; renderHero();" class="h-1.5 rounded-full transition-all ${i === state.heroIndex ? 'w-6 bg-pink-500' : 'w-1.5 bg-white/30 hover:bg-white/60'}"></button>
+            `).join('');
         }
 
-        function cycleHero(dir) { const pool = getHeroPool(); if (pool.length <= 1) return; state.heroIndex = (state.heroIndex + dir + pool.length) % pool.length; renderHero(); }
+        function cycleHero(dir, silent = false) {
+            if (!silent) playUiSfx(520, 0.05);
+            const pool = getHeroPool();
+            if (pool.length <= 1) return;
+            state.heroIndex = (state.heroIndex + dir + pool.length) % pool.length;
+            renderHero();
+        }
         function launchHeroGame() { const pool = getHeroPool(); if (pool.length > 0) launchGame(pool[state.heroIndex].id); }
         function toggleHeroFavorite() { const pool = getHeroPool(); if (pool.length > 0) toggleFavorite(pool[state.heroIndex].id); }
+
+        function renderRecentRail() {
+            const sec = document.getElementById('recent-section');
+            const grid = document.getElementById('recent-grid');
+            const items = state.recentIds.map(id => state.games.find(g => g.id === id)).filter(Boolean).slice(0, 4);
+            if (items.length === 0) { sec.classList.add('hidden'); return; }
+            sec.classList.remove('hidden');
+            grid.innerHTML = items.map(g => `
+                <div onclick="launchGame('${g.id}')" class="cursor-pointer theme-card border hover:border-cyan-400/50 rounded-2xl p-2.5 flex items-center gap-3 transition-all hover:-translate-y-0.5">
+                    <img src="${g.cover}" onerror="this.src='./assets/covers/wordle.jpg'" alt="${g.title}" class="w-14 h-10 rounded-xl object-cover shrink-0">
+                    <div class="min-w-0">
+                        <div class="font-display font-bold text-xs text-white truncate">${g.title}</div>
+                        <div class="text-[10px] text-emerald-400 font-semibold">Resume &rarr;</div>
+                    </div>
+                </div>
+            `).join('');
+        }
 
         function renderCategoryTabs() {
             const container = document.getElementById('category-tabs');
             container.innerHTML = CATEGORIES.map(cat => {
                 const isActive = state.activeCategory === cat;
-                return `<button onclick="selectCategory('${cat}')" class="px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${isActive ? 'theme-card text-white border border-pink-500/60 shadow-md' : 'text-gammit-muted hover:text-white hover:bg-white/5 border border-transparent'}">${cat}</button>`;
+                return `<button onclick="selectCategory('${cat}')" class="px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${isActive ? 'bg-gammit-gradient text-white shadow-md shadow-pink-500/20' : 'theme-card border text-gammit-muted hover:text-white'}">${cat}</button>`;
             }).join('');
         }
 
-        function selectCategory(cat) { state.activeCategory = cat; renderCategoryTabs(); renderGamesGrid(); }
+        function selectCategory(cat) { playUiSfx(600, 0.05); state.activeCategory = cat; renderCategoryTabs(); renderGamesGrid(); }
         function scrollCategories(amount) { document.getElementById('category-tabs').scrollBy({ left: amount, behavior: 'smooth' }); }
 
         function switchNav(navKey) {
+            playUiSfx(600, 0.05);
             state.activeNav = navKey;
             document.querySelectorAll('.nav-item').forEach(btn => {
                 const active = btn.dataset.nav === navKey;
                 btn.className = active
-                    ? 'nav-item active w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold text-white bg-gammit-gradient shadow-lg shadow-pink-500/20 transition-all'
-                    : 'nav-item w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-gammit-muted hover:text-white hover:bg-white/5 transition-all';
+                    ? 'nav-item active w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-white bg-gammit-gradient shadow-lg shadow-pink-500/20 transition-all'
+                    : 'nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-gammit-muted hover:text-white hover:bg-white/5 transition-all';
             });
-            const headings = {
-                all: 'Dashboard & All Games',
-                games: 'Popular Games',
-                featured: 'Trending & Featured',
-                favorites: 'Your Favorite Games',
-                embedded: 'Max-Screen Instant Games',
-                external: 'Multiplayer Live Arenas'
-            };
+            const headings = { all: 'Dashboard & All Games', games: 'Popular Games', featured: 'Trending & Featured', favorites: 'Your Favorite Games', embedded: 'Max-Screen Instant Games', external: 'Multiplayer Live Arenas' };
             document.getElementById('catalog-heading').textContent = headings[navKey] || 'Popular Games';
             document.getElementById('gc-dashboard-section').classList.toggle('hidden', navKey !== 'all');
             const sidebar = document.getElementById('sidebar');
@@ -902,29 +917,33 @@
                 const isFav = state.favorites.includes(game.id);
                 const isEmbed = game.launchMode === 'embed';
                 return `
-                    <article class="game-card-3d group theme-card/80 border hover:border-pink-500/50 rounded-3xl p-3 flex flex-col shadow-lg">
-                        <div onclick="launchGame('${game.id}')" class="relative aspect-[16/10] w-full rounded-2xl overflow-hidden cursor-pointer mb-3.5">
-                            ${buildGameArtwork(game)}
+                    <article class="game-card-3d group theme-card border hover:border-pink-500/50 rounded-2xl p-2.5 flex flex-col shadow-lg">
+                        <div onclick="launchGame('${game.id}')" class="relative aspect-[16/10] w-full rounded-xl overflow-hidden cursor-pointer mb-3 bg-black/40">
+                            <img src="${game.cover}" onerror="this.src='./assets/covers/wordle.jpg'" loading="lazy" alt="${game.title}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/20"></div>
                             <div class="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                                <span class="px-4 py-2 rounded-xl ${isEmbed ? 'bg-gammit-green' : 'bg-blue-600'} text-white font-bold text-xs shadow-xl flex items-center gap-1.5">
-                                    <i class="ph-fill ${isEmbed ? 'ph-corners-out' : 'ph-arrow-square-out'} text-sm"></i>
-                                    <span>${isEmbed ? 'Play Max Embed' : 'Open in Browser'}</span>
+                                <span class="px-4 py-2 rounded-xl bg-gammit-gradient text-white font-bold text-xs shadow-xl flex items-center gap-1.5 transform translate-y-2 group-hover:translate-y-0 transition-transform">
+                                    <i class="ph-fill ${isEmbed ? 'ph-play' : 'ph-arrow-square-out'} text-sm"></i>
+                                    <span>${isEmbed ? 'Play Now' : 'Open Arena'}</span>
                                 </span>
                             </div>
-                            <div class="absolute top-2.5 left-2.5">
-                                <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider backdrop-blur-md ${isEmbed ? 'bg-emerald-950/80 text-emerald-300 border border-emerald-500/40' : 'bg-blue-950/80 text-blue-300 border border-blue-500/40'}">${isEmbed ? 'Embed Max' : 'New Tab'}</span>
+                            <div class="absolute top-2 left-2 flex items-center gap-1.5">
+                                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider glass-pill border border-white/10 ${isEmbed ? 'text-emerald-300' : 'text-blue-300'}">${game.badge}</span>
                             </div>
-                            <button onclick="event.stopPropagation(); toggleFavorite('${game.id}')" class="absolute top-2.5 right-2.5 w-8 h-8 rounded-xl bg-black/50 hover:bg-black/75 backdrop-blur-md flex items-center justify-center transition-colors">
-                                <i class="${isFav ? 'ph-fill text-pink-500' : 'ph text-white'} ph-heart text-base"></i>
+                            <div class="absolute bottom-2 left-2 px-2 py-0.5 rounded-md glass-pill text-[10px] font-bold text-amber-300">★ ${game.rating}</div>
+                            <button onclick="event.stopPropagation(); toggleFavorite('${game.id}')" class="absolute top-2 right-2 w-7 h-7 rounded-lg glass-pill flex items-center justify-center transition-colors hover:bg-black/80">
+                                <i class="${isFav ? 'ph-fill text-pink-500' : 'ph text-white'} ph-heart text-sm"></i>
                             </button>
                         </div>
 
-                        <div onclick="launchGame('${game.id}')" class="flex items-center gap-2.5 px-1 mt-auto cursor-pointer">
-                            <div class="w-7 h-7 rounded-lg bg-gammit-input border border-gammit-border flex items-center justify-center shrink-0 text-pink-400 font-display font-bold text-xs">${game.title.charAt(0).toUpperCase()}</div>
+                        <div onclick="launchGame('${game.id}')" class="flex items-center justify-between gap-2 px-1 pb-1 mt-auto cursor-pointer">
                             <div class="min-w-0">
                                 <h3 class="font-display font-bold text-sm text-white truncate group-hover:text-pink-400 transition-colors">${game.title}</h3>
                                 <p class="text-[11px] text-gammit-muted truncate">${game.studio}</p>
                             </div>
+                            <span class="w-7 h-7 rounded-lg bg-white/5 group-hover:bg-pink-500/20 flex items-center justify-center text-gammit-muted group-hover:text-pink-300 shrink-0 transition-colors">
+                                <i class="ph-bold ph-play text-xs"></i>
+                            </span>
                         </div>
                     </article>
                 `;
@@ -936,6 +955,11 @@
             const game = state.games.find(g => g.id === id);
             if (!game) return;
 
+            playUiSfx(780, 0.09);
+            state.recentIds = [id, ...state.recentIds.filter(x => x !== id)].slice(0, 4);
+            try { localStorage.setItem('gammit_recent_v1', JSON.stringify(state.recentIds)); } catch {}
+            renderRecentRail();
+
             if (typeof window.setGammitPlayingActive === 'function') window.setGammitPlayingActive(true);
 
             if (game.launchMode === 'newtab') {
@@ -946,15 +970,21 @@
             const modal = document.getElementById('embed-player-modal');
             const iframe = document.getElementById('game-iframe');
             document.getElementById('embed-game-title').textContent = game.title;
-            document.getElementById('embed-game-cat').textContent = game.category;
+            document.getElementById('embed-game-cat').textContent = `${game.category} • ${game.studio}`;
             document.getElementById('embed-external-fallback').href = game.url;
+            const switcher = document.getElementById('ingame-quick-switch');
+            if (switcher) switcher.value = id;
+
             iframe.src = game.url;
             modal.classList.remove('hidden');
             modal.classList.add('flex');
             document.body.style.overflow = 'hidden';
         }
 
+        function quickSwitchGame(id) { if (id) launchGame(id); }
+
         function closeEmbedPlayer() {
+            playUiSfx(420, 0.07);
             if (typeof window.setGammitPlayingActive === 'function') window.setGammitPlayingActive(false);
             const modal = document.getElementById('embed-player-modal');
             const iframe = document.getElementById('game-iframe');
@@ -972,6 +1002,7 @@
         }
 
         function toggleFavorite(id) {
+            playUiSfx(680, 0.06);
             const idx = state.favorites.indexOf(id);
             if (idx === -1) { state.favorites.push(id); showToast('Added to Favorites'); }
             else { state.favorites.splice(idx, 1); showToast('Removed from Favorites'); }
@@ -980,7 +1011,7 @@
         }
 
         function toggleMobileSidebar() { document.getElementById('sidebar').classList.toggle('-translate-x-full'); document.getElementById('sidebar-backdrop').classList.toggle('hidden'); }
-        function copyPortalLink() { navigator.clipboard?.writeText(document.getElementById('share-link-input').value).catch(() => {}); showToast('Copied portal link'); }
+        function copyPortalLink() { playUiSfx(660, 0.06); navigator.clipboard?.writeText(document.getElementById('share-link-input').value).catch(() => {}); showToast('Copied portal link'); }
 
         let toastTimer = null;
         function showToast(msg) {
