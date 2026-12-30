@@ -22,6 +22,6 @@
   ],
   "vars": {
     "DAILY_TRIAL_SECONDS": "900",
-    "MATHIPIE_VERIFY_URL": "https://mathipie.planetdigit.com/api/verify-student"
+    "MATHIPIE_VERIFY_URL": "https://cvms12-student-hub-api.collabs-vms.workers.dev/api/verify-student"
   }
 }
