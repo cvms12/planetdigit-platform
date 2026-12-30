@@ -343,7 +343,7 @@ async function handleApiRequest(request, url, env) {
 
       let autoUnlocked = false;
       const existingUser = await env.DB.prepare(
-        'SELECT id, subscription_expires_at FROM users WHERE email = ?'
+        'SELECT id, email, display_name, account_type, subscription_expires_at FROM users WHERE email = ?'
       ).bind(email).first();
 
       if (existingUser) {
@@ -352,7 +352,7 @@ async function handleApiRequest(request, url, env) {
           : now;
         const newExpiry = baseTime + durationDays * 86400;
         await env.DB.batch([
-          env.DB.prepare('UPDATE subscription_codes SET uses_count = 1 WHERE code = ?').bind(code),
+          env.DB.prepare('UPDATE subscription_codes SET uses_count = uses_count + 1 WHERE code = ? AND uses_count < max_uses').bind(code),
           env.DB.prepare('INSERT INTO code_redemptions (id, code, user_id, redeemed_at) VALUES (?, ?, ?, ?)').bind(crypto.randomUUID(), code, existingUser.id, now),
           env.DB.prepare('UPDATE users SET subscription_expires_at = ? WHERE id = ?').bind(newExpiry, existingUser.id),
         ]);
