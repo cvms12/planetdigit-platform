@@ -29,6 +29,7 @@
   "vars": {
     "DAILY_TRIAL_SECONDS": "900",
     "MATHIPIE_VERIFY_URL": "https://cvms12-student-hub-api.collabs-vms.workers.dev/api/verify-student",
-    "GUMROAD_PRODUCT_URL": "https://gumroad.com"
+    "GUMROAD_PRODUCT_URL": "https://gumroad.com",
+    "GUMROAD_SELLER_ID": "NDYy-ODSFDMM24yUTY-hXw=="
   }
 }
