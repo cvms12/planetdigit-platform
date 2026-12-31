@@ -147,7 +147,7 @@ async function handleApiRequest(request, url, env) {
       ).bind(userId, email, passwordHash, salt, displayName.slice(0, 48), now).run();
 
       const sessionCookie = await createSession(env.DB, userId, ipHash, deviceInfo.deviceId, now);
-      const user = await env.DB.prepare('SELECT id, email, display_name, account_type, subscription_expires_at FROM users WHERE id = ?').bind(userId).first();
+      const user = await env.DB.prepare('SELECT id, email, display_name, account_type, subscription_expires_at, created_at FROM users WHERE id = ?').bind(userId).first();
       const trial = await getTrialStatus(env, user, deviceInfo.deviceId, ipHash, fpHash, now);
 
       return json({ user: sanitizeUser(user, now, env), trial, token: sessionCookie }, 201, {
@@ -214,7 +214,7 @@ async function handleApiRequest(request, url, env) {
       }
 
       const user = await env.DB.prepare(
-        'SELECT id, email, password_hash, password_salt, display_name, account_type, subscription_expires_at FROM users WHERE email = ?'
+        'SELECT id, email, password_hash, password_salt, display_name, account_type, subscription_expires_at, created_at FROM users WHERE email = ?'
       ).bind(email).first();
 
       if (!user || !user.password_hash || !user.password_salt) {
@@ -258,7 +258,7 @@ async function handleApiRequest(request, url, env) {
       }
 
       let user = await env.DB.prepare(
-        'SELECT id, email, display_name, account_type, subscription_expires_at FROM users WHERE email = ?'
+        'SELECT id, email, display_name, account_type, subscription_expires_at, created_at FROM users WHERE email = ?'
       ).bind(email).first();
 
       if (!user) {
@@ -269,7 +269,7 @@ async function handleApiRequest(request, url, env) {
            VALUES (?, ?, ?, 'mathipie_student', ?, ?)`
         ).bind(userId, email, displayName.slice(0, 48), now, now).run();
         user = await env.DB.prepare(
-          'SELECT id, email, display_name, account_type, subscription_expires_at FROM users WHERE id = ?'
+          'SELECT id, email, display_name, account_type, subscription_expires_at, created_at FROM users WHERE id = ?'
         ).bind(userId).first();
       } else {
         await env.DB.prepare(
@@ -797,6 +797,9 @@ function hasUnlimitedAccess(user, now, env) {
   if (user.subscription_expires_at && user.subscription_expires_at > now) {
     return { unlimited: true, reason: 'subscription' };
   }
+  if (user.created_at && (now - Number(user.created_at)) < 86400) {
+    return { unlimited: true, reason: 'welcome_trial', trialEndsAt: Number(user.created_at) + 86400 };
+  }
   return { unlimited: false, reason: 'trial' };
 }
 
@@ -816,6 +819,7 @@ async function getTrialStatus(env, user, deviceId, ipHash, fpHash, now) {
       allowed: true,
       unlimited: true,
       reason: access.reason,
+      trialEndsAt: access.trialEndsAt || null,
       secondsUsed: 0,
       secondsRemaining: dailyLimit,
       dailyLimit,
@@ -854,6 +858,7 @@ async function recordTrialHeartbeat(env, user, deviceId, ipHash, fpHash, now) {
       allowed: true,
       unlimited: true,
       reason: access.reason,
+      trialEndsAt: access.trialEndsAt || null,
       secondsUsed: 0,
       secondsRemaining: dailyLimit,
       dailyLimit,
@@ -923,7 +928,7 @@ async function resolveSessionUser(rawToken, db, now) {
   if (!rawToken) return null;
   const tokenHash = await sha256Hex(rawToken);
   const row = await db.prepare(
-    `SELECT u.id, u.email, u.display_name, u.account_type, u.subscription_expires_at, u.gc_balance, u.gc_total_earned
+    `SELECT u.id, u.email, u.display_name, u.account_type, u.subscription_expires_at, u.gc_balance, u.gc_total_earned, u.created_at
      FROM sessions s
      JOIN users u ON u.id = s.user_id
      WHERE s.token_hash = ? AND s.expires_at > ?`

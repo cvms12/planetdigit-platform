@@ -166,13 +166,27 @@ test('Gammit first-time signup OTP verification & 24h (1/day/account) cooldown t
   const d2 = await req2.json();
   assert.ok(d2.retryAfterSeconds > 86300);
 
-  // 4. Complete registration with the 6-digit OTP
+  // 4. Complete registration with the 6-digit OTP -> gets auto 1-day unlimited welcome trial
   const regOk = await worker.fetch(new Request('https://gammit.planetdigit.com/api/auth/register', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ displayName: 'OTP User', email: 'otpuser@example.com', password: 'password123', otp: d1.demoCode }),
   }), env);
   assert.equal(regOk.status, 201);
+  const regOkData = await regOk.json();
+  assert.equal(regOkData.trial.unlimited, true);
+  assert.equal(regOkData.trial.reason, 'welcome_trial');
+
+  // After 24 hours without subscription, drops back to 15 min/day trial
+  await env.DB.prepare('UPDATE users SET created_at = created_at - 90000 WHERE email = ?').bind('otpuser@example.com').run();
+  const meAfter24h = await worker.fetch(new Request('https://gammit.planetdigit.com/api/auth/me', {
+    method: 'GET',
+    headers: { Authorization: `Bearer ${regOkData.token}` },
+  }), env);
+  assert.equal(meAfter24h.status, 200);
+  const meAfterData = await meAfter24h.json();
+  assert.equal(meAfterData.trial.unlimited, false);
+  assert.equal(meAfterData.trial.reason, 'trial');
 
   // 5. Password reset OTP also respects the 1/day/account 24h limit
   const resetReq = await worker.fetch(new Request('https://gammit.planetdigit.com/api/auth/reset-password/request-otp', {

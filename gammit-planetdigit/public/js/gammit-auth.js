@@ -194,7 +194,11 @@
     }
 
     if (trial.unlimited) {
-      const badgeLabel = trial.reason === 'mathipie_student' ? 'Mathipie Student • Unlimited' : 'Pro Pass • Unlimited';
+      const badgeLabel = trial.reason === 'welcome_trial'
+        ? '1-Day Free Trial • Unlimited'
+        : trial.reason === 'admin'
+          ? 'Admin • Unlimited'
+          : 'Pro Pass • Unlimited';
       if (trialText) trialText.textContent = badgeLabel;
       if (pill) {
         pill.className = 'flex items-center gap-2 px-3 py-2 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-bold';
@@ -223,7 +227,7 @@
 
     const tabsBar = document.getElementById('auth-tabs-bar');
     const loggedInPanel = document.getElementById('auth-logged-in-panel');
-    const showSimpleLoggedIn = Boolean(user && trial.unlimited);
+    const showSimpleLoggedIn = Boolean(user && trial.unlimited && trial.reason !== 'welcome_trial');
     if (tabsBar) tabsBar.classList.toggle('hidden', showSimpleLoggedIn);
     if (loggedInPanel) {
       loggedInPanel.classList.toggle('hidden', !showSimpleLoggedIn);
@@ -248,8 +252,8 @@
       if (user) {
         const expText = user.subscriptionExpiresAt
           ? `Active until ${new Date(user.subscriptionExpiresAt * 1000).toLocaleDateString()}`
-          : user.accountType === 'mathipie_student'
-            ? 'Verified Mathipie Student (Unlimited)'
+          : trial.reason === 'welcome_trial' && trial.trialEndsAt
+            ? `1-Day Free Trial until ${new Date(trial.trialEndsAt * 1000).toLocaleString()} (then 15 min/day)`
             : 'Free Daily Trial (15 min/day)';
         accSummary.innerHTML = `
           <div class="text-xs text-slate-300"><strong class="text-white">${user.email}</strong></div>

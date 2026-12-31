@@ -314,8 +314,8 @@ test('Mathipie student verification signs in user and requires subscription code
   const data = await res.json();
   assert.equal(data.verified, true);
   assert.equal(data.user.accountType, 'mathipie_student');
-  assert.equal(data.trial.unlimited, false);
-  assert.equal(data.trial.reason, 'trial');
+  assert.equal(data.trial.unlimited, true);
+  assert.equal(data.trial.reason, 'welcome_trial');
 });
 
 test('Subscription code creation and redemption grants unlimited access and prevents duplicate use', async () => {
