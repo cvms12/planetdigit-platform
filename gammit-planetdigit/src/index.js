@@ -21,8 +21,8 @@ const GC_MAX_PER_MONTH = 3000000; // Max 3,000,000 Gammit Coins per month (Rs 30
 const GC_MULTIPLAYER_WIN = 500; // 500 GCs per win from multiplayer games only
 const GC_WARMUP_LEVEL = 100; // 100 GCs per level completion from warm-ups only
 const GC_MONTHLY_PASS_COST = 3000000; // 3,000,000 GCs (Rs 300) for Gammit Monthly Pass
-const GC_MIN_WITHDRAW_INR = 1000000; // Rs 1,000 minimum
-const GC_MIN_WITHDRAW_USD = 100000; // $10 minimum
+const GC_MIN_WITHDRAW_INR = 3000000; // Rs 300/month threshold (max monthly collection)
+const GC_MIN_WITHDRAW_USD = 3000000; // Rs 300/month threshold
 
 export default {
   async fetch(request, env, ctx) {
@@ -686,13 +686,13 @@ async function handleApiRequest(request, url, env) {
         return json({ error: 'Please provide a valid email address for gift card delivery.' }, 400);
       }
 
-      const minCoins = currency === 'INR' ? GC_MIN_WITHDRAW_INR : GC_MIN_WITHDRAW_USD;
-      const fiatValue = currency === 'INR' ? 1000 : 10;
+      const minCoins = GC_MIN_WITHDRAW_INR;
+      const fiatValue = 300;
       const currentBalance = Number(currentUser.gc_balance || 0);
 
       if (currentBalance < minCoins) {
         return json({
-          error: `Minimum withdrawal for ${currency} is ${minCoins.toLocaleString()} GCs (${currency === 'INR' ? 'Rs 1,000' : '$10'}).`,
+          error: `Withdrawal is available at the ₹300/month threshold (${minCoins.toLocaleString()} GCs).`,
         }, 400);
       }
 
