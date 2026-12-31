@@ -789,8 +789,11 @@ async function verifyMathipieStudent(email, env, otp = '', password = '') {
 }
 
 // ==================== 15-MINUTE DAILY FREE TRIAL SECURITY ====================
-function hasUnlimitedAccess(user, now) {
+function hasUnlimitedAccess(user, now, env) {
   if (!user) return { unlimited: false, reason: 'trial' };
+  if (isAdminUser(user, env)) {
+    return { unlimited: true, reason: 'admin' };
+  }
   if (user.subscription_expires_at && user.subscription_expires_at > now) {
     return { unlimited: true, reason: 'subscription' };
   }
@@ -804,7 +807,7 @@ function getTrialSubjectKeys(user, deviceId, ipHash, fpHash) {
 
 async function getTrialStatus(env, user, deviceId, ipHash, fpHash, now) {
   const dailyLimit = Number(env.DAILY_TRIAL_SECONDS || DEFAULT_DAILY_TRIAL_SECONDS);
-  const access = hasUnlimitedAccess(user, now);
+  const access = hasUnlimitedAccess(user, now, env);
   const utcDate = getUtcDateString(now);
   const resetsAtUtc = getNextUtcMidnight(now);
 
@@ -842,7 +845,7 @@ async function getTrialStatus(env, user, deviceId, ipHash, fpHash, now) {
 
 async function recordTrialHeartbeat(env, user, deviceId, ipHash, fpHash, now) {
   const dailyLimit = Number(env.DAILY_TRIAL_SECONDS || DEFAULT_DAILY_TRIAL_SECONDS);
-  const access = hasUnlimitedAccess(user, now);
+  const access = hasUnlimitedAccess(user, now, env);
   const utcDate = getUtcDateString(now);
   const resetsAtUtc = getNextUtcMidnight(now);
 
