@@ -1,9 +1,7 @@
 name: Deploy Planet Digit Platform
 
 on:
-  push:
-    branches:
-      - main
+  workflow_dispatch:
 
 jobs:
   deploy-gammit:
