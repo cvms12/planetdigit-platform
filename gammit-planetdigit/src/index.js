@@ -13,6 +13,8 @@
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 14; // 14 days
 const DEVICE_TTL_SECONDS = 60 * 60 * 24 * 365; // 1 year
 const DEFAULT_DAILY_TRIAL_SECONDS = 900; // 15 minutes
+const GAMMIT_OTP_COOLDOWN_SECONDS = 86400; // 24 hours (1 OTP/day/account)
+const GAMMIT_OTP_TTL_SECONDS = 600; // 10 minutes
 const GC_PER_RUPEE = 10000; // 10,000 GCs = Re 1
 const GC_MAX_PER_HOUR = 10000; // Max 10,000 Gammit Coins per hour across all games
 const GC_MAX_PER_MONTH = 3000000; // Max 3,000,000 Gammit Coins per month (Rs 300)
@@ -83,7 +85,32 @@ async function handleApiRequest(request, url, env) {
       return json({ ok: true, service: 'gammit-planetdigit', utcDate: getUtcDateString(now) });
     }
 
-    // Auth: Register
+    // Auth: Request Signup OTP (First-time signup only; 1 OTP/day/account)
+    if (path === '/api/auth/register/request-otp' && method === 'POST') {
+      const body = await readJson(request);
+      const email = normalizeEmail(body?.email);
+      const password = String(body?.password || '');
+
+      if (!isValidEmail(email)) return json({ error: 'Please enter a valid email address.' }, 400);
+      if (password.length < 6) return json({ error: 'Password must be at least 6 characters.' }, 400);
+
+      const existing = await env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
+      if (existing) return json({ error: 'An account with this email already exists. Please sign in.' }, 409);
+
+      const otpRes = await issueGammitEmailOtp(env, email, 'signup', now, secret);
+      if (!otpRes.ok) {
+        return json(otpRes, otpRes.status || 429);
+      }
+      return json({
+        ok: true,
+        message: 'Verification OTP sent to your email. Please check your inbox.',
+        nextAllowedAt: otpRes.nextAllowedAt,
+        retryAfterSeconds: GAMMIT_OTP_COOLDOWN_SECONDS,
+        ...(otpRes.demoCode ? { demoCode: otpRes.demoCode } : {}),
+      });
+    }
+
+    // Auth: Register (Requires verified Signup OTP)
     if (path === '/api/auth/register' && method === 'POST') {
       const rateOk = await checkRateLimit(env.DB, `reg:${ipHash}`, 10, 300, now);
       if (!rateOk) return json({ error: 'Too many registration attempts. Please wait a few minutes.' }, 429);
@@ -92,12 +119,23 @@ async function handleApiRequest(request, url, env) {
       const email = normalizeEmail(body?.email);
       const password = String(body?.password || '');
       const displayName = String(body?.displayName || '').trim() || email.split('@')[0];
+      const otp = String(body?.otp || '').trim();
 
       if (!isValidEmail(email)) return json({ error: 'Please enter a valid email address.' }, 400);
       if (password.length < 6) return json({ error: 'Password must be at least 6 characters.' }, 400);
 
       const existing = await env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
       if (existing) return json({ error: 'An account with this email already exists. Please sign in.' }, 409);
+
+      if (env.SKIP_SIGNUP_OTP !== 'true') {
+        if (!/^\d{6}$/.test(otp)) {
+          return json({ error: 'Please enter the 6-digit verification OTP sent to your email.' }, 400);
+        }
+        const verified = await verifyGammitEmailOtp(env, email, 'signup', otp, now, secret);
+        if (!verified.ok) {
+          return json({ error: verified.error }, 400);
+        }
+      }
 
       const userId = crypto.randomUUID();
       const salt = randomHex(16);
@@ -115,6 +153,51 @@ async function handleApiRequest(request, url, env) {
       return json({ user: sanitizeUser(user, now, env), trial, token: sessionCookie }, 201, {
         'Set-Cookie': buildSetCookieHeaders(sessionCookie, deviceInfo, request),
       });
+    }
+
+    // Auth: Password Reset — Request OTP (1 OTP/day/account)
+    if (path === '/api/auth/reset-password/request-otp' && method === 'POST') {
+      const body = await readJson(request);
+      const email = normalizeEmail(body?.email);
+      if (!isValidEmail(email)) return json({ error: 'Please enter a valid email address.' }, 400);
+
+      const user = await env.DB.prepare('SELECT id, account_type FROM users WHERE email = ?').bind(email).first();
+      if (!user) return json({ error: 'No Gammit account found with this email.' }, 404);
+
+      const otpRes = await issueGammitEmailOtp(env, email, 'reset_password', now, secret);
+      if (!otpRes.ok) {
+        return json(otpRes, otpRes.status || 429);
+      }
+      return json({
+        ok: true,
+        message: 'Password reset OTP sent to your email.',
+        nextAllowedAt: otpRes.nextAllowedAt,
+        retryAfterSeconds: GAMMIT_OTP_COOLDOWN_SECONDS,
+        ...(otpRes.demoCode ? { demoCode: otpRes.demoCode } : {}),
+      });
+    }
+
+    // Auth: Password Reset — Confirm OTP & Set New Password
+    if (path === '/api/auth/reset-password/confirm' && method === 'POST') {
+      const body = await readJson(request);
+      const email = normalizeEmail(body?.email);
+      const otp = String(body?.otp || '').trim();
+      const newPassword = String(body?.newPassword || '');
+
+      if (!isValidEmail(email)) return json({ error: 'Please enter a valid email address.' }, 400);
+      if (!/^\d{6}$/.test(otp)) return json({ error: 'Please enter a valid 6-digit OTP.' }, 400);
+      if (newPassword.length < 6) return json({ error: 'New password must be at least 6 characters.' }, 400);
+
+      const verified = await verifyGammitEmailOtp(env, email, 'reset_password', otp, now, secret);
+      if (!verified.ok) return json({ error: verified.error }, 400);
+
+      const salt = randomHex(16);
+      const passwordHash = await hashPassword(newPassword, salt);
+      await env.DB.prepare('UPDATE users SET password_hash = ?, password_salt = ? WHERE email = ?')
+        .bind(passwordHash, salt, email)
+        .run();
+
+      return json({ ok: true, message: 'Password updated! You can now sign in with your new password.' });
     }
 
     // Auth: Login (Standard Email+Password)
@@ -1047,6 +1130,89 @@ async function recordCoinsEarned(db, user, requestedAmount, now, eventType, game
 
   const status = await getCoinsStatus(db, user, now);
   return { credited, eventType, gameId, ...status };
+}
+
+async function issueGammitEmailOtp(env, email, purpose, now, secret) {
+  const lastOtp = await env.DB.prepare(
+    'SELECT created_at FROM email_otps WHERE email = ? ORDER BY created_at DESC LIMIT 1'
+  ).bind(email).first();
+
+  if (lastOtp && now - Number(lastOtp.created_at) < GAMMIT_OTP_COOLDOWN_SECONDS) {
+    const retryAfterSeconds = GAMMIT_OTP_COOLDOWN_SECONDS - (now - Number(lastOtp.created_at));
+    return {
+      ok: false,
+      status: 429,
+      retryAfterSeconds,
+      nextAllowedAt: Number(lastOtp.created_at) + GAMMIT_OTP_COOLDOWN_SECONDS,
+      error: 'OTP limit reached (1 per 24 hours).',
+    };
+  }
+
+  const arr = new Uint32Array(1);
+  crypto.getRandomValues(arr);
+  const code = String(100000 + (arr[0] % 900000));
+  const otpHash = await sha256Hex(`${email}|${purpose}|${code}|${secret}`);
+  const otpId = crypto.randomUUID();
+  const expiresAt = now + GAMMIT_OTP_TTL_SECONDS;
+
+  await env.DB.prepare(
+    `INSERT INTO email_otps (id, email, purpose, otp_hash, expires_at, created_at)
+     VALUES (?, ?, ?, ?, ?, ?)`
+  ).bind(otpId, email, purpose, otpHash, expiresAt, now).run();
+
+  const customSubject = purpose === 'signup'
+    ? 'Verify your lifetime Gammit portal access'
+    : 'Reset your Gammit portal password';
+  const customBody = purpose === 'signup'
+    ? `Welcome to Gammit (gammit.planetdigit.com)!\n\nYour 6-digit verification code is: ${code}\n\nEnter this code to verify your email and activate your lifetime Gammit portal access. This code expires in 10 minutes.\n\nIf you did not request this, please ignore this email.`
+    : `Your Gammit portal password reset code is: ${code}\n\nThis code expires in 10 minutes. If you did not request a password reset, please ignore this email.`;
+
+  if (env.DEMO_OTP_MODE === 'true') {
+    return { ok: true, demoCode: code, nextAllowedAt: now + GAMMIT_OTP_COOLDOWN_SECONDS };
+  }
+
+  try {
+    const payload = JSON.stringify({ email, code, purpose, ttlMin: 10, customSubject, customBody });
+    const headers = { 'Content-Type': 'application/json' };
+    let resp;
+    if (env.MATHIPIE_API) {
+      resp = await env.MATHIPIE_API.fetch('https://cvms12-student-hub-api.internal/api/gammit/send-otp-email', {
+        method: 'POST',
+        headers,
+        body: payload,
+      });
+    } else {
+      const baseOrigin = new URL(env.MATHIPIE_VERIFY_URL || 'https://cvms12-student-hub-api.collabs-vms.workers.dev/api/verify-student').origin;
+      resp = await fetch(`${baseOrigin}/api/gammit/send-otp-email`, { method: 'POST', headers, body: payload });
+    }
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok || !data?.ok) {
+      await env.DB.prepare('DELETE FROM email_otps WHERE id = ?').bind(otpId).run();
+      return { ok: false, status: 502, error: data?.error || 'Could not deliver verification OTP email.' };
+    }
+  } catch {
+    await env.DB.prepare('DELETE FROM email_otps WHERE id = ?').bind(otpId).run();
+    return { ok: false, status: 502, error: 'Email delivery service is temporarily unavailable.' };
+  }
+
+  return { ok: true, nextAllowedAt: now + GAMMIT_OTP_COOLDOWN_SECONDS };
+}
+
+async function verifyGammitEmailOtp(env, email, purpose, code, now, secret) {
+  const row = await env.DB.prepare(
+    `SELECT id, otp_hash, expires_at FROM email_otps
+     WHERE email = ? AND purpose = ? AND used_at IS NULL
+     ORDER BY created_at DESC LIMIT 1`
+  ).bind(email, purpose).first();
+
+  if (!row) return { ok: false, error: 'No active OTP found. Please request a verification code first.' };
+  if (Number(row.expires_at) < now) return { ok: false, error: 'Verification OTP has expired.' };
+
+  const expectedHash = await sha256Hex(`${email}|${purpose}|${code}|${secret}`);
+  if (expectedHash !== row.otp_hash) return { ok: false, error: 'Invalid 6-digit verification OTP.' };
+
+  await env.DB.prepare('UPDATE email_otps SET used_at = ? WHERE id = ?').bind(now, row.id).run();
+  return { ok: true };
 }
 
 function normalizeEmail(email) {

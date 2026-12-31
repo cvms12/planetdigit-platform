@@ -546,6 +546,8 @@
     });
     const err = document.getElementById('auth-error-msg');
     if (err) err.classList.add('hidden');
+    const resetPanel = document.getElementById('auth-panel-reset');
+    if (resetPanel) resetPanel.classList.add('hidden');
   };
 
   function showAuthError(msg) {
@@ -585,17 +587,117 @@
     await postSignInFlow('Signed in to Gammit!');
   };
 
+  const otpTimerIntervals = {};
+
+  function formatHms(totalSec) {
+    const s = Math.max(0, Math.floor(totalSec));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const r = s % 60;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+  }
+
+  function startOtpCooldownTimer(nextAllowedAtSec, timerElId, btnElId) {
+    const timerEl = document.getElementById(timerElId);
+    const btnEl = document.getElementById(btnElId);
+    if (otpTimerIntervals[timerElId]) clearInterval(otpTimerIntervals[timerElId]);
+
+    const tick = () => {
+      const rem = Math.max(0, Math.floor(nextAllowedAtSec - Date.now() / 1000));
+      if (rem <= 0) {
+        clearInterval(otpTimerIntervals[timerElId]);
+        if (timerEl) { timerEl.textContent = ''; timerEl.classList.add('hidden'); }
+        if (btnEl) { btnEl.disabled = false; btnEl.classList.remove('opacity-50', 'cursor-not-allowed'); }
+        return;
+      }
+      if (timerEl) {
+        timerEl.textContent = `Try again after ${formatHms(rem)}`;
+        timerEl.classList.remove('hidden');
+      }
+      if (btnEl) { btnEl.disabled = true; btnEl.classList.add('opacity-50', 'cursor-not-allowed'); }
+    };
+    tick();
+    otpTimerIntervals[timerElId] = setInterval(tick, 1000);
+  }
+
+  window.requestGammitSignupOtp = async function () {
+    showAuthError('');
+    const email = document.getElementById('reg-email').value.trim();
+    const password = document.getElementById('reg-password').value;
+    if (!email || !password || password.length < 6) {
+      return showAuthError('Enter your email and password (min 6 characters) first.');
+    }
+    const res = await apiFetch('/api/auth/register/request-otp', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    });
+    if (res.status === 429 && res.data?.nextAllowedAt) {
+      startOtpCooldownTimer(res.data.nextAllowedAt, 'reg-otp-timer', 'reg-send-otp-btn');
+      return showAuthError(res.data.error || 'OTP limit reached (1 per 24 hours).');
+    }
+    if (!res.ok) return showAuthError(res.data?.error || 'Could not send verification OTP.');
+    document.getElementById('reg-otp-box')?.classList.remove('hidden');
+    if (res.data?.nextAllowedAt) {
+      startOtpCooldownTimer(res.data.nextAllowedAt, 'reg-otp-timer', 'reg-send-otp-btn');
+    }
+    if (typeof window.showToast === 'function') window.showToast('Verification OTP sent to your email!');
+  };
+
   window.handleGammitRegister = async function (e) {
     e.preventDefault();
+    showAuthError('');
     const displayName = document.getElementById('reg-name').value.trim();
     const email = document.getElementById('reg-email').value.trim();
     const password = document.getElementById('reg-password').value;
-    const res = await apiFetch('/api/auth/register', { method: 'POST', body: JSON.stringify({ displayName, email, password }) });
+    const otp = document.getElementById('reg-otp-code')?.value.trim() || '';
+    if (!otp) return showAuthError('Click "Send Email Verification OTP" and enter the 6-digit code.');
+    const res = await apiFetch('/api/auth/register', { method: 'POST', body: JSON.stringify({ displayName, email, password, otp }) });
     if (!res.ok) return showAuthError(res.data.error || 'Registration failed');
     if (res.data.token) saveStoredSessionToken(res.data.token);
     authState.user = res.data.user;
     authState.trial = res.data.trial;
-    await postSignInFlow('Account created!');
+    await postSignInFlow('Account verified and created!');
+  };
+
+  window.toggleResetPasswordBox = function (show) {
+    showAuthError('');
+    document.getElementById('auth-panel-login')?.classList.toggle('hidden', show);
+    document.getElementById('auth-panel-reset')?.classList.toggle('hidden', !show);
+  };
+
+  window.requestGammitResetOtp = async function () {
+    showAuthError('');
+    const email = document.getElementById('reset-email').value.trim();
+    if (!email) return showAuthError('Enter your registered email first.');
+    const res = await apiFetch('/api/auth/reset-password/request-otp', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    });
+    if (res.status === 429 && res.data?.nextAllowedAt) {
+      startOtpCooldownTimer(res.data.nextAllowedAt, 'reset-otp-timer', 'reset-send-otp-btn');
+      return showAuthError(res.data.error || 'OTP limit reached (1 per 24 hours).');
+    }
+    if (!res.ok) return showAuthError(res.data?.error || 'Could not send reset OTP.');
+    document.getElementById('reset-otp-box')?.classList.remove('hidden');
+    if (res.data?.nextAllowedAt) {
+      startOtpCooldownTimer(res.data.nextAllowedAt, 'reset-otp-timer', 'reset-send-otp-btn');
+    }
+    if (typeof window.showToast === 'function') window.showToast('Password reset OTP sent to your email!');
+  };
+
+  window.handleGammitResetConfirm = async function (e) {
+    e.preventDefault();
+    showAuthError('');
+    const email = document.getElementById('reset-email').value.trim();
+    const otp = document.getElementById('reset-otp-code').value.trim();
+    const newPassword = document.getElementById('reset-new-password').value;
+    const res = await apiFetch('/api/auth/reset-password/confirm', {
+      method: 'POST',
+      body: JSON.stringify({ email, otp, newPassword }),
+    });
+    if (!res.ok) return showAuthError(res.data?.error || 'Could not reset password.');
+    window.toggleResetPasswordBox(false);
+    if (typeof window.showToast === 'function') window.showToast('Password updated! Please sign in.');
   };
 
   let mathipieVerifyMode = 'otp';

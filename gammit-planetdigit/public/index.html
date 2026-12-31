@@ -769,7 +769,34 @@
                     <input type="password" id="login-password" required placeholder="••••••" class="w-full bg-gammit-input border border-white/10 focus:border-pink-500 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-white">
                 </div>
                 <button type="submit" class="w-full py-2.5 rounded-xl bg-gammit-gradient bg-gammit-gradient-hover text-xs font-bold text-white shadow-lg">Sign In</button>
-                <button type="button" onclick="handleGammitLogout()" class="w-full py-2 rounded-xl theme-card text-xs font-semibold text-gammit-muted hover:text-white">Sign Out</button>
+                <div class="flex items-center justify-between gap-2">
+                    <button type="button" onclick="toggleResetPasswordBox(true)" class="text-xs font-semibold text-sky-400 hover:text-sky-300">Forgot Password?</button>
+                    <button type="button" onclick="handleGammitLogout()" class="text-xs font-semibold text-gammit-muted hover:text-white">Sign Out</button>
+                </div>
+            </form>
+
+            <form id="auth-panel-reset" onsubmit="handleGammitResetConfirm(event)" class="hidden space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-white">Reset Gammit Password</span>
+                    <button type="button" onclick="toggleResetPasswordBox(false)" class="text-xs font-semibold text-sky-400 hover:text-sky-300">← Back to Sign In</button>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Registered Email</label>
+                    <input type="email" id="reset-email" required placeholder="you@example.com" class="w-full bg-gammit-input border border-white/10 focus:border-pink-500 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-white">
+                </div>
+                <button type="button" id="reset-send-otp-btn" onclick="requestGammitResetOtp()" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white transition">Send Reset OTP (1/day)</button>
+                <div id="reset-otp-timer" class="hidden text-[11px] font-mono font-bold text-amber-300 text-center"></div>
+                <div id="reset-otp-box" class="hidden space-y-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">6-Digit OTP</label>
+                        <input type="text" id="reset-otp-code" maxlength="6" placeholder="123456" class="w-full bg-gammit-input border border-white/10 focus:border-pink-500 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-white tracking-widest font-mono text-center">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">New Password (min 6 chars)</label>
+                        <input type="password" id="reset-new-password" minlength="6" placeholder="••••••" class="w-full bg-gammit-input border border-white/10 focus:border-pink-500 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-white">
+                    </div>
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-gammit-gradient bg-gammit-gradient-hover text-xs font-bold text-white shadow-lg">Verify OTP &amp; Update Password</button>
+                </div>
             </form>
 
             <form id="auth-panel-register" onsubmit="handleGammitRegister(event)" class="hidden space-y-3">
@@ -785,7 +812,15 @@
                     <label class="block text-xs font-semibold text-slate-300 mb-1">Password (min 6 chars)</label>
                     <input type="password" id="reg-password" required minlength="6" placeholder="••••••" class="w-full bg-gammit-input border border-white/10 focus:border-pink-500 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-white">
                 </div>
-                <button type="submit" class="w-full py-2.5 rounded-xl bg-gammit-gradient bg-gammit-gradient-hover text-xs font-bold text-white shadow-lg">Create Gammit Account</button>
+                <button type="button" id="reg-send-otp-btn" onclick="requestGammitSignupOtp()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white shadow-lg transition">Send Email Verification OTP</button>
+                <div id="reg-otp-timer" class="hidden text-[11px] font-mono font-bold text-amber-300 text-center"></div>
+                <div id="reg-otp-box" class="hidden space-y-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">6-Digit Verification OTP</label>
+                        <input type="text" id="reg-otp-code" maxlength="6" placeholder="123456" class="w-full bg-gammit-input border border-white/10 focus:border-pink-500 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-white tracking-widest font-mono text-center">
+                    </div>
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-gammit-gradient bg-gammit-gradient-hover text-xs font-bold text-white shadow-lg">Verify &amp; Create Gammit Account</button>
+                </div>
             </form>
 
             <form id="auth-panel-mathipie" onsubmit="handleMathipieVerify(event)" class="hidden space-y-3">

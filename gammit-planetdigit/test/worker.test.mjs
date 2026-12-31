@@ -233,6 +233,7 @@ function createEnv(overrides = {}) {
     SESSION_SECRET: 'test-secret-key-123',
     ADMIN_SECRET: 'admin-secret-xyz',
     DAILY_TRIAL_SECONDS: '30', // 30s for fast test verification
+    SKIP_SIGNUP_OTP: 'true',
     MATHIPIE_TEST_STUDENTS: 'student@mathipie.com',
     ASSETS: {
       async fetch() {

@@ -43,6 +43,7 @@ function createEnv() {
     DB: createD1FromSqlite(sqlite),
     ADMIN_EMAIL: 'collabs.vms@gmail.com',
     DAILY_TRIAL_SECONDS: '900',
+    SKIP_SIGNUP_OTP: 'true',
     ASSETS: { fetch: () => new Response('ok') },
   };
 }
@@ -130,4 +131,54 @@ test('GC earning (500/multiplayer win, 100/warm-up level), 3M pass auto-redempti
     headers: { Authorization: `Bearer ${playerToken}` },
   }), env);
   assert.equal(denied.status, 403);
+});
+
+test('Gammit first-time signup OTP verification & 24h (1/day/account) cooldown timer', async () => {
+  const env = createEnv();
+  env.SKIP_SIGNUP_OTP = 'false';
+  env.DEMO_OTP_MODE = 'true';
+
+  // 1. Register without OTP must fail
+  const noOtp = await worker.fetch(new Request('https://gammit.planetdigit.com/api/auth/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'otpuser@example.com', password: 'password123' }),
+  }), env);
+  assert.equal(noOtp.status, 400);
+
+  // 2. Request signup OTP succeeds
+  const req1 = await worker.fetch(new Request('https://gammit.planetdigit.com/api/auth/register/request-otp', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'otpuser@example.com', password: 'password123' }),
+  }), env);
+  assert.equal(req1.status, 200);
+  const d1 = await req1.json();
+  assert.match(d1.demoCode, /^\d{6}$/);
+
+  // 3. Second OTP request within 24 hours returns 429 with retryAfterSeconds ~ 86400
+  const req2 = await worker.fetch(new Request('https://gammit.planetdigit.com/api/auth/register/request-otp', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'otpuser@example.com', password: 'password123' }),
+  }), env);
+  assert.equal(req2.status, 429);
+  const d2 = await req2.json();
+  assert.ok(d2.retryAfterSeconds > 86300);
+
+  // 4. Complete registration with the 6-digit OTP
+  const regOk = await worker.fetch(new Request('https://gammit.planetdigit.com/api/auth/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ displayName: 'OTP User', email: 'otpuser@example.com', password: 'password123', otp: d1.demoCode }),
+  }), env);
+  assert.equal(regOk.status, 201);
+
+  // 5. Password reset OTP also respects the 1/day/account 24h limit
+  const resetReq = await worker.fetch(new Request('https://gammit.planetdigit.com/api/auth/reset-password/request-otp', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'otpuser@example.com' }),
+  }), env);
+  assert.equal(resetReq.status, 429);
 });
