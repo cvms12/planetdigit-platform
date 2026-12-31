@@ -798,9 +798,8 @@ function hasUnlimitedAccess(user, now) {
 }
 
 function getTrialSubjectKeys(user, deviceId, ipHash, fpHash) {
-  const keys = [`dev:${deviceId}`, `ip:${ipHash}`, `fp:${fpHash}`];
-  if (user?.id) keys.push(`usr:${user.id}`);
-  return keys;
+  if (user?.id) return [`usr:${user.id}`];
+  return [`dev:${deviceId}`, `ip:${ipHash}`, `fp:${fpHash}`];
 }
 
 async function getTrialStatus(env, user, deviceId, ipHash, fpHash, now) {

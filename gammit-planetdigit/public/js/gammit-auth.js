@@ -368,14 +368,17 @@
       }
       if (res.data.user !== undefined) authState.user = res.data.user;
       if (res.data.trial) {
-        const mergedUsed = Math.max(localUsed, Number(res.data.trial.secondsUsed || 0));
+        const isSignedIn = Boolean(authState.user);
+        const mergedUsed = isSignedIn
+          ? Number(res.data.trial.secondsUsed || 0)
+          : Math.max(localUsed, Number(res.data.trial.secondsUsed || 0));
         authState.trial = {
           ...res.data.trial,
           secondsUsed: res.data.trial.unlimited ? 0 : mergedUsed,
           secondsRemaining: res.data.trial.unlimited ? res.data.trial.dailyLimit : Math.max(0, (res.data.trial.dailyLimit || 900) - mergedUsed),
           allowed: res.data.trial.unlimited || mergedUsed < (res.data.trial.dailyLimit || 900),
         };
-        if (!res.data.trial.unlimited) saveLocalTrialUsed(mergedUsed);
+        if (!res.data.trial.unlimited && !isSignedIn) saveLocalTrialUsed(mergedUsed);
       }
       const coinRes = await apiFetch('/api/coins/status', { method: 'GET' });
       if (coinRes.ok && coinRes.data) authState.coins = coinRes.data;
@@ -595,9 +598,16 @@
   async function postSignInFlow(successToast) {
     await syncSessionAndTrial();
     if (!authState.trial?.unlimited) {
+      if (authState.trial?.allowed) {
+        window.closeAuthModal();
+        if (typeof window.showToast === 'function') {
+          window.showToast(`${successToast} 15:00 free trial active!`);
+        }
+        return;
+      }
       window.openAuthModal('redeem');
       if (typeof window.showToast === 'function') {
-        window.showToast('Signed in! Enter your Subscription Code to unlock unlimited access.');
+        window.showToast('Daily 15-minute limit reached. Enter your Subscription Code for unlimited access.');
       }
       return;
     }
