@@ -709,6 +709,15 @@
     }).catch(() => {});
   };
 
+  window.copyReferralLink = function () {
+    const email = (authState.user?.email || document.getElementById('refer-my-email')?.textContent || '').trim();
+    if (!email || email === '—') return;
+    const link = `${window.location.origin}/?ref=${encodeURIComponent(email)}`;
+    navigator.clipboard?.writeText(link).then(() => {
+      if (typeof window.showToast === 'function') window.showToast('Referral signup link copied!');
+    }).catch(() => {});
+  };
+
   window.requestGammitSignupOtp = async function () {
     showAuthError('');
     const email = document.getElementById('reg-email').value.trim();
@@ -985,6 +994,13 @@
       const codeInput = document.getElementById('redeem-code-input');
       if (codeInput) codeInput.value = urlCode.trim().toUpperCase();
       openAuthModal('redeem');
+    } else {
+      const urlRef = new URLSearchParams(window.location.search).get('ref');
+      if (urlRef && urlRef.includes('@') && !authState.user) {
+        const refInput = document.getElementById('reg-referral-email');
+        if (refInput) refInput.value = urlRef.trim().toLowerCase();
+        openAuthModal('register');
+      }
     }
     startTrialTimers();
   });

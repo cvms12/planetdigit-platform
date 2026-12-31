@@ -583,9 +583,12 @@
                     <div id="refer-active-panel" class="hidden space-y-5">
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                             <div class="theme-card border border-emerald-400/30 rounded-2xl p-5 shadow-xl space-y-2">
-                                <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[10px] font-bold uppercase tracking-wider">Your Referral Email</span>
+                                <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[10px] font-bold uppercase tracking-wider">Your Referral Email &amp; Link</span>
                                 <div id="refer-my-email" class="font-mono font-bold text-sm text-white truncate">—</div>
-                                <button type="button" onclick="copyReferralEmail()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white transition">Copy Referral Email</button>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <button type="button" onclick="copyReferralEmail()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white transition">Copy Email</button>
+                                    <button type="button" onclick="copyReferralLink()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white transition">Copy Signup Link</button>
+                                </div>
                             </div>
                             <div class="theme-card border rounded-2xl p-5 shadow-xl space-y-1.5">
                                 <span class="px-2.5 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-[10px] font-bold uppercase tracking-wider">Today's Referrals</span>
