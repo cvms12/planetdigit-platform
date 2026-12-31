@@ -58,7 +58,7 @@ function createMockD1() {
       const u = id ? users.get(id) : null;
       return { first: u ? { ...u } : null };
     }
-    if (s.startsWith('SELECT id, email, display_name, account_type, subscription_expires_at, created_at FROM users WHERE email = ?')) {
+    if (s.startsWith('SELECT id, email, display_name, account_type, subscription_expires_at, created_at FROM users WHERE email = ?') || s.startsWith('SELECT id, email, display_name, account_type, subscription_expires_at FROM users WHERE email = ?')) {
       const id = usersByEmail.get(params[0]);
       const u = id ? users.get(id) : null;
       return { first: u ? { ...u } : null };
