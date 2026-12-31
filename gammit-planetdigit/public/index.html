@@ -152,6 +152,7 @@
         body.theme-light #fav-badge { background-color: #E2E8F0 !important; color: #0F172A !important; }
         body.theme-light #trial-status-pill { background-color: #FEF3C7 !important; border-color: #F59E0B !important; color: #92400E !important; }
         body.theme-light #trial-status-pill span, body.theme-light #trial-status-pill i { color: #92400E !important; }
+        body.theme-light .gammit-brand-pill { background: #0F172A; padding: 8px 12px; border-radius: 14px; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.16); }
 
         .bg-gammit-gradient { background: linear-gradient(90deg, #2563EB 0%, #4F46E5 50%, #0EA5E9 100%); }
         .bg-gammit-gradient-hover:hover { background: linear-gradient(90deg, #3B82F6 0%, #6366F1 50%, #38BDF8 100%); }
@@ -257,14 +258,11 @@
     <aside id="sidebar" class="theme-sidebar fixed inset-y-0 left-0 z-40 w-64 border-r transform -translate-x-full lg:translate-x-0 lg:static lg:flex lg:flex-col justify-between transition-transform duration-300 ease-in-out shrink-0">
         <div class="p-5">
             <!-- Brand Logo -->
-            <a href="#" onclick="resetFilters(event)" class="flex items-center gap-3 mb-7 group">
-                <div class="w-10 h-10 rounded-xl bg-gammit-gradient text-white flex items-center justify-center shadow-lg shadow-pink-500/25 group-hover:scale-105 transition-transform">
-                    <i class="ph-fill ph-game-controller text-2xl"></i>
+            <a href="#" onclick="resetFilters(event)" class="block mb-7 group">
+                <div class="gammit-brand-pill inline-flex items-center transition-all group-hover:scale-[1.02]">
+                    <img src="./assets/gammit-logo.webp" alt="Gammit" class="h-9 w-auto object-contain" />
                 </div>
-                <div>
-                    <span class="font-display font-extrabold text-xl tracking-tight text-white block leading-none">Gammit</span>
-                    <span class="text-[11px] text-gammit-muted font-medium tracking-wide">gammit.planetdigit.com</span>
-                </div>
+                <span class="text-[11px] text-gammit-muted font-medium tracking-wide block mt-1.5 pl-0.5">gammit.planetdigit.com</span>
             </a>
 
             <!-- Navigation Menu -->
