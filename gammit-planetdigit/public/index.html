@@ -291,6 +291,22 @@
                     <span>Trending</span>
                 </button>
 
+                <button data-nav="warmups" onclick="switchNav('warmups')" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-gammit-muted hover:text-white hover:bg-white/5 transition-all">
+                    <div class="flex items-center gap-3">
+                        <i class="ph-duotone ph-brain text-lg text-cyan-400"></i>
+                        <span>Warm-ups</span>
+                    </div>
+                    <span id="warmups-badge" class="text-[10px] bg-cyan-500/20 text-cyan-300 px-2 py-0.5 rounded-full font-bold">0</span>
+                </button>
+
+                <button data-nav="boardgames" onclick="switchNav('boardgames')" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-gammit-muted hover:text-white hover:bg-white/5 transition-all">
+                    <div class="flex items-center gap-3">
+                        <i class="ph-duotone ph-checkerboard text-lg text-violet-400"></i>
+                        <span>Board Games</span>
+                    </div>
+                    <span id="boardgames-badge" class="text-[10px] bg-violet-500/20 text-violet-300 px-2 py-0.5 rounded-full font-bold">0</span>
+                </button>
+
                 <button data-nav="favorites" onclick="switchNav('favorites')" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-gammit-muted hover:text-white hover:bg-white/5 transition-all">
                     <div class="flex items-center gap-3">
                         <i class="ph-duotone ph-heart text-lg text-pink-500"></i>
@@ -1094,16 +1110,37 @@
         function selectCategory(cat) { playUiSfx(600, 0.05); state.activeCategory = cat; renderCategoryTabs(); renderGamesGrid(); }
         function scrollCategories(amount) { document.getElementById('category-tabs').scrollBy({ left: amount, behavior: 'smooth' }); }
 
+        function isWarmupGame(game) {
+            return ['Wordle', 'Numberle', 'Word Arcade'].includes(game.category) || game.section === 'warmups';
+        }
+
+        function isBoardGame(game) {
+            if (game.category === 'Board Games' || game.section === 'boardgames') return true;
+            if (['sky_chess', 'connect4_ii', 'oceanic_ttt', 'squares', 'connect'].includes(game.id)) return true;
+            return /\b(chess|carrom|ludo|checkers|connect\s*4|tic-tac-toe|board)\b/i.test(`${game.title} ${game.category} ${game.studio}`);
+        }
+
+        function updateSectionBadges() {
+            const wEl = document.getElementById('warmups-badge');
+            const bEl = document.getElementById('boardgames-badge');
+            if (wEl) wEl.textContent = state.games.filter(isWarmupGame).length;
+            if (bEl) bEl.textContent = state.games.filter(isBoardGame).length;
+        }
+
         function switchNav(navKey) {
             playUiSfx(600, 0.05);
             state.activeNav = navKey;
+            if (navKey === 'warmups' || navKey === 'boardgames') {
+                state.activeCategory = 'All';
+                renderCategoryTabs();
+            }
             document.querySelectorAll('.nav-item').forEach(btn => {
                 const active = btn.dataset.nav === navKey;
                 btn.className = active
                     ? 'nav-item active w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-white bg-gammit-gradient shadow-lg shadow-blue-500/20 transition-all'
                     : 'nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-gammit-muted hover:text-white hover:bg-white/5 transition-all';
             });
-            const headings = { home: 'Home — Featured & All Games', rewards: 'Rewards & Gammit Coins', games: 'Popular Games', featured: 'Trending & Featured', favorites: 'Your Favorite Games', embedded: 'Max-Screen Instant Games', external: 'Multiplayer Live Arenas' };
+            const headings = { home: 'Home — Featured & All Games', rewards: 'Rewards & Gammit Coins', games: 'Popular Games', featured: 'Trending & Featured', warmups: 'Warm-ups — Wordle, Numberle & Brain Puzzles', boardgames: 'Board Games — Chess, Connect 4 & Classics', favorites: 'Your Favorite Games', embedded: 'Max-Screen Instant Games', external: 'Multiplayer Live Arenas' };
             document.getElementById('catalog-heading').textContent = headings[navKey] || 'Popular Games';
             const isRewards = navKey === 'rewards';
             document.getElementById('gc-dashboard-section').classList.toggle('hidden', !isRewards);
@@ -1127,6 +1164,8 @@
             return state.games.filter(game => {
                 if (state.activeNav === 'favorites' && !state.favorites.includes(game.id)) return false;
                 if (state.activeNav === 'featured' && !game.featured) return false;
+                if (state.activeNav === 'warmups' && !isWarmupGame(game)) return false;
+                if (state.activeNav === 'boardgames' && !isBoardGame(game)) return false;
                 if (state.activeNav === 'embedded' && game.launchMode !== 'embed') return false;
                 if (state.activeNav === 'external' && game.launchMode !== 'newtab') return false;
                 if (state.activeCategory !== 'All' && game.category !== state.activeCategory) return false;
@@ -1139,6 +1178,7 @@
         }
 
         function renderGamesGrid() {
+            updateSectionBadges();
             const grid = document.getElementById('games-grid');
             const emptyState = document.getElementById('empty-state');
             const filtered = getFilteredGames();
