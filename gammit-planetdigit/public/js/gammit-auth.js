@@ -701,21 +701,41 @@
     }
   }
 
+  function copyToClipboard(text, toastMsg) {
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(text).then(() => {
+        if (typeof window.showToast === 'function') window.showToast(toastMsg);
+      }).catch(() => fallbackCopy(text, toastMsg));
+    } else {
+      fallbackCopy(text, toastMsg);
+    }
+  }
+
+  function fallbackCopy(text, toastMsg) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      if (typeof window.showToast === 'function') window.showToast(toastMsg);
+    } catch {}
+    document.body.removeChild(ta);
+  }
+
   window.copyReferralEmail = function () {
-    const email = authState.user?.email || document.getElementById('refer-my-email')?.textContent || '';
-    if (!email) return;
-    navigator.clipboard?.writeText(email).then(() => {
-      if (typeof window.showToast === 'function') window.showToast('Referral email copied!');
-    }).catch(() => {});
+    const email = (authState.user?.email || document.getElementById('refer-my-email')?.textContent || '').trim();
+    if (!email || email === '—') return;
+    copyToClipboard(email, 'Referral email copied!');
   };
 
   window.copyReferralLink = function () {
     const email = (authState.user?.email || document.getElementById('refer-my-email')?.textContent || '').trim();
     if (!email || email === '—') return;
     const link = `${window.location.origin}/?ref=${encodeURIComponent(email)}`;
-    navigator.clipboard?.writeText(link).then(() => {
-      if (typeof window.showToast === 'function') window.showToast('Referral signup link copied!');
-    }).catch(() => {});
+    copyToClipboard(link, 'Referral signup link copied!');
   };
 
   window.requestGammitSignupOtp = async function () {
