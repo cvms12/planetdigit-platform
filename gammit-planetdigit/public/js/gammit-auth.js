@@ -555,6 +555,7 @@
   window.openAuthModal = function (tab = 'login') {
     const modal = document.getElementById('auth-modal');
     if (!modal) return;
+    showAuthError('');
     window.switchAuthTab(tab);
     updateAuthAndTrialUI();
     modal.classList.remove('hidden');
@@ -564,11 +565,13 @@
   window.closeAuthModal = function () {
     const modal = document.getElementById('auth-modal');
     if (!modal) return;
+    showAuthError('');
     modal.classList.add('hidden');
     modal.classList.remove('flex');
   };
 
   window.switchAuthTab = function (tab) {
+    showAuthError('');
     if (authState.user && authState.trial?.unlimited) {
       updateAuthAndTrialUI();
       return;
