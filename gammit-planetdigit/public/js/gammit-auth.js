@@ -163,7 +163,9 @@
 
     const navAdminBtn = document.getElementById('nav-admin-btn');
     if (navAdminBtn) {
-      navAdminBtn.classList.toggle('hidden', !(user && user.isAdmin));
+      const showAdmin = Boolean(user && user.isAdmin);
+      navAdminBtn.classList.toggle('hidden', !showAdmin);
+      navAdminBtn.style.display = showAdmin ? '' : 'none';
     }
     if (user && user.isAdmin) {
       loadAdminNotifications();
@@ -217,8 +219,30 @@
       }
     }
 
+    const tabsBar = document.getElementById('auth-tabs-bar');
+    const loggedInPanel = document.getElementById('auth-logged-in-panel');
+    const showSimpleLoggedIn = Boolean(user && trial.unlimited);
+    if (tabsBar) tabsBar.classList.toggle('hidden', showSimpleLoggedIn);
+    if (loggedInPanel) {
+      loggedInPanel.classList.toggle('hidden', !showSimpleLoggedIn);
+      if (showSimpleLoggedIn) {
+        const liEmail = document.getElementById('logged-in-email');
+        const liExp = document.getElementById('logged-in-expiry');
+        if (liEmail) liEmail.textContent = user.email;
+        if (liExp) {
+          liExp.textContent = user.subscriptionExpiresAt
+            ? `Subscription valid until ${new Date(user.subscriptionExpiresAt * 1000).toLocaleDateString()}`
+            : 'Unlimited Access Active';
+        }
+        ['login', 'register', 'mathipie', 'redeem', 'reset'].forEach((t) => {
+          document.getElementById(`auth-panel-${t}`)?.classList.add('hidden');
+        });
+      }
+    }
+
     const accSummary = document.getElementById('account-status-summary');
     if (accSummary) {
+      accSummary.classList.toggle('hidden', showSimpleLoggedIn);
       if (user) {
         const expText = user.subscriptionExpiresAt
           ? `Active until ${new Date(user.subscriptionExpiresAt * 1000).toLocaleDateString()}`
@@ -534,6 +558,10 @@
   };
 
   window.switchAuthTab = function (tab) {
+    if (authState.user && authState.trial?.unlimited) {
+      updateAuthAndTrialUI();
+      return;
+    }
     ['login', 'register', 'mathipie', 'redeem'].forEach((t) => {
       const panel = document.getElementById(`auth-panel-${t}`);
       const btn = document.getElementById(`auth-tab-${t}`);
