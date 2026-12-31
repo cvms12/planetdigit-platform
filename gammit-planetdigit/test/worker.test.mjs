@@ -356,7 +356,7 @@ test('Subscription code creation and redemption grants unlimited access and prev
   assert.equal(dupRes.status, 409);
 });
 
-test('Gammit Coins (GCs) earn via heartbeat up to 10,000/hr and enforce minimum withdrawal', async () => {
+test('Gammit Coins (GCs) heartbeat awards 0 passive coins and enforce minimum withdrawal', async () => {
   const env = createEnv();
   const regRes = await worker.fetch(new Request('https://gammit.planetdigit.com/api/auth/register', {
     method: 'POST',
@@ -371,7 +371,7 @@ test('Gammit Coins (GCs) earn via heartbeat up to 10,000/hr and enforce minimum 
   }), env);
   assert.equal(hbRes.status, 200);
   const hbData = await hbRes.json();
-  assert.ok(hbData.credited > 0);
+  assert.equal(hbData.credited, 0);
   assert.equal(hbData.hourlyCap, 10000);
 
   // Withdrawal below minimum (1,000,000 GCs for Rs 1000) should fail with 400

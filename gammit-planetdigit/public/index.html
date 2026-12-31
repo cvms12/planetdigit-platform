@@ -329,6 +329,14 @@
                     <i class="ph-duotone ph-planet text-lg text-cyan-400"></i>
                     <span>IT.planetdigit.com</span>
                 </a>
+
+                <button id="nav-admin-btn" data-nav="admin" onclick="switchNav('admin')" class="hidden nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-amber-300 hover:text-white hover:bg-white/5 transition-all">
+                    <div class="flex items-center gap-3">
+                        <i class="ph-duotone ph-shield-check text-lg text-amber-400"></i>
+                        <span>Admin Console</span>
+                    </div>
+                    <span id="admin-notif-badge" class="hidden text-[10px] bg-emerald-500 text-slate-950 px-2 py-0.5 rounded-full font-extrabold">0</span>
+                </button>
             </nav>
 
             <!-- Theme, 3D Backdrop & SFX Controls -->
@@ -450,38 +458,40 @@
                                 <i class="ph-fill ph-coins text-xl text-amber-400"></i>
                             </div>
                             <div id="gc-balance-text" class="font-display font-extrabold text-3xl text-white tracking-tight">0 GCs</div>
-                            <div id="gc-fiat-text" class="text-xs text-emerald-400 font-semibold mt-1">≈ ₹0.00 INR / $0.00 USD</div>
-                            <p class="text-[11px] text-gammit-muted mt-2.5">Earned automatically while actively playing any game.</p>
+                            <div id="gc-fiat-text" class="text-xs text-emerald-400 font-semibold mt-1">= ₹0.00 INR (10,000 GCs = ₹1)</div>
+                            <p class="text-[11px] text-gammit-muted mt-2.5"><b>500 GCs</b> per Multiplayer win • <b>100 GCs</b> per Warm-up level (registered emails only).</p>
                         </div>
 
                         <div class="theme-card border rounded-2xl p-5 relative overflow-hidden shadow-xl flex flex-col justify-between">
                             <div>
                                 <div class="flex items-center justify-between mb-2">
-                                    <span class="px-2.5 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-[10px] font-bold uppercase tracking-wider">Hourly Rate Cap</span>
+                                    <span class="px-2.5 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-[10px] font-bold uppercase tracking-wider">Hourly &amp; Monthly Caps</span>
                                     <i class="ph-fill ph-gauge text-xl text-cyan-400"></i>
                                 </div>
-                                <div id="gc-hourly-text" class="font-display font-bold text-base text-white">0 / 10,000 GCs this hour</div>
-                                <p class="text-[11px] text-gammit-muted mt-1">Max 10,000 GCs/hr (₹10 or $1)</p>
-                            </div>
-                            <div class="mt-3">
-                                <div class="w-full h-2.5 rounded-full bg-black/40 border border-white/10 overflow-hidden">
-                                    <div id="gc-hourly-bar" class="h-full bg-gradient-to-r from-amber-400 via-emerald-400 to-cyan-400 rounded-full transition-all" style="width: 0%"></div>
+                                <div id="gc-hourly-text" class="font-display font-bold text-sm text-white">0 / 10,000 GCs this hour</div>
+                                <div class="mt-1.5 w-full h-2 rounded-full bg-black/40 border border-white/10 overflow-hidden">
+                                    <div id="gc-hourly-bar" class="h-full bg-gradient-to-r from-amber-400 to-cyan-400 rounded-full transition-all" style="width: 0%"></div>
+                                </div>
+                                <div id="gc-monthly-text" class="font-display font-bold text-sm text-white mt-3">0 / 3,000,000 GCs this month</div>
+                                <div class="mt-1.5 w-full h-2 rounded-full bg-black/40 border border-white/10 overflow-hidden">
+                                    <div id="gc-monthly-bar" class="h-full bg-gradient-to-r from-emerald-400 to-indigo-400 rounded-full transition-all" style="width: 0%"></div>
                                 </div>
                             </div>
+                            <p class="text-[11px] text-gammit-muted mt-2">Max 10,000 GCs/hr • Max 3,000,000 GCs/mo (₹300)</p>
                         </div>
 
-                        <div class="theme-card border rounded-2xl p-5 relative overflow-hidden shadow-xl flex flex-col justify-between">
+                        <div class="theme-card border border-indigo-400/35 rounded-2xl p-5 relative overflow-hidden shadow-xl flex flex-col justify-between">
                             <div>
                                 <div class="flex items-center justify-between mb-2">
-                                    <span class="px-2.5 py-0.5 rounded-full bg-pink-500/15 border border-pink-400/30 text-pink-300 text-[10px] font-bold uppercase tracking-wider">Monthly Gift Card Payout</span>
-                                    <i class="ph-fill ph-calendar-check text-xl text-pink-400"></i>
+                                    <span class="px-2.5 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-400/40 text-indigo-300 text-[10px] font-bold uppercase tracking-wider">Active Redemption</span>
+                                    <i class="ph-fill ph-ticket text-xl text-indigo-400"></i>
                                 </div>
-                                <div id="gc-next-payout-date" class="font-display font-extrabold text-2xl text-white">2027-01-01</div>
-                                <p class="text-xs text-slate-300 mt-1">Processed once every <strong>1st of the month</strong></p>
+                                <div class="font-display font-extrabold text-lg text-white">Gammit Monthly Pass</div>
+                                <p class="text-[11px] text-slate-300 mt-1">Redeem <strong>3,000,000 GCs (₹300)</strong> to auto-generate a 25-char code &amp; unlock next month on your email.</p>
                             </div>
-                            <div class="mt-3 pt-2.5 border-t border-white/10 flex items-center justify-between text-[11px] text-gammit-muted">
-                                <span>Min: <strong class="text-white">₹1,000</strong> or <strong class="text-white">$10</strong></span>
-                                <span class="text-emerald-400 font-semibold">Via Email</span>
+                            <div class="mt-3 space-y-2">
+                                <button id="gc-redeem-pass-btn" type="button" onclick="redeemGcMonthlyPass()" class="w-full py-2.5 px-4 rounded-xl bg-gammit-gradient bg-gammit-gradient-hover text-xs font-extrabold text-white shadow-lg transition">Redeem Monthly Pass (3M GCs)</button>
+                                <div id="gc-pass-feedback" class="text-[11px]"></div>
                             </div>
                         </div>
                     </div>
@@ -525,6 +535,23 @@
                             <div id="gc-withdrawals-list" class="space-y-2 max-h-44 overflow-y-auto flex-1">
                                 <div class="text-xs text-gammit-muted">Sign in and play games to start collecting Gammit Coins.</div>
                             </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== ADMIN CONSOLE & NOTIFICATIONS (collabs.vms@gmail.com) ==================== -->
+                <section id="admin-console-section" class="hidden space-y-5">
+                    <div class="theme-card border border-amber-400/30 rounded-2xl p-6 shadow-xl space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-[10px] font-bold uppercase tracking-wider mb-1">Admin Console</div>
+                                <h2 class="font-display font-extrabold text-xl text-white">🔔 Notifications — Gammit Monthly Pass Redemptions</h2>
+                                <p class="text-xs text-gammit-muted mt-0.5">Auto-generated 25-character coupons redeemed with 3,000,000 GCs (₹300) and applied to the user's email.</p>
+                            </div>
+                            <button type="button" onclick="markAdminNotificationsRead()" class="px-4 py-2 rounded-xl bg-gammit-gradient bg-gammit-gradient-hover text-xs font-bold text-white shadow-lg shrink-0">Mark All Read</button>
+                        </div>
+                        <div id="admin-notifications-list" class="space-y-2.5 max-h-[520px] overflow-y-auto">
+                            <div class="text-xs text-gammit-muted py-6 text-center">Loading notifications...</div>
                         </div>
                     </div>
                 </section>
@@ -1145,20 +1172,22 @@
                     ? 'nav-item active w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-white bg-gammit-gradient shadow-lg shadow-blue-500/20 transition-all'
                     : 'nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-gammit-muted hover:text-white hover:bg-white/5 transition-all';
             });
-            const headings = { home: 'Home — Featured & All Games', rewards: 'Rewards & Gammit Coins', games: 'Popular Games', featured: 'Trending & Featured', warmups: 'Warm-ups — Wordle, Numberle & Brain Puzzles', boardgames: 'Board Games — Chess, Connect 4 & Classics', favorites: 'Your Favorite Games', embedded: 'Max-Screen Instant Games', external: 'Multiplayer Live Arenas' };
+            const headings = { home: 'Home — Featured & All Games', rewards: 'Rewards & Gammit Coins', admin: 'Admin Console & Notifications', games: 'Popular Games', featured: 'Trending & Featured', warmups: 'Warm-ups — Wordle, Numberle & Brain Puzzles', boardgames: 'Board Games — Chess, Connect 4 & Classics', favorites: 'Your Favorite Games', embedded: 'Max-Screen Instant Games', external: 'Multiplayer Live Arenas' };
             document.getElementById('catalog-heading').textContent = headings[navKey] || 'Popular Games';
             const isRewards = navKey === 'rewards';
+            const isAdmin = navKey === 'admin';
             document.getElementById('gc-dashboard-section').classList.toggle('hidden', !isRewards);
-            document.getElementById('hero-section')?.classList.toggle('hidden', isRewards);
-            document.getElementById('catalog-section')?.classList.toggle('hidden', isRewards);
-            if (isRewards) {
+            document.getElementById('admin-console-section')?.classList.toggle('hidden', !isAdmin);
+            document.getElementById('hero-section')?.classList.toggle('hidden', isRewards || isAdmin);
+            document.getElementById('catalog-section')?.classList.toggle('hidden', isRewards || isAdmin);
+            if (isRewards || isAdmin) {
                 document.getElementById('recent-section')?.classList.add('hidden');
             } else {
                 renderRecentRail();
             }
             const sidebar = document.getElementById('sidebar');
             if (!sidebar.classList.contains('-translate-x-full') && window.innerWidth < 1024) toggleMobileSidebar();
-            if (!isRewards) renderGamesGrid();
+            if (!isRewards && !isAdmin) renderGamesGrid();
         }
 
         function handleSearch(val) { state.searchQuery = val.trim().toLowerCase(); document.getElementById('clear-search-btn').classList.toggle('hidden', !state.searchQuery); renderGamesGrid(); }

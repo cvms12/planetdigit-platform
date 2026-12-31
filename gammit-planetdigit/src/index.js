@@ -13,7 +13,12 @@
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 14; // 14 days
 const DEVICE_TTL_SECONDS = 60 * 60 * 24 * 365; // 1 year
 const DEFAULT_DAILY_TRIAL_SECONDS = 900; // 15 minutes
-const GC_MAX_PER_HOUR = 10000; // Max 10,000 Gammit Coins per hour (Rs 10 or $1)
+const GC_PER_RUPEE = 10000; // 10,000 GCs = Re 1
+const GC_MAX_PER_HOUR = 10000; // Max 10,000 Gammit Coins per hour across all games
+const GC_MAX_PER_MONTH = 3000000; // Max 3,000,000 Gammit Coins per month (Rs 300)
+const GC_MULTIPLAYER_WIN = 500; // 500 GCs per win from multiplayer games only
+const GC_WARMUP_LEVEL = 100; // 100 GCs per level completion from warm-ups only
+const GC_MONTHLY_PASS_COST = 3000000; // 3,000,000 GCs (Rs 300) for Gammit Monthly Pass
 const GC_MIN_WITHDRAW_INR = 1000000; // Rs 1,000 minimum
 const GC_MIN_WITHDRAW_USD = 100000; // $10 minimum
 
@@ -107,7 +112,7 @@ async function handleApiRequest(request, url, env) {
       const user = await env.DB.prepare('SELECT id, email, display_name, account_type, subscription_expires_at FROM users WHERE id = ?').bind(userId).first();
       const trial = await getTrialStatus(env, user, deviceInfo.deviceId, ipHash, fpHash, now);
 
-      return json({ user: sanitizeUser(user, now), trial, token: sessionCookie }, 201, {
+      return json({ user: sanitizeUser(user, now, env), trial, token: sessionCookie }, 201, {
         'Set-Cookie': buildSetCookieHeaders(sessionCookie, deviceInfo, request),
       });
     }
@@ -139,7 +144,7 @@ async function handleApiRequest(request, url, env) {
       const sessionCookie = await createSession(env.DB, user.id, ipHash, deviceInfo.deviceId, now);
       const trial = await getTrialStatus(env, user, deviceInfo.deviceId, ipHash, fpHash, now);
 
-      return json({ user: sanitizeUser(user, now), trial, token: sessionCookie }, 200, {
+      return json({ user: sanitizeUser(user, now, env), trial, token: sessionCookie }, 200, {
         'Set-Cookie': buildSetCookieHeaders(sessionCookie, deviceInfo, request),
       });
     }
@@ -222,7 +227,7 @@ async function handleApiRequest(request, url, env) {
         ? { 'Set-Cookie': buildDeviceCookie(deviceInfo.signedValue, request) }
         : {};
       return json({
-        user: currentUser ? sanitizeUser(currentUser, now) : null,
+        user: currentUser ? sanitizeUser(currentUser, now, env) : null,
         trial,
       }, 200, headers);
     }
@@ -303,7 +308,7 @@ async function handleApiRequest(request, url, env) {
           ok: true,
           planName,
           durationDays,
-          user: sanitizeUser(currentUser, now),
+          user: sanitizeUser(currentUser, now, env),
           trial,
         });
       }
@@ -344,7 +349,7 @@ async function handleApiRequest(request, url, env) {
         ok: true,
         planName: codeRow.plan_name,
         durationDays: codeRow.duration_days,
-        user: sanitizeUser(currentUser, now),
+        user: sanitizeUser(currentUser, now, env),
         trial,
       });
     }
@@ -456,6 +461,11 @@ async function handleApiRequest(request, url, env) {
           totalEarned: 0,
           hourlyEarned: 0,
           hourlyCap: GC_MAX_PER_HOUR,
+          monthlyEarned: 0,
+          monthlyCap: GC_MAX_PER_MONTH,
+          rupeesValue: 0,
+          passCost: GC_MONTHLY_PASS_COST,
+          gcPerRupee: GC_PER_RUPEE,
           minWithdrawInr: GC_MIN_WITHDRAW_INR,
           minWithdrawUsd: GC_MIN_WITHDRAW_USD,
           nextPayoutDate: getNextFirstOfMonth(now),
@@ -466,13 +476,117 @@ async function handleApiRequest(request, url, env) {
       return json(status);
     }
 
-    // Gammit Coins (GCs): Active Gameplay Heartbeat (Max 10,000 GCs/hour)
+    // Gammit Coins (GCs): Event-Based Earning ONLY (500/multiplayer win, 100/warm-up level; registered emails only)
+    if (path === '/api/coins/earn' && method === 'POST') {
+      if (!currentUser) {
+        return json({ error: 'Sign in with a registered email to earn Gammit Coins (GCs).', requiresLogin: true }, 401);
+      }
+      const body = await readJson(request);
+      const eventType = String(body?.eventType || '').trim();
+      const gameId = String(body?.gameId || '').trim().slice(0, 64);
+      if (eventType !== 'multiplayer_win' && eventType !== 'warmup_level') {
+        return json({ error: 'Coins are only awarded for multiplayer wins (500 GCs) or warm-up level completions (100 GCs).' }, 400);
+      }
+      const rewardAmount = eventType === 'multiplayer_win' ? GC_MULTIPLAYER_WIN : GC_WARMUP_LEVEL;
+      const result = await recordCoinsEarned(env.DB, currentUser, rewardAmount, now, eventType, gameId);
+      return json(result);
+    }
+
+    // Gammit Coins (GCs): Legacy heartbeat returns status with 0 passive coins credited
     if (path === '/api/coins/heartbeat' && method === 'POST') {
       if (!currentUser) {
         return json({ error: 'Sign in to collect Gammit Coins (GCs).', requiresLogin: true }, 401);
       }
-      const result = await recordCoinsHeartbeat(env.DB, currentUser, now);
-      return json(result);
+      const status = await getCoinsStatus(env.DB, currentUser, now);
+      return json({ credited: 0, ...status });
+    }
+
+    // Gammit Coins (GCs): Redeem 3,000,000 GCs (Rs 300) -> Auto-generated 25-char alphanumeric coupon auto-applied to same email + Admin Notification
+    if (path === '/api/coins/redeem-pass' && method === 'POST') {
+      if (!currentUser) {
+        return json({ error: 'Please sign in before redeeming a Gammit Monthly Pass.' }, 401);
+      }
+      const currentBalance = Number(currentUser.gc_balance || 0);
+      if (currentBalance < GC_MONTHLY_PASS_COST) {
+        return json({
+          error: `You need ${GC_MONTHLY_PASS_COST.toLocaleString()} GCs (₹300) to redeem a Gammit Monthly Pass. Current balance: ${currentBalance.toLocaleString()} GCs.`,
+        }, 400);
+      }
+
+      const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+      let couponCode = '';
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const bytes = new Uint8Array(25);
+        crypto.getRandomValues(bytes);
+        let candidate = '';
+        for (let i = 0; i < 25; i++) candidate += chars[bytes[i] % chars.length];
+        const exists = await env.DB.prepare('SELECT code FROM subscription_codes WHERE code = ?').bind(candidate).first();
+        if (!exists) {
+          couponCode = candidate;
+          break;
+        }
+      }
+      if (!couponCode) {
+        return json({ error: 'Could not generate unique 25-character coupon code.' }, 500);
+      }
+
+      const baseTime = currentUser.subscription_expires_at && currentUser.subscription_expires_at > now
+        ? currentUser.subscription_expires_at
+        : now;
+      const newExpiry = baseTime + 30 * 86400;
+      const notifMsg = `${currentUser.display_name || currentUser.email} (${currentUser.email}) redeemed 3,000,000 GCs (₹300) for a Gammit Monthly Pass. Auto-generated 25-char code: ${couponCode}`;
+
+      await env.DB.batch([
+        env.DB.prepare(
+          'UPDATE users SET gc_balance = gc_balance - ?, subscription_expires_at = ? WHERE id = ? AND gc_balance >= ?'
+        ).bind(GC_MONTHLY_PASS_COST, newExpiry, currentUser.id, GC_MONTHLY_PASS_COST),
+        env.DB.prepare(
+          `INSERT INTO subscription_codes (code, plan_name, duration_days, max_uses, uses_count, is_active, created_at)
+           VALUES (?, 'Gammit Monthly Pass (3M GCs)', 30, 1, 1, 1, ?)`
+        ).bind(couponCode, now),
+        env.DB.prepare(
+          'INSERT INTO code_redemptions (id, code, user_id, redeemed_at) VALUES (?, ?, ?, ?)'
+        ).bind(crypto.randomUUID(), couponCode, currentUser.id, now),
+        env.DB.prepare(
+          `INSERT INTO admin_notifications (id, notif_type, user_id, user_email, display_name, coupon_code, coins_spent, rupees_value, message, is_read, created_at)
+           VALUES (?, 'gc_monthly_pass', ?, ?, ?, ?, ?, 300, ?, 0, ?)`
+        ).bind(crypto.randomUUID(), currentUser.id, currentUser.email, currentUser.display_name || '', couponCode, GC_MONTHLY_PASS_COST, notifMsg, now),
+      ]);
+
+      currentUser.gc_balance = currentBalance - GC_MONTHLY_PASS_COST;
+      currentUser.subscription_expires_at = newExpiry;
+      const trial = await getTrialStatus(env, currentUser, deviceInfo.deviceId, ipHash, fpHash, now);
+      const status = await getCoinsStatus(env.DB, currentUser, now);
+
+      return json({
+        ok: true,
+        couponCode,
+        message: `3,000,000 GCs redeemed! Code ${couponCode} has been automatically applied to ${currentUser.email} for +30 days.`,
+        user: sanitizeUser(currentUser, now, env),
+        trial,
+        ...status,
+      });
+    }
+
+    // Admin Console Notifications (collabs.vms@gmail.com only)
+    if (path === '/api/admin/notifications' && method === 'GET') {
+      if (!isAdminUser(currentUser, env)) {
+        return json({ error: 'Admin access required.' }, 403);
+      }
+      const res = await env.DB.prepare(
+        'SELECT id, notif_type, user_id, user_email, display_name, coupon_code, coins_spent, rupees_value, message, is_read, created_at FROM admin_notifications ORDER BY created_at DESC LIMIT 100'
+      ).all().catch(() => ({ results: [] }));
+      const notifications = res?.results || [];
+      const unreadCount = notifications.filter((n) => Number(n.is_read) === 0).length;
+      return json({ notifications, unreadCount });
+    }
+
+    if (path === '/api/admin/notifications/read' && method === 'POST') {
+      if (!isAdminUser(currentUser, env)) {
+        return json({ error: 'Admin access required.' }, 403);
+      }
+      await env.DB.prepare('UPDATE admin_notifications SET is_read = 1 WHERE is_read = 0').run().catch(() => {});
+      return json({ ok: true });
     }
 
     // Gammit Coins (GCs): Gift Card Withdrawal (Processed 1st of every month)
@@ -825,12 +939,19 @@ function buildSetCookieHeaders(sessionToken, deviceInfo, request) {
   return sessionCookie;
 }
 
-function sanitizeUser(user, now) {
+function isAdminUser(user, env) {
+  if (!user || !user.email) return false;
+  const adminEmail = normalizeEmail(env?.ADMIN_EMAIL || 'collabs.vms@gmail.com');
+  return normalizeEmail(user.email) === adminEmail;
+}
+
+function sanitizeUser(user, now, env) {
   return {
     id: user.id,
     email: user.email,
     displayName: user.display_name,
     accountType: user.account_type,
+    isAdmin: isAdminUser(user, env),
     hasActiveSubscription: Boolean(user.subscription_expires_at && user.subscription_expires_at > now),
     subscriptionExpiresAt: user.subscription_expires_at || null,
     gcBalance: Number(user.gc_balance || 0),
@@ -852,20 +973,34 @@ function getNextFirstOfMonth(unixSec) {
   return `${getNextPayoutMonth(unixSec)}-01`;
 }
 
+function getUtcMonthKey(unixSec) {
+  return new Date(unixSec * 1000).toISOString().slice(0, 7);
+}
+
 async function getCoinsStatus(db, user, now) {
   const hourBucket = Math.floor(now / 3600);
+  const monthKey = getUtcMonthKey(now);
   const capRow = await db.prepare(
     'SELECT coins_earned FROM gc_hourly_caps WHERE user_id = ? AND hour_bucket = ?'
   ).bind(user.id, hourBucket).first();
+  const monthRow = await db.prepare(
+    'SELECT coins_earned FROM gc_monthly_caps WHERE user_id = ? AND month_key = ?'
+  ).bind(user.id, monthKey).first().catch(() => null);
   const withdrawalsRes = await db.prepare(
     'SELECT id, email, coins_amount, currency, fiat_value, gift_card_type, status, payout_month, created_at FROM gc_withdrawals WHERE user_id = ? ORDER BY created_at DESC LIMIT 10'
   ).bind(user.id).all();
 
+  const balance = Number(user.gc_balance || 0);
   return {
-    balance: Number(user.gc_balance || 0),
+    balance,
     totalEarned: Number(user.gc_total_earned || 0),
     hourlyEarned: Number(capRow?.coins_earned || 0),
     hourlyCap: GC_MAX_PER_HOUR,
+    monthlyEarned: Number(monthRow?.coins_earned || 0),
+    monthlyCap: GC_MAX_PER_MONTH,
+    rupeesValue: Math.floor(balance / GC_PER_RUPEE),
+    passCost: GC_MONTHLY_PASS_COST,
+    gcPerRupee: GC_PER_RUPEE,
     minWithdrawInr: GC_MIN_WITHDRAW_INR,
     minWithdrawUsd: GC_MIN_WITHDRAW_USD,
     nextPayoutDate: getNextFirstOfMonth(now),
@@ -873,25 +1008,19 @@ async function getCoinsStatus(db, user, now) {
   };
 }
 
-async function recordCoinsHeartbeat(db, user, now) {
+async function recordCoinsEarned(db, user, requestedAmount, now, eventType, gameId) {
   const hourBucket = Math.floor(now / 3600);
-  const capRow = await db.prepare(
-    'SELECT coins_earned, last_coin_heartbeat_at FROM gc_hourly_caps WHERE user_id = ? AND hour_bucket = ?'
-  ).bind(user.id, hourBucket).first();
+  const monthKey = getUtcMonthKey(now);
+  const [capRow, monthRow] = await Promise.all([
+    db.prepare('SELECT coins_earned FROM gc_hourly_caps WHERE user_id = ? AND hour_bucket = ?').bind(user.id, hourBucket).first(),
+    db.prepare('SELECT coins_earned FROM gc_monthly_caps WHERE user_id = ? AND month_key = ?').bind(user.id, monthKey).first().catch(() => null),
+  ]);
 
   const alreadyEarnedThisHour = Number(capRow?.coins_earned || 0);
-  const lastHb = Number(capRow?.last_coin_heartbeat_at || 0);
-
-  let deltaSec = 20;
-  if (lastHb > 0) {
-    const rawDelta = now - lastHb;
-    deltaSec = rawDelta <= 120 ? Math.max(0, Math.min(45, rawDelta)) : 20;
-  }
-
-  // Max 10,000 GCs per hour => ~2.7777 GCs/sec
-  const rawCoins = Math.floor((deltaSec * GC_MAX_PER_HOUR) / 3600);
+  const alreadyEarnedThisMonth = Number(monthRow?.coins_earned || 0);
   const remainingHourly = Math.max(0, GC_MAX_PER_HOUR - alreadyEarnedThisHour);
-  const credited = Math.min(rawCoins, remainingHourly);
+  const remainingMonthly = Math.max(0, GC_MAX_PER_MONTH - alreadyEarnedThisMonth);
+  const credited = Math.min(requestedAmount, remainingHourly, remainingMonthly);
 
   if (credited > 0) {
     await db.batch([
@@ -903,6 +1032,12 @@ async function recordCoinsHeartbeat(db, user, now) {
            last_coin_heartbeat_at = excluded.last_coin_heartbeat_at`
       ).bind(user.id, hourBucket, credited, now, credited),
       db.prepare(
+        `INSERT INTO gc_monthly_caps (user_id, month_key, coins_earned)
+         VALUES (?, ?, ?)
+         ON CONFLICT(user_id, month_key) DO UPDATE SET
+           coins_earned = MIN(${GC_MAX_PER_MONTH}, gc_monthly_caps.coins_earned + ?)`
+      ).bind(user.id, monthKey, credited, credited),
+      db.prepare(
         'UPDATE users SET gc_balance = gc_balance + ?, gc_total_earned = gc_total_earned + ? WHERE id = ?'
       ).bind(credited, credited, user.id),
     ]);
@@ -911,7 +1046,7 @@ async function recordCoinsHeartbeat(db, user, now) {
   }
 
   const status = await getCoinsStatus(db, user, now);
-  return { credited, ...status };
+  return { credited, eventType, gameId, ...status };
 }
 
 function normalizeEmail(email) {

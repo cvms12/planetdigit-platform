@@ -90,24 +90,43 @@
   }
 
   function updateCoinsUI() {
-    const { balance, hourlyEarned, hourlyCap, nextPayoutDate, withdrawals } = authState.coins;
+    const {
+      balance = 0,
+      hourlyEarned = 0,
+      hourlyCap = 10000,
+      monthlyEarned = 0,
+      monthlyCap = 3000000,
+      passCost = 3000000,
+      nextPayoutDate,
+      withdrawals
+    } = authState.coins;
     const headerGc = document.getElementById('header-gc-badge');
     const dashBal = document.getElementById('gc-balance-text');
     const dashFiat = document.getElementById('gc-fiat-text');
     const dashHourly = document.getElementById('gc-hourly-text');
     const dashBar = document.getElementById('gc-hourly-bar');
+    const dashMonthly = document.getElementById('gc-monthly-text');
+    const dashMonthlyBar = document.getElementById('gc-monthly-bar');
+    const passBtn = document.getElementById('gc-redeem-pass-btn');
     const payoutDateEl = document.getElementById('gc-next-payout-date');
     const listEl = document.getElementById('gc-withdrawals-list');
 
     if (headerGc) headerGc.textContent = `${balance.toLocaleString()} GC`;
     if (dashBal) dashBal.textContent = `${balance.toLocaleString()} GCs`;
     if (dashFiat) {
-      const inr = ((balance / 10000) * 10).toFixed(2);
-      const usd = (balance / 10000).toFixed(2);
-      dashFiat.textContent = `≈ ₹${inr} INR / $${usd} USD`;
+      const inr = (balance / 10000).toFixed(2);
+      dashFiat.textContent = `= ₹${inr} INR (10,000 GCs = ₹1)`;
     }
     if (dashHourly) dashHourly.textContent = `${hourlyEarned.toLocaleString()} / ${hourlyCap.toLocaleString()} GCs this hour`;
     if (dashBar) dashBar.style.width = `${Math.min(100, (hourlyEarned / hourlyCap) * 100).toFixed(1)}%`;
+    if (dashMonthly) dashMonthly.textContent = `${monthlyEarned.toLocaleString()} / ${monthlyCap.toLocaleString()} GCs this month`;
+    if (dashMonthlyBar) dashMonthlyBar.style.width = `${Math.min(100, (monthlyEarned / monthlyCap) * 100).toFixed(1)}%`;
+    if (passBtn) {
+      const canRedeem = Boolean(authState.user) && balance >= passCost;
+      passBtn.disabled = !canRedeem;
+      passBtn.classList.toggle('opacity-50', !canRedeem);
+      passBtn.classList.toggle('cursor-not-allowed', !canRedeem);
+    }
     if (payoutDateEl && nextPayoutDate) payoutDateEl.textContent = nextPayoutDate;
 
     if (listEl) {
@@ -141,6 +160,14 @@
     const redeemFormBox = document.getElementById('redeem-form-box');
 
     const { user, trial } = authState;
+
+    const navAdminBtn = document.getElementById('nav-admin-btn');
+    if (navAdminBtn) {
+      navAdminBtn.classList.toggle('hidden', !(user && user.isAdmin));
+    }
+    if (user && user.isAdmin) {
+      loadAdminNotifications();
+    }
 
     const userPill = document.getElementById('header-user-pill');
 
@@ -343,16 +370,110 @@
         }
       } catch {}
     }
-    if (isGameActive && authState.user) {
-      try {
-        const cRes = await apiFetch('/api/coins/heartbeat', { method: 'POST', body: '{}' });
-        if (cRes.ok && cRes.data) {
-          authState.coins = cRes.data;
-          updateCoinsUI();
-        }
-      } catch {}
-    }
   }
+
+  async function awardCoins(eventType, gameId) {
+    if (!authState.apiAvailable || !authState.user) return null;
+    try {
+      const res = await apiFetch('/api/coins/earn', {
+        method: 'POST',
+        body: JSON.stringify({ eventType, gameId: String(gameId || '') }),
+      });
+      if (res.ok && res.data) {
+        authState.coins = res.data;
+        updateCoinsUI();
+        if (trialChannel) {
+          try { trialChannel.postMessage({ type: 'coins_sync', coins: res.data }); } catch {}
+        }
+        if (res.data.credited > 0 && typeof window.showToast === 'function') {
+          window.showToast(`+${res.data.credited} GCs earned!`);
+        }
+        return res.data;
+      }
+    } catch {}
+    return null;
+  }
+
+  window.GammitAuth = {
+    awardWarmupLevel: (gameId) => awardCoins('warmup_level', gameId),
+    awardMultiplayerWin: (gameId) => awardCoins('multiplayer_win', gameId),
+    getState: () => authState,
+  };
+
+  window.addEventListener('message', (ev) => {
+    const d = ev?.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.type === 'gammit_warmup_level') awardCoins('warmup_level', d.gameId || '');
+    if (d.type === 'gammit_multiplayer_win') awardCoins('multiplayer_win', d.gameId || '');
+  });
+
+  window.redeemGcMonthlyPass = async function () {
+    const fb = document.getElementById('gc-pass-feedback');
+    if (!authState.user) {
+      if (typeof window.openAuthModal === 'function') window.openAuthModal('login');
+      return;
+    }
+    if (fb) fb.innerHTML = `<span class="text-sky-300">Generating 25-character pass & applying to ${authState.user.email}...</span>`;
+    try {
+      const res = await apiFetch('/api/coins/redeem-pass', { method: 'POST', body: '{}' });
+      if (!res.ok) {
+        if (fb) fb.innerHTML = `<span class="text-rose-400">${res.data?.error || 'Could not redeem pass.'}</span>`;
+        return;
+      }
+      if (res.data.user) authState.user = res.data.user;
+      if (res.data.trial) authState.trial = res.data.trial;
+      authState.coins = res.data;
+      updateAuthAndTrialUI();
+      updateCoinsUI();
+      if (fb) {
+        fb.innerHTML = `<span class="text-emerald-400 font-bold">✅ ${res.data.message}</span>`;
+      }
+      if (typeof window.showToast === 'function') window.showToast('Gammit Monthly Pass activated (+30 days)!');
+    } catch {
+      if (fb) fb.innerHTML = `<span class="text-rose-400">Network error while redeeming pass.</span>`;
+    }
+  };
+
+  async function loadAdminNotifications() {
+    if (!authState.user?.isAdmin) return;
+    try {
+      const res = await apiFetch('/api/admin/notifications', { method: 'GET' });
+      if (!res.ok) return;
+      const notifs = res.data?.notifications || [];
+      const unread = Number(res.data?.unreadCount || 0);
+      const badge = document.getElementById('admin-notif-badge');
+      if (badge) {
+        badge.textContent = String(unread);
+        badge.classList.toggle('hidden', unread === 0);
+      }
+      const list = document.getElementById('admin-notifications-list');
+      if (list) {
+        list.innerHTML = notifs.length
+          ? notifs.map((n) => `
+            <div class="p-3.5 rounded-xl bg-gammit-input border ${n.is_read ? 'border-white/10 opacity-80' : 'border-emerald-400/50'} flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+              <div class="space-y-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-bold text-white">${n.display_name || n.user_email}</span>
+                  <span class="text-gammit-muted">(${n.user_email})</span>
+                  ${!n.is_read ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300">NEW</span>` : ''}
+                </div>
+                <div class="text-slate-300">${n.message}</div>
+                <div class="font-mono text-[11px] text-indigo-300">🎟️ 25-Char Code: <b>${n.coupon_code}</b> • ${new Date(n.created_at * 1000).toLocaleString()}</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 font-bold shrink-0">-3,000,000 GCs (₹300)</span>
+            </div>
+          `).join('')
+          : `<div class="text-xs text-gammit-muted py-6 text-center">No Gammit Monthly Pass notifications yet.</div>`;
+      }
+    } catch {}
+  }
+
+  window.markAdminNotificationsRead = async function () {
+    try {
+      await apiFetch('/api/admin/notifications/read', { method: 'POST', body: '{}' });
+      await loadAdminNotifications();
+    } catch {}
+  };
 
   function startTrialTimers() {
     if (heartbeatTimer) clearInterval(heartbeatTimer);

@@ -475,7 +475,13 @@
                 this.gameOver = true;
                 if (this.blitzTimer) clearInterval(this.blitzTimer);
                 this.stats.played++;
-                if (won) { this.stats.wins++; this.stats.streak++; this.stats.maxStreak = Math.max(this.stats.maxStreak, this.stats.streak); this.playWinFanfare(); }
+                if (won) {
+                    this.stats.wins++;
+                    this.stats.streak++;
+                    this.stats.maxStreak = Math.max(this.stats.maxStreak, this.stats.streak);
+                    this.playWinFanfare();
+                    if (window.GammitAuth?.awardWarmupLevel) window.GammitAuth.awardWarmupLevel(this.mode || this.arcadeGame || 'warmup');
+                }
                 else { this.stats.streak = 0; }
                 this.saveStats();
 

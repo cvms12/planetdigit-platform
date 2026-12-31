@@ -1,0 +1,133 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import worker from '../src/index.js';
+
+function createD1FromSqlite(db) {
+  return {
+    prepare(sql) {
+      let bindings = [];
+      const stmt = {
+        bind(...args) {
+          bindings = args;
+          return stmt;
+        },
+        async first() {
+          return db.prepare(sql).get(...bindings) || null;
+        },
+        async all() {
+          return { results: db.prepare(sql).all(...bindings) };
+        },
+        async run() {
+          const info = db.prepare(sql).run(...bindings);
+          return { success: true, meta: { changes: Number(info.changes || 0) } };
+        },
+      };
+      return stmt;
+    },
+    async batch(stmts) {
+      const results = [];
+      for (const s of stmts) results.push(await s.run());
+      return results;
+    },
+  };
+}
+
+function createEnv() {
+  const sqlite = new DatabaseSync(':memory:');
+  const schema = fs.readFileSync(path.join(process.cwd(), 'schema.sql'), 'utf8');
+  sqlite.exec(schema);
+  return {
+    DB: createD1FromSqlite(sqlite),
+    ADMIN_EMAIL: 'collabs.vms@gmail.com',
+    DAILY_TRIAL_SECONDS: '900',
+    ASSETS: { fetch: () => new Response('ok') },
+  };
+}
+
+test('GC earning (500/multiplayer win, 100/warm-up level), 3M pass auto-redemption, and Admin Console notifications', async () => {
+  const env = createEnv();
+
+  // 1. Register normal player
+  const regPlayer = await worker.fetch(new Request('https://gammit.planetdigit.com/api/auth/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ displayName: 'Player One', email: 'player1@example.com', password: 'password123' }),
+  }), env);
+  assert.equal(regPlayer.status, 201);
+  const playerData = await regPlayer.json();
+  assert.equal(playerData.user.isAdmin, false);
+  const playerToken = playerData.token;
+
+  // 2. Unregistered user cannot earn GCs
+  const anonEarn = await worker.fetch(new Request('https://gammit.planetdigit.com/api/coins/earn', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ eventType: 'multiplayer_win', gameId: 'sky_chess' }),
+  }), env);
+  assert.equal(anonEarn.status, 401);
+
+  // 3. Multiplayer win awards 500 GCs; Warm-up level awards 100 GCs
+  const mpWin = await worker.fetch(new Request('https://gammit.planetdigit.com/api/coins/earn', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${playerToken}` },
+    body: JSON.stringify({ eventType: 'multiplayer_win', gameId: 'sky_chess' }),
+  }), env);
+  assert.equal(mpWin.status, 200);
+  const mpData = await mpWin.json();
+  assert.equal(mpData.credited, 500);
+  assert.equal(mpData.balance, 500);
+  assert.equal(mpData.monthlyCap, 3000000);
+
+  const wuWin = await worker.fetch(new Request('https://gammit.planetdigit.com/api/coins/earn', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${playerToken}` },
+    body: JSON.stringify({ eventType: 'warmup_level', gameId: 'classic' }),
+  }), env);
+  assert.equal(wuWin.status, 200);
+  const wuData = await wuWin.json();
+  assert.equal(wuData.credited, 100);
+  assert.equal(wuData.balance, 600);
+
+  // 4. Credit 3,000,000 GCs in DB and redeem Gammit Monthly Pass -> 25-char code auto-applied + admin notification
+  await env.DB.prepare('UPDATE users SET gc_balance = 3000000 WHERE email = ?').bind('player1@example.com').run();
+  const passRes = await worker.fetch(new Request('https://gammit.planetdigit.com/api/coins/redeem-pass', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${playerToken}` },
+  }), env);
+  assert.equal(passRes.status, 200);
+  const passData = await passRes.json();
+  assert.equal(passData.ok, true);
+  assert.match(passData.couponCode, /^[A-Z0-9]{25}$/);
+  assert.equal(passData.trial.unlimited, true);
+  assert.equal(passData.balance, 0);
+
+  // 5. Register Admin account (collabs.vms@gmail.com) and check notifications
+  const regAdmin = await worker.fetch(new Request('https://gammit.planetdigit.com/api/auth/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ displayName: 'Admin', email: 'collabs.vms@gmail.com', password: 'adminpassword123' }),
+  }), env);
+  assert.equal(regAdmin.status, 201);
+  const adminData = await regAdmin.json();
+  assert.equal(adminData.user.isAdmin, true);
+
+  const notifRes = await worker.fetch(new Request('https://gammit.planetdigit.com/api/admin/notifications', {
+    method: 'GET',
+    headers: { Authorization: `Bearer ${adminData.token}` },
+  }), env);
+  assert.equal(notifRes.status, 200);
+  const notifData = await notifRes.json();
+  assert.equal(notifData.unreadCount, 1);
+  assert.equal(notifData.notifications[0].coupon_code, passData.couponCode);
+  assert.equal(notifData.notifications[0].user_email, 'player1@example.com');
+
+  // Non-admin cannot access admin notifications
+  const denied = await worker.fetch(new Request('https://gammit.planetdigit.com/api/admin/notifications', {
+    method: 'GET',
+    headers: { Authorization: `Bearer ${playerToken}` },
+  }), env);
+  assert.equal(denied.status, 403);
+});
