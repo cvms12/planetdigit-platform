@@ -918,7 +918,7 @@
       await sendHeartbeats();
     }
     const urlCode = new URLSearchParams(window.location.search).get('code');
-    if (urlCode && /^[A-Z0-9]{20}$/i.test(urlCode.trim())) {
+    if (urlCode && /^[A-Z0-9]{20}$/i.test(urlCode.trim()) && !authState.trial?.unlimited) {
       const codeInput = document.getElementById('redeem-code-input');
       if (codeInput) codeInput.value = urlCode.trim().toUpperCase();
       openAuthModal('redeem');
