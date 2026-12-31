@@ -734,7 +734,8 @@
   window.copyReferralLink = function () {
     const email = (authState.user?.email || document.getElementById('refer-my-email')?.textContent || '').trim();
     if (!email || email === '—') return;
-    const link = `${window.location.origin}/?ref=${encodeURIComponent(email)}`;
+    const baseUrl = `${window.location.origin}${window.location.pathname}`;
+    const link = `${baseUrl}?ref=${encodeURIComponent(email)}`;
     copyToClipboard(link, 'Referral signup link copied!');
   };
 
