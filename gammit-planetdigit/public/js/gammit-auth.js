@@ -172,21 +172,23 @@
     }
 
     const userPill = document.getElementById('header-user-pill');
+    const mathipieBtn = document.getElementById('header-mathipie-btn');
 
     if (user) {
       if (userLabel) userLabel.textContent = user.displayName || user.email;
       if (userAvatar) userAvatar.textContent = (user.displayName || user.email).slice(0, 2).toUpperCase();
       if (userPill) userPill.classList.remove('hidden');
-      if (authBtn) {
-        authBtn.innerHTML = `<i class="ph-bold ph-user-circle text-base text-emerald-500"></i><span class="hidden sm:inline">Account</span>`;
-      }
+      if (authBtn) authBtn.classList.add('hidden');
+      if (mathipieBtn) { mathipieBtn.classList.add('hidden'); mathipieBtn.style.display = 'none'; }
       if (redeemLoginReq) redeemLoginReq.classList.add('hidden');
       if (redeemFormBox) redeemFormBox.classList.remove('hidden');
     } else {
       if (userPill) userPill.classList.add('hidden');
       if (authBtn) {
+        authBtn.classList.remove('hidden');
         authBtn.innerHTML = `<i class="ph-bold ph-sign-in text-base text-sky-500"></i><span class="hidden sm:inline">Sign In</span>`;
       }
+      if (mathipieBtn) { mathipieBtn.classList.remove('hidden'); mathipieBtn.style.display = ''; }
       if (redeemLoginReq) redeemLoginReq.classList.remove('hidden');
       if (redeemFormBox) redeemFormBox.classList.add('hidden');
     }
