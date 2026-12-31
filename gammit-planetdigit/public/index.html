@@ -1116,7 +1116,7 @@
 
         function isBoardGame(game) {
             if (game.category === 'Board Games' || game.section === 'boardgames') return true;
-            if (['sky_chess', 'connect4_ii', 'oceanic_ttt', 'squares', 'connect'].includes(game.id)) return true;
+            if (['sky_chess', 'connect4_ii', 'oceanic_ttt'].includes(game.id)) return true;
             return /\b(chess|carrom|ludo|checkers|connect\s*4|tic-tac-toe|board)\b/i.test(`${game.title} ${game.category} ${game.studio}`);
         }
 
