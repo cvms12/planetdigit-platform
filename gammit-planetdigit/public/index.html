@@ -281,6 +281,14 @@
                     <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 font-bold">GCs</span>
                 </button>
 
+                <button id="nav-refer-btn" data-nav="refer" onclick="switchNav('refer')" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-gammit-muted hover:text-white hover:bg-white/5 transition-all">
+                    <div class="flex items-center gap-3">
+                        <i class="ph-duotone ph-users-three text-lg text-emerald-400"></i>
+                        <span>Refer &amp; Earn</span>
+                    </div>
+                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-300 font-bold">10K</span>
+                </button>
+
                 <button data-nav="games" onclick="switchNav('games')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-gammit-muted hover:text-white hover:bg-white/5 transition-all">
                     <i class="ph-fill ph-joystick text-lg text-sky-400"></i>
                     <span>All Games</span>
@@ -538,6 +546,63 @@
                             <h3 class="font-display font-bold text-base text-white mb-3">Withdrawal History</h3>
                             <div id="gc-withdrawals-list" class="space-y-2 max-h-44 overflow-y-auto flex-1">
                                 <div class="text-xs text-gammit-muted">Sign in and play games to start collecting Gammit Coins.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="theme-card border border-emerald-400/30 rounded-2xl p-5 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="flex items-center gap-3.5">
+                            <div class="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-400 flex items-center justify-center shrink-0">
+                                <i class="ph-duotone ph-users-three text-2xl"></i>
+                            </div>
+                            <div>
+                                <div class="text-sm font-extrabold text-white">Refer &amp; Earn — 10,000 GCs per Signup</div>
+                                <p class="text-xs text-gammit-muted mt-0.5">Active Pro (₹300 plan) subscribers earn <strong class="text-emerald-300">10,000 GCs</strong> per referred friend signup (up to 10 referrals/day).</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="switchNav('refer')" class="px-4 py-2.5 rounded-xl bg-gammit-gradient bg-gammit-gradient-hover text-xs font-bold text-white shadow-lg shrink-0">Open Refer &amp; Earn &rarr;</button>
+                    </div>
+                </section>
+
+                <!-- ==================== REFER & EARN SECTION (Active Pro Rs 300 Subscribers Only) ==================== -->
+                <section id="refer-earn-section" class="hidden space-y-5">
+                    <div id="refer-locked-card" class="theme-card border border-amber-400/30 rounded-2xl p-6 shadow-xl text-center space-y-3">
+                        <div class="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-400/30 text-amber-400 flex items-center justify-center mx-auto">
+                            <i class="ph-duotone ph-lock-key text-2xl"></i>
+                        </div>
+                        <h2 class="font-display font-extrabold text-xl text-white">Refer &amp; Earn — Pro Plan (₹300) Exclusive</h2>
+                        <p class="text-xs text-gammit-muted max-w-md mx-auto leading-relaxed">
+                            Only active <strong>Pro (₹300 plan)</strong> subscribers can refer friends and earn <strong>10,000 GCs</strong> per successful signup (max 10 referrals/day). Subscribe or redeem a ₹300 Monthly Pass to unlock your referral email!
+                        </p>
+                        <div class="flex items-center justify-center gap-2.5 pt-1">
+                            <button type="button" onclick="openAuthModal('redeem')" class="px-5 py-2.5 rounded-xl bg-gammit-gradient bg-gammit-gradient-hover text-xs font-bold text-white shadow-lg">Unlock Pro Plan</button>
+                            <button type="button" onclick="switchNav('rewards')" class="px-4 py-2.5 rounded-xl theme-card border text-xs font-semibold text-white">View Rewards</button>
+                        </div>
+                    </div>
+
+                    <div id="refer-active-panel" class="hidden space-y-5">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div class="theme-card border border-emerald-400/30 rounded-2xl p-5 shadow-xl space-y-2">
+                                <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[10px] font-bold uppercase tracking-wider">Your Referral Email</span>
+                                <div id="refer-my-email" class="font-mono font-bold text-sm text-white truncate">—</div>
+                                <button type="button" onclick="copyReferralEmail()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white transition">Copy Referral Email</button>
+                            </div>
+                            <div class="theme-card border rounded-2xl p-5 shadow-xl space-y-1.5">
+                                <span class="px-2.5 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-[10px] font-bold uppercase tracking-wider">Today's Referrals</span>
+                                <div id="refer-daily-text" class="font-display font-extrabold text-2xl text-white">0 / 10</div>
+                                <p class="text-[11px] text-gammit-muted">Max 10 referrals per day (100,000 GCs/day)</p>
+                            </div>
+                            <div class="theme-card border rounded-2xl p-5 shadow-xl space-y-1.5">
+                                <span class="px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-[10px] font-bold uppercase tracking-wider">Total Referral Earnings</span>
+                                <div id="refer-total-text" class="font-display font-extrabold text-2xl text-amber-300">0 GCs</div>
+                                <p id="refer-count-text" class="text-[11px] text-gammit-muted">From 0 successful signups</p>
+                            </div>
+                        </div>
+
+                        <div class="theme-card border rounded-2xl p-5 shadow-xl space-y-3">
+                            <h3 class="font-display font-bold text-base text-white">Referral History</h3>
+                            <div id="refer-history-list" class="space-y-2 max-h-60 overflow-y-auto text-xs text-gammit-muted">
+                                Share your registered email with friends — when they enter it during Sign Up, you get 10,000 GCs!
                             </div>
                         </div>
                     </div>
@@ -817,6 +882,10 @@
                 <div>
                     <label class="block text-xs font-semibold text-slate-300 mb-1">Password (min 6 chars)</label>
                     <input type="password" id="reg-password" required minlength="6" placeholder="••••••" class="w-full bg-gammit-input border border-white/10 focus:border-pink-500 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Referral's Email <span class="text-gammit-muted font-normal">(Optional — active Pro subscriber)</span></label>
+                    <input type="email" id="reg-referral-email" placeholder="pro-friend@example.com" class="w-full bg-gammit-input border border-white/10 focus:border-pink-500 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-white">
                 </div>
                 <button type="button" id="reg-send-otp-btn" onclick="requestGammitSignupOtp()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white shadow-lg transition">Send Email Verification OTP</button>
                 <div id="reg-otp-timer" class="hidden text-[11px] font-mono font-bold text-amber-300 text-center"></div>
@@ -1323,22 +1392,24 @@
                     ? 'nav-item active w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-white bg-gammit-gradient shadow-lg shadow-blue-500/20 transition-all'
                     : 'nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-gammit-muted hover:text-white hover:bg-white/5 transition-all';
             });
-            const headings = { home: 'Home — Featured & All Games', rewards: 'Rewards & Gammit Coins', admin: 'Admin Console & Notifications', games: 'Popular Games', featured: 'Trending & Featured', warmups: 'Warm-ups — Wordle, Numberle & Brain Puzzles', boardgames: 'Board Games — Chess, Connect 4 & Classics', favorites: 'Your Favorite Games', embedded: 'Max-Screen Instant Games', external: 'Multiplayer Live Arenas' };
+            const headings = { home: 'Home — Featured & All Games', rewards: 'Rewards & Gammit Coins', refer: 'Refer & Earn — Pro Subscribers', admin: 'Admin Console & Notifications', games: 'Popular Games', featured: 'Trending & Featured', warmups: 'Warm-ups — Wordle, Numberle & Brain Puzzles', boardgames: 'Board Games — Chess, Connect 4 & Classics', favorites: 'Your Favorite Games', embedded: 'Max-Screen Instant Games', external: 'Multiplayer Live Arenas' };
             document.getElementById('catalog-heading').textContent = headings[navKey] || 'Popular Games';
             const isRewards = navKey === 'rewards';
+            const isRefer = navKey === 'refer';
             const isAdmin = navKey === 'admin';
             document.getElementById('gc-dashboard-section').classList.toggle('hidden', !isRewards);
+            document.getElementById('refer-earn-section')?.classList.toggle('hidden', !isRefer);
             document.getElementById('admin-console-section')?.classList.toggle('hidden', !isAdmin);
-            document.getElementById('hero-section')?.classList.toggle('hidden', isRewards || isAdmin);
-            document.getElementById('catalog-section')?.classList.toggle('hidden', isRewards || isAdmin);
-            if (isRewards || isAdmin) {
+            document.getElementById('hero-section')?.classList.toggle('hidden', isRewards || isRefer || isAdmin);
+            document.getElementById('catalog-section')?.classList.toggle('hidden', isRewards || isRefer || isAdmin);
+            if (isRewards || isRefer || isAdmin) {
                 document.getElementById('recent-section')?.classList.add('hidden');
             } else {
                 renderRecentRail();
             }
             const sidebar = document.getElementById('sidebar');
             if (!sidebar.classList.contains('-translate-x-full') && window.innerWidth < 1024) toggleMobileSidebar();
-            if (!isRewards && !isAdmin) renderGamesGrid();
+            if (!isRewards && !isRefer && !isAdmin) renderGamesGrid();
         }
 
         function handleSearch(val) { state.searchQuery = val.trim().toLowerCase(); document.getElementById('clear-search-btn').classList.toggle('hidden', !state.searchQuery); renderGamesGrid(); }

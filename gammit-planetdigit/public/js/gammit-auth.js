@@ -386,6 +386,8 @@
       }
       const coinRes = await apiFetch('/api/coins/status', { method: 'GET' });
       if (coinRes.ok && coinRes.data) authState.coins = coinRes.data;
+      const refRes = await apiFetch('/api/referrals/status', { method: 'GET' });
+      if (refRes.ok && refRes.data) updateReferUI(refRes.data);
       updateAuthAndTrialUI();
     } catch {
       authState.apiAvailable = false;
@@ -664,16 +666,57 @@
     otpTimerIntervals[timerElId] = setInterval(tick, 1000);
   }
 
+  function updateReferUI(data) {
+    const locked = document.getElementById('refer-locked-card');
+    const active = document.getElementById('refer-active-panel');
+    const eligible = Boolean(data?.eligible);
+    if (locked) locked.classList.toggle('hidden', eligible);
+    if (active) active.classList.toggle('hidden', !eligible);
+    if (!eligible) return;
+    const emailEl = document.getElementById('refer-my-email');
+    const dailyEl = document.getElementById('refer-daily-text');
+    const totalEl = document.getElementById('refer-total-text');
+    const countEl = document.getElementById('refer-count-text');
+    const listEl = document.getElementById('refer-history-list');
+    if (emailEl) emailEl.textContent = data.referralEmail || authState.user?.email || '';
+    if (dailyEl) dailyEl.textContent = `${data.dailyCount || 0} / ${data.dailyLimit || 10}`;
+    if (totalEl) totalEl.textContent = `${Number(data.totalCoinsEarned || 0).toLocaleString()} GCs`;
+    if (countEl) countEl.textContent = `From ${data.totalReferrals || 0} successful signup${data.totalReferrals === 1 ? '' : 's'}`;
+    if (listEl) {
+      const rows = data.referrals || [];
+      listEl.innerHTML = rows.length
+        ? rows.map((r) => `
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-gammit-input border border-white/10 text-xs">
+            <div>
+              <div class="font-bold text-white">${r.referred_email}</div>
+              <div class="text-[11px] text-gammit-muted">${new Date(r.created_at * 1000).toLocaleString()}</div>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300">+${Number(r.coins_awarded || 10000).toLocaleString()} GCs</span>
+          </div>
+        `).join('')
+        : `<div class="text-xs text-gammit-muted py-4 text-center">No referrals yet — share your registered email with friends!</div>`;
+    }
+  }
+
+  window.copyReferralEmail = function () {
+    const email = authState.user?.email || document.getElementById('refer-my-email')?.textContent || '';
+    if (!email) return;
+    navigator.clipboard?.writeText(email).then(() => {
+      if (typeof window.showToast === 'function') window.showToast('Referral email copied!');
+    }).catch(() => {});
+  };
+
   window.requestGammitSignupOtp = async function () {
     showAuthError('');
     const email = document.getElementById('reg-email').value.trim();
     const password = document.getElementById('reg-password').value;
+    const referralEmail = document.getElementById('reg-referral-email')?.value.trim() || '';
     if (!email || !password || password.length < 6) {
       return showAuthError('Enter your email and password (min 6 characters) first.');
     }
     const res = await apiFetch('/api/auth/register/request-otp', {
       method: 'POST',
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email, password, referralEmail }),
     });
     if (res.status === 429 && res.data?.nextAllowedAt) {
       startOtpCooldownTimer(res.data.nextAllowedAt, 'reg-otp-timer', 'reg-send-otp-btn');
@@ -693,9 +736,10 @@
     const displayName = document.getElementById('reg-name').value.trim();
     const email = document.getElementById('reg-email').value.trim();
     const password = document.getElementById('reg-password').value;
+    const referralEmail = document.getElementById('reg-referral-email')?.value.trim() || '';
     const otp = document.getElementById('reg-otp-code')?.value.trim() || '';
     if (!otp) return showAuthError('Click "Send Email Verification OTP" and enter the 6-digit code.');
-    const res = await apiFetch('/api/auth/register', { method: 'POST', body: JSON.stringify({ displayName, email, password, otp }) });
+    const res = await apiFetch('/api/auth/register', { method: 'POST', body: JSON.stringify({ displayName, email, password, otp, referralEmail }) });
     if (!res.ok) return showAuthError(res.data.error || 'Registration failed');
     if (res.data.token) saveStoredSessionToken(res.data.token);
     authState.user = res.data.user;

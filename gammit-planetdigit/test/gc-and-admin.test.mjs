@@ -196,3 +196,79 @@ test('Gammit first-time signup OTP verification & 24h (1/day/account) cooldown t
   }), env);
   assert.equal(resetReq.status, 429);
 });
+
+test('Refer & Earn: Pro-only eligibility, 10,000 GC bonus on signup, and 10/day cap', async () => {
+  const env = createEnv();
+
+  // 1. Register a non-Pro user -> eligible: false
+  const regFree = await worker.fetch(new Request('https://gammit.planetdigit.com/api/auth/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ displayName: 'Free User', email: 'free@example.com', password: 'password123' }),
+  }), env);
+  assert.equal(regFree.status, 201);
+  const freeData = await regFree.json();
+
+  const freeStatusRes = await worker.fetch(new Request('https://gammit.planetdigit.com/api/referrals/status', {
+    headers: { Authorization: `Bearer ${freeData.token}` },
+  }), env);
+  assert.equal(freeStatusRes.status, 200);
+  const freeStatus = await freeStatusRes.json();
+  assert.equal(freeStatus.eligible, false);
+
+  // 2. New signup using non-Pro user's email as referralEmail must fail with 400
+  const badRefReg = await worker.fetch(new Request('https://gammit.planetdigit.com/api/auth/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      displayName: 'Invitee Bad',
+      email: 'inviteebad@example.com',
+      password: 'password123',
+      referralEmail: 'free@example.com',
+    }),
+  }), env);
+  assert.equal(badRefReg.status, 400);
+
+  // 3. Upgrade free@example.com to Pro -> eligible: true
+  const futureExpiry = Math.floor(Date.now() / 1000) + 30 * 86400;
+  await env.DB.prepare('UPDATE users SET subscription_expires_at = ? WHERE email = ?')
+    .bind(futureExpiry, 'free@example.com')
+    .run();
+
+  const proStatusRes = await worker.fetch(new Request('https://gammit.planetdigit.com/api/referrals/status', {
+    headers: { Authorization: `Bearer ${freeData.token}` },
+  }), env);
+  assert.equal(proStatusRes.status, 200);
+  const proStatus = await proStatusRes.json();
+  assert.equal(proStatus.eligible, true);
+  assert.equal(proStatus.bonusPerReferral, 10000);
+  assert.equal(proStatus.dailyLimit, 10);
+
+  // 4. New user signs up with Pro user's referralEmail -> Pro user earns +10,000 GCs
+  const goodRefReg = await worker.fetch(new Request('https://gammit.planetdigit.com/api/auth/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      displayName: 'Invitee Good',
+      email: 'inviteegood@example.com',
+      password: 'password123',
+      referralEmail: 'free@example.com',
+    }),
+  }), env);
+  assert.equal(goodRefReg.status, 201);
+
+  const afterStatusRes = await worker.fetch(new Request('https://gammit.planetdigit.com/api/referrals/status', {
+    headers: { Authorization: `Bearer ${freeData.token}` },
+  }), env);
+  assert.equal(afterStatusRes.status, 200);
+  const afterStatus = await afterStatusRes.json();
+  assert.equal(afterStatus.dailyCount, 1);
+  assert.equal(afterStatus.totalReferrals, 1);
+  assert.equal(afterStatus.totalCoinsEarned, 10000);
+
+  const meRes = await worker.fetch(new Request('https://gammit.planetdigit.com/api/auth/me', {
+    headers: { Authorization: `Bearer ${freeData.token}` },
+  }), env);
+  const meData = await meRes.json();
+  assert.equal(meData.user.gcBalance, 10000);
+});

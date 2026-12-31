@@ -21,6 +21,8 @@ const GC_MAX_PER_MONTH = 3000000; // Max 3,000,000 Gammit Coins per month (Rs 30
 const GC_MULTIPLAYER_WIN = 500; // 500 GCs per win from multiplayer games only
 const GC_WARMUP_LEVEL = 100; // 100 GCs per level completion from warm-ups only
 const GC_MONTHLY_PASS_COST = 3000000; // 3,000,000 GCs (Rs 300) for Gammit Monthly Pass
+const GC_REFERRAL_BONUS = 10000; // 10,000 GCs per successful referral signup
+const MAX_REFERRALS_PER_DAY = 10; // Max 10 referrals per UTC day
 const GC_MIN_WITHDRAW_INR = 3000000; // Rs 300/month threshold (max monthly collection)
 const GC_MIN_WITHDRAW_USD = 3000000; // Rs 300/month threshold
 
@@ -90,12 +92,23 @@ async function handleApiRequest(request, url, env) {
       const body = await readJson(request);
       const email = normalizeEmail(body?.email);
       const password = String(body?.password || '');
+      const referralEmail = normalizeEmail(body?.referralEmail || '');
 
       if (!isValidEmail(email)) return json({ error: 'Please enter a valid email address.' }, 400);
       if (password.length < 6) return json({ error: 'Password must be at least 6 characters.' }, 400);
 
       const existing = await env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
       if (existing) return json({ error: 'An account with this email already exists. Please sign in.' }, 409);
+
+      if (referralEmail) {
+        if (!isValidEmail(referralEmail) || referralEmail === email) {
+          return json({ error: 'Please enter a valid referral email address (cannot be your own email).' }, 400);
+        }
+        const refUser = await env.DB.prepare('SELECT id, subscription_expires_at FROM users WHERE email = ?').bind(referralEmail).first();
+        if (!refUser || !refUser.subscription_expires_at || Number(refUser.subscription_expires_at) <= now) {
+          return json({ error: 'Referral email must belong to an active Pro (₹300 plan) subscriber.' }, 400);
+        }
+      }
 
       const otpRes = await issueGammitEmailOtp(env, email, 'signup', now, secret);
       if (!otpRes.ok) {
@@ -120,12 +133,25 @@ async function handleApiRequest(request, url, env) {
       const password = String(body?.password || '');
       const displayName = String(body?.displayName || '').trim() || email.split('@')[0];
       const otp = String(body?.otp || '').trim();
+      const referralEmail = normalizeEmail(body?.referralEmail || '');
 
       if (!isValidEmail(email)) return json({ error: 'Please enter a valid email address.' }, 400);
       if (password.length < 6) return json({ error: 'Password must be at least 6 characters.' }, 400);
 
       const existing = await env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
       if (existing) return json({ error: 'An account with this email already exists. Please sign in.' }, 409);
+
+      let referrer = null;
+      if (referralEmail) {
+        if (!isValidEmail(referralEmail) || referralEmail === email) {
+          return json({ error: 'Please enter a valid referral email address (cannot be your own email).' }, 400);
+        }
+        const refRow = await env.DB.prepare('SELECT id, email, subscription_expires_at FROM users WHERE email = ?').bind(referralEmail).first();
+        if (!refRow || !refRow.subscription_expires_at || Number(refRow.subscription_expires_at) <= now) {
+          return json({ error: 'Referral email must belong to an active Pro (₹300 plan) subscriber.' }, 400);
+        }
+        referrer = refRow;
+      }
 
       if (env.SKIP_SIGNUP_OTP !== 'true') {
         if (!/^\d{6}$/.test(otp)) {
@@ -145,6 +171,24 @@ async function handleApiRequest(request, url, env) {
         `INSERT INTO users (id, email, password_hash, password_salt, display_name, account_type, created_at)
          VALUES (?, ?, ?, ?, ?, 'standard', ?)`
       ).bind(userId, email, passwordHash, salt, displayName.slice(0, 48), now).run();
+
+      if (referrer) {
+        const utcDate = getUtcDateString(now);
+        const dailyRefRow = await env.DB.prepare(
+          'SELECT COUNT(*) AS cnt FROM referrals WHERE referrer_user_id = ? AND utc_date = ?'
+        ).bind(referrer.id, utcDate).first().catch(() => ({ cnt: 0 }));
+        if (Number(dailyRefRow?.cnt || 0) < MAX_REFERRALS_PER_DAY) {
+          await env.DB.batch([
+            env.DB.prepare(
+              `INSERT INTO referrals (id, referrer_user_id, referrer_email, referred_user_id, referred_email, utc_date, coins_awarded, created_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+            ).bind(crypto.randomUUID(), referrer.id, referrer.email, userId, email, utcDate, GC_REFERRAL_BONUS, now),
+            env.DB.prepare(
+              'UPDATE users SET gc_balance = gc_balance + ?, gc_total_earned = gc_total_earned + ? WHERE id = ?'
+            ).bind(GC_REFERRAL_BONUS, GC_REFERRAL_BONUS, referrer.id),
+          ]).catch(() => {});
+        }
+      }
 
       const sessionCookie = await createSession(env.DB, userId, ipHash, deviceInfo.deviceId, now);
       const user = await env.DB.prepare('SELECT id, email, display_name, account_type, subscription_expires_at, created_at FROM users WHERE id = ?').bind(userId).first();
@@ -534,6 +578,30 @@ async function handleApiRequest(request, url, env) {
 
         return json({ code: customCode, planName, durationDays, maxUses }, 201);
       }
+    }
+
+    // Refer & Earn Status (Active Pro Rs 300 subscribers only)
+    if (path === '/api/referrals/status' && method === 'GET') {
+      const utcDate = getUtcDateString(now);
+      if (!currentUser) {
+        return json({ eligible: false, referralEmail: '', dailyCount: 0, dailyLimit: MAX_REFERRALS_PER_DAY, bonusPerReferral: GC_REFERRAL_BONUS, totalReferrals: 0, totalCoinsEarned: 0, referrals: [] });
+      }
+      const eligible = Boolean(currentUser.subscription_expires_at && Number(currentUser.subscription_expires_at) > now);
+      const [dailyRow, totalRow, listRes] = await Promise.all([
+        env.DB.prepare('SELECT COUNT(*) AS cnt FROM referrals WHERE referrer_user_id = ? AND utc_date = ?').bind(currentUser.id, utcDate).first().catch(() => ({ cnt: 0 })),
+        env.DB.prepare('SELECT COUNT(*) AS cnt, COALESCE(SUM(coins_awarded), 0) AS total_coins FROM referrals WHERE referrer_user_id = ?').bind(currentUser.id).first().catch(() => ({ cnt: 0, total_coins: 0 })),
+        env.DB.prepare('SELECT referred_email, coins_awarded, utc_date, created_at FROM referrals WHERE referrer_user_id = ? ORDER BY created_at DESC LIMIT 25').bind(currentUser.id).all().catch(() => ({ results: [] })),
+      ]);
+      return json({
+        eligible,
+        referralEmail: currentUser.email,
+        dailyCount: Number(dailyRow?.cnt || 0),
+        dailyLimit: MAX_REFERRALS_PER_DAY,
+        bonusPerReferral: GC_REFERRAL_BONUS,
+        totalReferrals: Number(totalRow?.cnt || 0),
+        totalCoinsEarned: Number(totalRow?.total_coins || 0),
+        referrals: listRes?.results || [],
+      });
     }
 
     // Gammit Coins (GCs): Status
