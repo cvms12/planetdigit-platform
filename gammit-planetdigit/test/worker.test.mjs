@@ -49,16 +49,16 @@ function createMockD1() {
       }
       return { ok: true };
     }
-    if (s.startsWith('SELECT id, email, display_name, account_type, subscription_expires_at FROM users WHERE id = ?')) {
+    if (s.startsWith('SELECT id, email, display_name, account_type, subscription_expires_at, created_at FROM users WHERE id = ?')) {
       const u = users.get(params[0]);
       return { first: u ? { ...u } : null };
     }
-    if (s.startsWith('SELECT id, email, password_hash, password_salt, display_name, account_type, subscription_expires_at FROM users WHERE email = ?')) {
+    if (s.startsWith('SELECT id, email, password_hash, password_salt, display_name, account_type, subscription_expires_at, created_at FROM users WHERE email = ?')) {
       const id = usersByEmail.get(params[0]);
       const u = id ? users.get(id) : null;
       return { first: u ? { ...u } : null };
     }
-    if (s.startsWith('SELECT id, email, display_name, account_type, subscription_expires_at FROM users WHERE email = ?')) {
+    if (s.startsWith('SELECT id, email, display_name, account_type, subscription_expires_at, created_at FROM users WHERE email = ?')) {
       const id = usersByEmail.get(params[0]);
       const u = id ? users.get(id) : null;
       return { first: u ? { ...u } : null };
@@ -80,7 +80,7 @@ function createMockD1() {
       sessions.set(token_hash, { token_hash, user_id, ip_hash, device_hash, expires_at, created_at });
       return { ok: true };
     }
-    if (s.startsWith('SELECT u.id, u.email, u.display_name, u.account_type, u.subscription_expires_at, u.gc_balance, u.gc_total_earned FROM sessions s')) {
+    if (s.startsWith('SELECT u.id, u.email, u.display_name, u.account_type, u.subscription_expires_at, u.gc_balance, u.gc_total_earned, u.created_at FROM sessions s')) {
       const [tokenHash, now] = params;
       const sess = sessions.get(tokenHash);
       if (!sess || sess.expires_at <= now) return { first: null };
