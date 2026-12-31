@@ -19,6 +19,9 @@ jobs:
           node-version: '20'
       - run: npm test
       - name: Deploy Gammit Worker & Static Assets to Cloudflare
+        if: ${{ env.HAS_CF_TOKEN == 'true' }}
+        env:
+          HAS_CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -30,6 +33,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Deploy IT.planetdigit.com to Cloudflare Pages
+        if: ${{ env.HAS_CF_TOKEN == 'true' }}
+        env:
+          HAS_CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
