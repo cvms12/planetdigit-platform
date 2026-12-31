@@ -256,6 +256,7 @@ test('Refer & Earn: Pro-only eligibility, 10,000 GC bonus on signup, and 10/day 
     }),
   }), env);
   assert.equal(goodRefReg.status, 201);
+  const goodRefData = await goodRefReg.json();
 
   const afterStatusRes = await worker.fetch(new Request('https://gammit.planetdigit.com/api/referrals/status', {
     headers: { Authorization: `Bearer ${freeData.token}` },
@@ -271,4 +272,11 @@ test('Refer & Earn: Pro-only eligibility, 10,000 GC bonus on signup, and 10/day 
   }), env);
   const meData = await meRes.json();
   assert.equal(meData.user.gcBalance, 10000);
+
+  // Referred friend also receives 10,000 GCs
+  const inviteeMeRes = await worker.fetch(new Request('https://gammit.planetdigit.com/api/auth/me', {
+    headers: { Authorization: `Bearer ${goodRefData.token}` },
+  }), env);
+  const inviteeMeData = await inviteeMeRes.json();
+  assert.equal(inviteeMeData.user.gcBalance, 10000);
 });

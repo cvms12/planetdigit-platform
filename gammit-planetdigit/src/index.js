@@ -186,6 +186,9 @@ async function handleApiRequest(request, url, env) {
             env.DB.prepare(
               'UPDATE users SET gc_balance = gc_balance + ?, gc_total_earned = gc_total_earned + ? WHERE id = ?'
             ).bind(GC_REFERRAL_BONUS, GC_REFERRAL_BONUS, referrer.id),
+            env.DB.prepare(
+              'UPDATE users SET gc_balance = gc_balance + ?, gc_total_earned = gc_total_earned + ? WHERE id = ?'
+            ).bind(GC_REFERRAL_BONUS, GC_REFERRAL_BONUS, userId),
           ]).catch(() => {});
         }
       }
