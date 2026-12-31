@@ -487,33 +487,38 @@
                     </div>
 
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                        <form onsubmit="handleGcWithdraw(event)" class="lg:col-span-7 theme-card border rounded-2xl p-5 space-y-4 shadow-xl">
-                            <div class="flex items-center justify-between">
+                        <div class="lg:col-span-7 theme-card border rounded-2xl p-5 space-y-4 shadow-xl relative overflow-hidden">
+                            <div class="flex items-center justify-between gap-2">
                                 <h3 class="font-display font-bold text-base text-white">Claim Gift Card Withdrawal</h3>
-                                <span class="text-[11px] text-gammit-muted">Delivered over email</span>
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-gradient-to-r from-amber-500/20 via-pink-500/20 to-indigo-500/20 border border-amber-400/40 text-amber-300 animate-pulse">
+                                    <i class="ph-fill ph-sparkle text-xs"></i>
+                                    <span>Coming Soon</span>
+                                </span>
                             </div>
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                                <button type="button" onclick="selectGiftCard('INR','Amazon India',this)" class="gc-card-opt text-left p-3 rounded-xl bg-gradient-to-br from-amber-500/20 to-orange-600/10 border-2 border-amber-400/70 transition-all">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 opacity-80">
+                                <div class="p-3 rounded-xl bg-gradient-to-br from-amber-500/15 to-orange-600/10 border border-amber-400/40">
                                     <div class="text-xs font-extrabold text-white">Amazon India</div>
                                     <div class="text-[11px] text-amber-300 font-semibold mt-0.5">Min ₹1,000 (1M GCs)</div>
-                                </button>
-                                <button type="button" onclick="selectGiftCard('USD','Amazon Global',this)" class="gc-card-opt text-left p-3 rounded-xl bg-gammit-input border-2 border-white/10 hover:border-blue-400/60 transition-all">
+                                </div>
+                                <div class="p-3 rounded-xl bg-gammit-input border border-white/10">
                                     <div class="text-xs font-extrabold text-white">Amazon Global</div>
                                     <div class="text-[11px] text-blue-300 font-semibold mt-0.5">Min $10 (100K GCs)</div>
-                                </button>
-                                <button type="button" onclick="selectGiftCard('USD','Google Play',this)" class="gc-card-opt text-left p-3 rounded-xl bg-gammit-input border-2 border-white/10 hover:border-emerald-400/60 transition-all">
+                                </div>
+                                <div class="p-3 rounded-xl bg-gammit-input border border-white/10">
                                     <div class="text-xs font-extrabold text-white">Google Play</div>
                                     <div class="text-[11px] text-emerald-300 font-semibold mt-0.5">Min $10 (100K GCs)</div>
-                                </button>
+                                </div>
                             </div>
-                            <input type="hidden" id="gc-withdraw-currency" value="INR">
-                            <input type="hidden" id="gc-withdraw-card" value="Amazon India">
-                            <div class="flex flex-col sm:flex-row gap-2.5">
-                                <input id="gc-withdraw-email" type="email" placeholder="Gift card delivery email address..." class="flex-1 bg-gammit-input border border-white/10 focus:border-pink-500 focus:outline-none rounded-xl px-4 py-2.5 text-xs text-white">
-                                <button type="submit" class="px-5 py-2.5 rounded-xl bg-gammit-gradient bg-gammit-gradient-hover text-xs font-bold text-white shadow-lg shrink-0">Schedule Payout</button>
+                            <div class="p-4 rounded-xl bg-gradient-to-r from-indigo-500/15 via-sky-500/10 to-emerald-500/15 border border-indigo-400/30 flex items-center gap-3.5">
+                                <div class="w-10 h-10 rounded-xl bg-gammit-gradient text-white flex items-center justify-center shrink-0 shadow-lg">
+                                    <i class="ph-duotone ph-gift text-xl"></i>
+                                </div>
+                                <div>
+                                    <div class="text-xs font-extrabold text-white">Gift Card Payouts Launching Soon!</div>
+                                    <p class="text-[11px] text-gammit-muted mt-0.5 leading-relaxed">Keep playing and collecting Gammit Coins (GCs) — your balance is safely tracked and ready for when withdrawals open.</p>
+                                </div>
                             </div>
-                            <div id="gc-withdraw-feedback" class="text-xs"></div>
-                        </form>
+                        </div>
 
                         <div class="lg:col-span-5 theme-card border rounded-2xl p-5 shadow-xl flex flex-col">
                             <h3 class="font-display font-bold text-base text-white mb-3">Withdrawal History</h3>
@@ -1166,7 +1171,7 @@
                 if (state.activeNav === 'featured' && !game.featured) return false;
                 if (state.activeNav === 'warmups' && !isWarmupGame(game)) return false;
                 if (state.activeNav === 'boardgames' && !isBoardGame(game)) return false;
-                if (state.activeNav === 'embedded' && game.launchMode !== 'embed') return false;
+                if (state.activeNav === 'embedded' && game.launchMode !== 'embed' && game.category !== 'Multiplayer') return false;
                 if (state.activeNav === 'external' && game.launchMode !== 'newtab') return false;
                 if (state.activeCategory !== 'All' && game.category !== state.activeCategory) return false;
                 if (state.searchQuery) {
