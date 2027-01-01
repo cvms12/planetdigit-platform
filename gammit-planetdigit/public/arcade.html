@@ -547,6 +547,23 @@
                 this.buildKeyboard();
             }
 
+            markArcadeSolved(msg) {
+                if (this.arcadeLevelCompleted) return;
+                this.arcadeLevelCompleted = true;
+                this.playWinFanfare();
+                const fb = document.getElementById("arcade-feedback");
+                if (fb) { fb.textContent = msg; fb.className = "text-sm font-black text-emerald-400"; }
+                const nextBtn = document.getElementById("btn-arcade-next");
+                if (nextBtn) {
+                    nextBtn.disabled = false;
+                    nextBtn.textContent = "Next Level →";
+                    nextBtn.className = "btn-3d px-3 py-1.5 rounded-xl bg-emerald-500 text-white font-extrabold text-xs cursor-pointer";
+                }
+                if (typeof window.awardGammitCoins === "function") {
+                    try { window.awardGammitCoins(100, `arcade:${this.activeArcadeGame}`); } catch {}
+                }
+            }
+
             launchArcadeGame(gameKey) {
                 this.activeArcadeGame = gameKey;
                 this.arcadeLevelCompleted = false;
@@ -559,52 +576,564 @@
                 document.getElementById("arcade-desc").textContent = meta.desc;
                 document.getElementById("arcade-level-badge").textContent = `Level ${this.arcadeLevelIdx + 1}`;
                 document.getElementById("active-mode-badge").textContent = `${meta.name} • Lv ${this.arcadeLevelIdx + 1}`;
+                const nextBtn = document.getElementById("btn-arcade-next");
+                if (nextBtn) {
+                    nextBtn.disabled = true;
+                    nextBtn.textContent = "🔒 Complete Level First";
+                    nextBtn.className = "px-3 py-1.5 rounded-xl bg-white/15 font-extrabold text-xs opacity-60 cursor-not-allowed";
+                }
 
-                const puzzles = [
-                    { word: "PLANET", hint: "Orbits a star in space", clue: "6-letter celestial body" },
-                    { word: "GARDEN", hint: "Place where flowers grow", clue: "6-letter sanctuary" },
-                    { word: "BRIDGE", hint: "Connects two sides over water", clue: "6-letter span" },
-                    { word: "SILVER", hint: "Precious shiny metallic element", clue: "6-letter metal" },
-                    { word: "ROCKET", hint: "Launches satellites into orbit", clue: "6-letter spacecraft" }
-                ];
-                const p = puzzles[this.arcadeLevelIdx % puzzles.length];
-                const scrambled = p.word.split("").sort(() => this._rand() - 0.5).join(" • ");
                 const body = document.getElementById("arcade-body");
+                const lv = this.arcadeLevelIdx;
+
+                if (gameKey === "closeword") return this._renderCloseWord(body, lv);
+                if (gameKey === "spellingbee") return this._renderSpellingBee(body, lv);
+                if (gameKey === "connect") return this._renderConnect(body, lv);
+                if (gameKey === "squares") return this._renderSquares(body, lv);
+                if (gameKey === "combinations") return this._renderCombinations(body, lv);
+                if (gameKey === "waffle") return this._renderWaffle(body, lv);
+                if (gameKey === "phrazle") return this._renderPhrazle(body, lv);
+                if (gameKey === "wordsearch") return this._renderWordSearch(body, lv);
+                if (gameKey === "crosswordle") return this._renderCrosswordle(body, lv);
+                if (gameKey === "weaver") return this._renderWeaver(body, lv);
+                if (gameKey === "strands") return this._renderStrands(body, lv);
+            }
+
+            _renderCloseWord(body, lv) {
+                const levels = [
+                    { target: "PLANET", hint: "Orbits a star in space", related: ["ORBIT", "SPACE", "STAR", "EARTH", "MARS", "MOON", "GALAXY", "COMET", "SOLAR", "VENUS"] },
+                    { target: "OCEAN", hint: "Vast body of salt water", related: ["WATER", "SEA", "WAVE", "TIDE", "WHALE", "SHARK", "CORAL", "BEACH", "DEEP", "BLUE"] },
+                    { target: "GUITAR", hint: "Six-string musical instrument", related: ["MUSIC", "STRING", "CHORD", "PIANO", "DRUM", "SONG", "BAND", "TUNE", "MELODY", "STRUM"] }
+                ];
+                const cfg = levels[lv % levels.length];
+                const guesses = [];
+                const scoreWord = (w) => {
+                    if (w === cfg.target) return 100;
+                    let s = 12;
+                    if (cfg.related.includes(w)) s += 55;
+                    const shared = [...new Set(w)].filter(ch => cfg.target.includes(ch)).length;
+                    s += Math.min(28, shared * 6);
+                    if (w.length === cfg.target.length) s += 5;
+                    return Math.min(96, s);
+                };
                 body.innerHTML = `
                     <div class="space-y-4">
-                        <div class="p-4 rounded-2xl bg-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                            <div>
-                                <div class="text-xs font-extrabold uppercase tracking-wider opacity-75">Clue (${p.clue})</div>
-                                <div class="text-base font-black mt-0.5">${p.hint}</div>
-                            </div>
-                            <div class="px-3 py-1.5 rounded-xl bg-sky-500/20 font-mono font-black text-sm tracking-widest text-center">${scrambled}</div>
+                        <div class="p-3.5 rounded-2xl bg-white/10 flex items-center justify-between gap-2">
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-sky-300">Hint: ${cfg.hint}</span>
+                            <span class="text-xs font-bold opacity-75">${cfg.target.length} letters</span>
                         </div>
                         <div class="flex gap-2">
-                            <input id="arcade-answer-input" type="text" maxlength="${p.word.length}" placeholder="Type ${p.word.length}-letter solution..." class="flex-1 px-4 py-3 rounded-2xl bg-white/90 text-slate-900 font-black uppercase tracking-widest outline-none border-2 border-sky-400/50" />
-                            <button id="btn-arcade-submit" class="btn-3d px-5 py-3 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 text-white font-black text-sm">Submit</button>
+                            <input id="cw-input" type="text" placeholder="Type any word to test closeness..." class="flex-1 px-4 py-2.5 rounded-2xl bg-white/90 text-slate-900 font-black uppercase tracking-wider outline-none" />
+                            <button id="cw-submit" class="btn-3d px-5 py-2.5 rounded-2xl bg-emerald-500 text-white font-black text-sm">Guess</button>
                         </div>
-                        <div id="arcade-feedback" class="text-xs font-extrabold opacity-80">Solve the puzzle above to unlock Level ${this.arcadeLevelIdx + 2}.</div>
+                        <div id="cw-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
+                        <div id="arcade-feedback" class="text-xs font-extrabold opacity-80">Higher % = closer to the secret word!</div>
                     </div>
                 `;
+                const renderList = () => {
+                    const list = document.getElementById("cw-list");
+                    if (!list) return;
+                    list.innerHTML = [...guesses].sort((a, b) => b.score - a.score).map(g => {
+                        const col = g.score === 100 ? "bg-emerald-500" : g.score >= 70 ? "bg-amber-500" : g.score >= 40 ? "bg-sky-500" : "bg-slate-600";
+                        return `<div class="p-2.5 rounded-xl bg-white/10 flex items-center gap-3">
+                            <span class="font-black text-xs w-28 truncate">${g.word}</span>
+                            <div class="flex-1 h-2.5 rounded-full bg-black/30 overflow-hidden"><div class="h-full ${col}" style="width:${g.score}%"></div></div>
+                            <span class="font-mono font-black text-xs w-12 text-right">${g.score}%</span>
+                        </div>`;
+                    }).join("");
+                };
+                const submit = () => {
+                    const inp = document.getElementById("cw-input");
+                    const w = (inp?.value || "").trim().toUpperCase().replace(/[^A-Z]/g, "");
+                    if (!w) return;
+                    if (!guesses.some(g => g.word === w)) guesses.push({ word: w, score: scoreWord(w) });
+                    if (inp) inp.value = "";
+                    renderList();
+                    if (w === cfg.target) this.markArcadeSolved(`🎉 Found "${cfg.target}" in ${guesses.length} guesses!`);
+                    else this.playTone("E4", "16n");
+                };
+                document.getElementById("cw-submit")?.addEventListener("click", submit);
+                document.getElementById("cw-input")?.addEventListener("keydown", (e) => { if (e.key === "Enter") submit(); });
+            }
 
-                const check = () => {
-                    const val = (document.getElementById("arcade-answer-input")?.value || "").trim().toUpperCase();
+            _renderSpellingBee(body, lv) {
+                const levels = [
+                    { center: "A", outer: ["P", "L", "N", "E", "T", "S"], valid: ["PLANET", "PLANETS", "PLANE", "PLANES", "PLATE", "PLATES", "PLANT", "PLANTS", "PLEAT", "PLEATS", "LATE", "TALE", "TALES", "SALE", "SALT", "SLATE", "STALE", "LEAST", "STEAL", "PALE", "PALES", "TAPE", "TAPES", "PANT", "PANTS", "LANE", "LANES", "LEAN", "LEANS", "NEAT", "EAST", "SEAT", "HEAT", "PAST", "PASTE", "LAST", "PEAL", "PEALS", "SEAL", "TEAL", "PLEA", "PLEAS"], goal: 5 },
+                    { center: "R", outer: ["S", "T", "A", "E", "M", "O"], valid: ["STREAM", "MASTER", "SMART", "START", "STAR", "STARE", "STORE", "STORM", "STEAMER", "ROAST", "ROAM", "ROAMS", "MORE", "MOST", "SORT", "RATE", "RATES", "TEAR", "TEARS", "MARE", "MARES", "TERM", "TERMS", "REST", "EAST", "ROSE", "SORE", "TORE", "ARMOR", "ROSTER"], goal: 5 }
+                ];
+                const cfg = levels[lv % levels.length];
+                const found = [];
+                let current = "";
+                body.innerHTML = `
+                    <div class="space-y-4 text-center">
+                        <div class="flex items-center justify-between text-xs font-extrabold">
+                            <span>Must include center letter <b class="text-amber-400">${cfg.center}</b> (4+ letters)</span>
+                            <span id="sb-count" class="px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300">0 / ${cfg.goal} words</span>
+                        </div>
+                        <div id="sb-word" class="h-11 rounded-2xl bg-white/10 flex items-center justify-center font-black text-xl tracking-[0.25em] text-white">—</div>
+                        <div class="flex flex-wrap justify-center gap-2 max-w-xs mx-auto">
+                            <button id="sb-center" class="w-12 h-12 rounded-2xl bg-amber-400 text-slate-950 font-black text-lg shadow-lg">${cfg.center}</button>
+                            ${cfg.outer.map((l, i) => `<button id="sb-out-${i}" data-letter="${l}" class="sb-letter w-12 h-12 rounded-2xl bg-white/15 hover:bg-white/25 text-white font-black text-lg">${l}</button>`).join("")}
+                        </div>
+                        <div class="flex justify-center gap-2">
+                            <button id="sb-del" class="px-4 py-2 rounded-xl bg-white/15 font-bold text-xs">Delete</button>
+                            <button id="sb-enter" class="btn-3d px-6 py-2 rounded-xl bg-amber-500 text-slate-950 font-black text-xs">Enter Word</button>
+                        </div>
+                        <div id="sb-found" class="flex flex-wrap justify-center gap-1.5"></div>
+                        <div id="arcade-feedback" class="text-xs font-extrabold opacity-80">Find ${cfg.goal} valid words to clear this level.</div>
+                    </div>
+                `;
+                const updateWord = () => {
+                    const el = document.getElementById("sb-word");
+                    if (el) el.textContent = current || "—";
+                };
+                document.getElementById("sb-center")?.addEventListener("click", () => { current += cfg.center; updateWord(); });
+                document.querySelectorAll(".sb-letter").forEach(b => b.addEventListener("click", () => { current += b.dataset.letter; updateWord(); }));
+                document.getElementById("sb-del")?.addEventListener("click", () => { current = current.slice(0, -1); updateWord(); });
+                document.getElementById("sb-enter")?.addEventListener("click", () => {
+                    const w = current;
+                    current = "";
+                    updateWord();
                     const fb = document.getElementById("arcade-feedback");
-                    if (val === p.word) {
-                        this.arcadeLevelCompleted = true;
-                        this.playWinFanfare();
-                        if (fb) { fb.textContent = `🎉 Solved! "${p.word}" is correct!`; fb.className = "text-sm font-black text-emerald-400"; }
-                        const nextBtn = document.getElementById("btn-arcade-next");
-                        nextBtn.disabled = false;
-                        nextBtn.textContent = "Next Level →";
-                        nextBtn.className = "btn-3d px-3 py-1.5 rounded-xl bg-emerald-500 text-white font-extrabold text-xs cursor-pointer";
+                    if (w.length < 4) { if (fb) fb.textContent = "Too short (need 4+ letters)."; return; }
+                    if (!w.includes(cfg.center)) { if (fb) fb.textContent = `Must contain "${cfg.center}"!`; return; }
+                    if (found.includes(w)) { if (fb) fb.textContent = `"${w}" already found.`; return; }
+                    if (!cfg.valid.includes(w)) { if (fb) fb.textContent = `"${w}" is not in this hive's word list.`; this.playTone("C3", "16n"); return; }
+                    found.push(w);
+                    this.playTone("G5", "16n");
+                    document.getElementById("sb-count").textContent = `${found.length} / ${cfg.goal} words`;
+                    document.getElementById("sb-found").innerHTML = found.map(x => `<span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 font-bold text-xs">${x}</span>`).join("");
+                    if (found.length >= cfg.goal) this.markArcadeSolved(`🐝 Awesome! Found ${found.length} hive words!`);
+                });
+            }
+
+            _renderConnect(body, lv) {
+                const levels = [
+                    [
+                        { name: "PLANETS", color: "bg-amber-500/30 border-amber-400", words: ["MARS", "VENUS", "SATURN", "EARTH"] },
+                        { name: "FRUITS", color: "bg-emerald-500/30 border-emerald-400", words: ["APPLE", "MANGO", "GRAPE", "PEACH"] },
+                        { name: "SHAPES", color: "bg-sky-500/30 border-sky-400", words: ["CIRCLE", "SQUARE", "TRIANGLE", "OVAL"] },
+                        { name: "INSTRUMENTS", color: "bg-purple-500/30 border-purple-400", words: ["PIANO", "FLUTE", "DRUM", "VIOLIN"] }
+                    ],
+                    [
+                        { name: "WEATHER", color: "bg-amber-500/30 border-amber-400", words: ["RAIN", "SNOW", "WIND", "STORM"] },
+                        { name: "METALS", color: "bg-emerald-500/30 border-emerald-400", words: ["GOLD", "SILVER", "IRON", "COPPER"] },
+                        { name: "OCEANS", color: "bg-sky-500/30 border-sky-400", words: ["PACIFIC", "ATLANTIC", "INDIAN", "ARCTIC"] },
+                        { name: "TIME UNITS", color: "bg-purple-500/30 border-purple-400", words: ["SECOND", "MINUTE", "HOUR", "DECADE"] }
+                    ]
+                ];
+                const groups = levels[lv % levels.length];
+                let remaining = groups.flatMap(g => g.words).sort(() => this._rand() - 0.5);
+                let selected = [];
+                const solved = [];
+                const render = () => {
+                    body.innerHTML = `
+                        <div class="space-y-3">
+                            <div class="space-y-2">${solved.map(g => `<div class="p-2.5 rounded-xl border ${g.color} text-center"><div class="text-[11px] font-black uppercase">${g.name}</div><div class="text-xs font-bold">${g.words.join(" • ")}</div></div>`).join("")}</div>
+                            <div class="grid grid-cols-4 gap-2">
+                                ${remaining.map((w, i) => `<button id="cn-tile-${i}" data-word="${w}" class="cn-tile py-3 px-1.5 rounded-xl font-black text-[11px] sm:text-xs transition ${selected.includes(w) ? "bg-sky-500 text-white scale-[0.97]" : "bg-white/15 hover:bg-white/25"}">${w}</button>`).join("")}
+                            </div>
+                            <div class="flex justify-center gap-2">
+                                <button id="cn-clear" class="px-4 py-2 rounded-xl bg-white/15 font-bold text-xs">Deselect</button>
+                                <button id="cn-submit" class="btn-3d px-5 py-2 rounded-xl bg-indigo-500 text-white font-black text-xs">Submit Group (${selected.length}/4)</button>
+                            </div>
+                            <div id="arcade-feedback" class="text-center text-xs font-extrabold opacity-80">Select 4 related words and click Submit Group.</div>
+                        </div>
+                    `;
+                    document.querySelectorAll(".cn-tile").forEach(b => b.addEventListener("click", () => {
+                        const w = b.dataset.word;
+                        if (selected.includes(w)) selected = selected.filter(x => x !== w);
+                        else if (selected.length < 4) selected.push(w);
+                        render();
+                    }));
+                    document.getElementById("cn-clear")?.addEventListener("click", () => { selected = []; render(); });
+                    document.getElementById("cn-submit")?.addEventListener("click", () => {
+                        if (selected.length !== 4) return;
+                        const match = groups.find(g => g.words.every(w => selected.includes(w)));
+                        if (match) {
+                            solved.push(match);
+                            remaining = remaining.filter(w => !match.words.includes(w));
+                            selected = [];
+                            this.playTone("A5", "16n");
+                            render();
+                            if (solved.length === 4) this.markArcadeSolved("🎉 All 4 categories connected!");
+                        } else {
+                            this.playTone("C3", "16n");
+                            const fb = document.getElementById("arcade-feedback");
+                            if (fb) fb.textContent = "Not a matching group — try another combination!";
+                        }
+                    });
+                };
+                render();
+            }
+
+            _renderSquares(body, lv) {
+                const levels = [
+                    { grid: ["S","T","A","R","P","L","N","E","M","O","I","D","C","H","K","S"], valid: ["STAR", "PLAN", "LATE", "LINE", "MIND", "TIME", "STEM", "STEP", "STOP", "POST", "MOST", "HOST", "COST", "LAMP", "CAMP", "CHOP", "SHOP", "SHIP", "CHIP", "KIDS"], goal: 4 },
+                    { grid: ["B","R","A","V","E","T","O","N","G","L","I","D","S","H","E","P"], valid: ["BRAVE", "TONE", "GLIDE", "SHIP", "SHOP", "STOP", "STEP", "STEM", "ROSE", "NOSE", "LOSE", "BONE", "GONE", "DONE", "LEND", "SEND", "BEND", "TEND"], goal: 4 }
+                ];
+                const cfg = levels[lv % levels.length];
+                let picked = [];
+                const found = [];
+                const render = () => {
+                    const word = picked.map(i => cfg.grid[i]).join("");
+                    body.innerHTML = `
+                        <div class="space-y-3 text-center">
+                            <div class="flex justify-between text-xs font-extrabold"><span>Click letters to form 4+ letter words</span><span class="text-emerald-300">${found.length} / ${cfg.goal}</span></div>
+                            <div class="h-10 rounded-xl bg-white/10 flex items-center justify-center font-black text-lg tracking-widest">${word || "—"}</div>
+                            <div class="grid grid-cols-4 gap-2 max-w-[240px] mx-auto">
+                                ${cfg.grid.map((ch, i) => `<button id="sq-cell-${i}" data-idx="${i}" class="sq-cell h-12 rounded-xl font-black text-base ${picked.includes(i) ? "bg-emerald-500 text-white" : "bg-white/15 hover:bg-white/25"}">${ch}</button>`).join("")}
+                            </div>
+                            <div class="flex justify-center gap-2">
+                                <button id="sq-clear" class="px-4 py-2 rounded-xl bg-white/15 font-bold text-xs">Clear</button>
+                                <button id="sq-submit" class="btn-3d px-5 py-2 rounded-xl bg-emerald-500 text-white font-black text-xs">Submit Word</button>
+                            </div>
+                            <div class="flex flex-wrap justify-center gap-1.5">${found.map(w => `<span class="px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 text-xs font-bold">${w}</span>`).join("")}</div>
+                            <div id="arcade-feedback" class="text-xs font-extrabold opacity-80">Find ${cfg.goal} words from the 4×4 grid.</div>
+                        </div>
+                    `;
+                    document.querySelectorAll(".sq-cell").forEach(b => b.addEventListener("click", () => {
+                        const idx = Number(b.dataset.idx);
+                        if (!picked.includes(idx)) picked.push(idx);
+                        render();
+                    }));
+                    document.getElementById("sq-clear")?.addEventListener("click", () => { picked = []; render(); });
+                    document.getElementById("sq-submit")?.addEventListener("click", () => {
+                        const w = picked.map(i => cfg.grid[i]).join("");
+                        picked = [];
+                        if (cfg.valid.includes(w) && !found.includes(w)) {
+                            found.push(w);
+                            this.playTone("G5", "16n");
+                            render();
+                            if (found.length >= cfg.goal) this.markArcadeSolved(`🎉 Cleared Squares with ${found.length} words!`);
+                        } else {
+                            this.playTone("C3", "16n");
+                            render();
+                        }
+                    });
+                };
+                render();
+            }
+
+            _renderCombinations(body, lv) {
+                const levels = [
+                    { clusters: ["PL", "AN", "ET", "BR", "ID", "GE", "RO", "CK", "ST", "AR"], targets: ["PLANET", "BRIDGE", "ROCKET", "START", "PLAN", "STAR"] },
+                    { clusters: ["WA", "TE", "R", "MO", "UN", "TA", "IN", "FL", "OW", "ER"], targets: ["WATER", "MOUNTAIN", "FLOWER", "TOWER"] }
+                ];
+                const cfg = levels[lv % levels.length];
+                let selected = [];
+                const found = [];
+                const render = () => {
+                    const word = selected.map(i => cfg.clusters[i]).join("");
+                    body.innerHTML = `
+                        <div class="space-y-3 text-center">
+                            <div class="flex justify-between text-xs font-extrabold"><span>Combine clusters to forge words</span><span class="text-sky-300">${found.length} / 3 words</span></div>
+                            <div class="h-11 rounded-xl bg-white/10 flex items-center justify-center font-black text-lg tracking-widest">${word || "PICK CLUSTERS"}</div>
+                            <div class="flex flex-wrap justify-center gap-2">
+                                ${cfg.clusters.map((c, i) => `<button id="cb-chip-${i}" data-idx="${i}" class="cb-chip px-3.5 py-2 rounded-xl font-black text-sm ${selected.includes(i) ? "bg-sky-500 text-white" : "bg-white/15 hover:bg-white/25"}">${c}</button>`).join("")}
+                            </div>
+                            <div class="flex justify-center gap-2">
+                                <button id="cb-clear" class="px-4 py-2 rounded-xl bg-white/15 font-bold text-xs">Reset</button>
+                                <button id="cb-forge" class="btn-3d px-5 py-2 rounded-xl bg-sky-500 text-white font-black text-xs">Forge Word</button>
+                            </div>
+                            <div class="flex flex-wrap justify-center gap-1.5">${found.map(w => `<span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 text-xs font-bold">${w}</span>`).join("")}</div>
+                            <div id="arcade-feedback" class="text-xs font-extrabold opacity-80">Forge 3 valid words to advance!</div>
+                        </div>
+                    `;
+                    document.querySelectorAll(".cb-chip").forEach(b => b.addEventListener("click", () => {
+                        const idx = Number(b.dataset.idx);
+                        if (!selected.includes(idx)) selected.push(idx);
+                        render();
+                    }));
+                    document.getElementById("cb-clear")?.addEventListener("click", () => { selected = []; render(); });
+                    document.getElementById("cb-forge")?.addEventListener("click", () => {
+                        const w = selected.map(i => cfg.clusters[i]).join("");
+                        selected = [];
+                        if (cfg.targets.includes(w) && !found.includes(w)) {
+                            found.push(w);
+                            this.playTone("A5", "16n");
+                            render();
+                            if (found.length >= 3) this.markArcadeSolved(`⚒️ Forged ${found.join(", ")}!`);
+                        } else {
+                            this.playTone("C3", "16n");
+                            render();
+                        }
+                    });
+                };
+                render();
+            }
+
+            _renderWaffle(body, lv) {
+                const levels = [
+                    { solution: ["S","T","A","R","S","E"," ","O"," ","A","T","O","N","E","R","E"," ","A"," ","E","N","D","R","E","D"] },
+                    { solution: ["P","L","A","N","T","L"," ","R"," ","O","A","T","O","N","E","N"," ","S"," ","S","T","R","E","E","T"] }
+                ];
+                const sol = levels[lv % levels.length].solution;
+                const indices = sol.map((c, i) => (c !== " " ? i : -1)).filter(i => i >= 0);
+                const grid = [...sol];
+                // Deterministic swap pairs so it's solvable in <= 15 swaps
+                const swaps = [[1, 10], [3, 21], [5, 19], [12, 23], [14, 15], [7, 17]];
+                swaps.forEach(([a, b]) => { [grid[a], grid[b]] = [grid[b], grid[a]]; });
+                let pickedIdx = null;
+                let movesLeft = 15;
+
+                const render = () => {
+                    const solvedAll = indices.every(i => grid[i] === sol[i]);
+                    body.innerHTML = `
+                        <div class="space-y-3 text-center">
+                            <div class="flex justify-between text-xs font-extrabold"><span>Click 2 tiles to swap them</span><span class="text-amber-300">${movesLeft} swaps left</span></div>
+                            <div class="grid grid-cols-5 gap-1.5 max-w-[260px] mx-auto">
+                                ${grid.map((ch, i) => {
+                                    if (ch === " ") return `<div class="h-11 rounded-lg bg-transparent"></div>`;
+                                    const isExact = ch === sol[i];
+                                    const isPicked = pickedIdx === i;
+                                    const cls = isExact ? "bg-emerald-500 text-white" : "bg-amber-500/80 text-slate-950";
+                                    return `<button id="wf-cell-${i}" data-idx="${i}" class="wf-cell h-11 rounded-xl font-black text-base ${cls} ${isPicked ? "ring-4 ring-white scale-95" : ""}">${ch}</button>`;
+                                }).join("")}
+                            </div>
+                            <div id="arcade-feedback" class="text-xs font-extrabold opacity-80">Turn every tile green within 15 swaps!</div>
+                        </div>
+                    `;
+                    if (solvedAll) { this.markArcadeSolved(`🧇 Waffle solved with ${movesLeft} swaps remaining!`); return; }
+                    document.querySelectorAll(".wf-cell").forEach(b => b.addEventListener("click", () => {
+                        const idx = Number(b.dataset.idx);
+                        if (pickedIdx === null) { pickedIdx = idx; render(); return; }
+                        if (pickedIdx === idx) { pickedIdx = null; render(); return; }
+                        [grid[pickedIdx], grid[idx]] = [grid[idx], grid[pickedIdx]];
+                        pickedIdx = null;
+                        movesLeft = Math.max(0, movesLeft - 1);
+                        this.playTone("E5", "16n");
+                        render();
+                    }));
+                };
+                render();
+            }
+
+            _renderPhrazle(body, lv) {
+                const levels = [
+                    { phrase: "SOLAR SYSTEM", hint: "The Sun and everything orbiting it" },
+                    { phrase: "SHOOTING STAR", hint: "Bright meteor streaking across night sky" },
+                    { phrase: "PIECE OF CAKE", hint: "Idiom meaning very easy" }
+                ];
+                const cfg = levels[lv % levels.length];
+                const words = cfg.phrase.split(" ");
+                const history = [];
+                body.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="p-3 rounded-2xl bg-white/10 flex items-center justify-between gap-2">
+                            <span class="text-xs font-extrabold text-emerald-300">Hint: ${cfg.hint}</span>
+                            <span class="text-xs font-bold opacity-75">${words.map(w => w.length).join("-")} letters</span>
+                        </div>
+                        <div id="pz-history" class="space-y-2"></div>
+                        <div class="flex gap-2">
+                            <input id="pz-input" type="text" placeholder="Type ${words.length}-word phrase..." class="flex-1 px-4 py-2.5 rounded-2xl bg-white/90 text-slate-900 font-black uppercase tracking-wider outline-none" />
+                            <button id="pz-submit" class="btn-3d px-5 py-2.5 rounded-2xl bg-emerald-500 text-white font-black text-sm">Check</button>
+                        </div>
+                        <div id="arcade-feedback" class="text-xs font-extrabold opacity-80">Green = right spot • Amber = in phrase!</div>
+                    </div>
+                `;
+                const renderHistory = () => {
+                    const box = document.getElementById("pz-history");
+                    if (!box) return;
+                    box.innerHTML = history.map(guess => {
+                        const chars = guess.padEnd(cfg.phrase.length, " ").slice(0, cfg.phrase.length).split("");
+                        return `<div class="flex flex-wrap gap-1 justify-center">${chars.map((c, i) => {
+                            if (cfg.phrase[i] === " ") return `<span class="w-3"></span>`;
+                            const cls = c === cfg.phrase[i] ? "bg-emerald-500 text-white" : cfg.phrase.includes(c) ? "bg-amber-500 text-slate-950" : "bg-slate-600 text-white";
+                            return `<span class="w-7 h-8 rounded-lg ${cls} font-black text-xs flex items-center justify-center">${c}</span>`;
+                        }).join("")}</div>`;
+                    }).join("");
+                };
+                const submit = () => {
+                    const inp = document.getElementById("pz-input");
+                    const val = (inp?.value || "").trim().toUpperCase().replace(/\s+/g, " ");
+                    if (!val) return;
+                    history.push(val);
+                    if (inp) inp.value = "";
+                    renderHistory();
+                    if (val === cfg.phrase) this.markArcadeSolved(`🎉 Correct phrase: "${cfg.phrase}"!`);
+                    else this.playTone("C3", "16n");
+                };
+                document.getElementById("pz-submit")?.addEventListener("click", submit);
+                document.getElementById("pz-input")?.addEventListener("keydown", (e) => { if (e.key === "Enter") submit(); });
+            }
+
+            _renderWordSearch(body, lv) {
+                const levels = [
+                    { words: ["STAR", "MOON", "MARS", "SUN"], grid: ["S","T","A","R","X","Q","M","O","O","N","Z","P","M","A","R","S","W","L","K","S","U","N","V","B","J"] },
+                    { words: ["MATH", "CUBE", "ZERO", "PLUS"], grid: ["M","A","T","H","K","C","U","B","E","R","Z","E","R","O","L","P","L","U","S","W","X","Y","Z","Q","N"] }
+                ];
+                const cfg = levels[lv % levels.length];
+                let selected = [];
+                const found = [];
+                const foundCells = new Set();
+                const render = () => {
+                    body.innerHTML = `
+                        <div class="space-y-3 text-center">
+                            <div class="flex flex-wrap justify-center gap-2">${cfg.words.map(w => `<span class="px-2.5 py-1 rounded-lg text-xs font-black ${found.includes(w) ? "bg-emerald-500 text-white line-through" : "bg-white/15"}">${w}</span>`).join("")}</div>
+                            <div class="grid grid-cols-5 gap-1.5 max-w-[240px] mx-auto">
+                                ${cfg.grid.map((ch, i) => `<button id="ws-cell-${i}" data-idx="${i}" class="ws-cell h-11 rounded-xl font-black text-base ${selected.includes(i) ? "bg-sky-500 text-white" : foundCells.has(i) ? "bg-emerald-500/40 text-emerald-200" : "bg-white/15 hover:bg-white/25"}">${ch}</button>`).join("")}
+                            </div>
+                            <div class="flex justify-center gap-2">
+                                <button id="ws-clear" class="px-4 py-2 rounded-xl bg-white/15 font-bold text-xs">Clear</button>
+                                <button id="ws-check" class="btn-3d px-5 py-2 rounded-xl bg-sky-500 text-white font-black text-xs">Check Word</button>
+                            </div>
+                            <div id="arcade-feedback" class="text-xs font-extrabold opacity-80">Click letters of a hidden word in order, then click Check Word.</div>
+                        </div>
+                    `;
+                    document.querySelectorAll(".ws-cell").forEach(b => b.addEventListener("click", () => {
+                        const idx = Number(b.dataset.idx);
+                        if (!selected.includes(idx)) selected.push(idx);
+                        render();
+                    }));
+                    document.getElementById("ws-clear")?.addEventListener("click", () => { selected = []; render(); });
+                    document.getElementById("ws-check")?.addEventListener("click", () => {
+                        const w = selected.map(i => cfg.grid[i]).join("");
+                        if (cfg.words.includes(w) && !found.includes(w)) {
+                            found.push(w);
+                            selected.forEach(i => foundCells.add(i));
+                            selected = [];
+                            this.playTone("G5", "16n");
+                            render();
+                            if (found.length === cfg.words.length) this.markArcadeSolved("🔍 All hidden words found!");
+                        } else {
+                            selected = [];
+                            this.playTone("C3", "16n");
+                            render();
+                        }
+                    });
+                };
+                render();
+            }
+
+            _renderCrosswordle(body, lv) {
+                const levels = [
+                    { across: "EARTH", down: "SPACE", acrossClue: "Third planet from the Sun (5)", downClue: "Vast expanse beyond Earth's sky (5)" },
+                    { across: "GRAPH", down: "ANGLE", acrossClue: "Visual chart of points and lines (5)", downClue: "Space between two intersecting lines (5)" }
+                ];
+                const cfg = levels[lv % levels.length];
+                body.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="grid sm:grid-cols-2 gap-3">
+                            <div class="p-3 rounded-xl bg-white/10">
+                                <div class="text-[11px] font-black uppercase text-emerald-300">Across</div>
+                                <div class="text-xs font-bold mb-2">${cfg.acrossClue}</div>
+                                <input id="cw-across" type="text" maxlength="${cfg.across.length}" placeholder="${cfg.across.length} letters" class="w-full px-3 py-2 rounded-xl bg-white/90 text-slate-900 font-black uppercase tracking-widest outline-none" />
+                            </div>
+                            <div class="p-3 rounded-xl bg-white/10">
+                                <div class="text-[11px] font-black uppercase text-amber-300">Down</div>
+                                <div class="text-xs font-bold mb-2">${cfg.downClue}</div>
+                                <input id="cw-down" type="text" maxlength="${cfg.down.length}" placeholder="${cfg.down.length} letters" class="w-full px-3 py-2 rounded-xl bg-white/90 text-slate-900 font-black uppercase tracking-widest outline-none" />
+                            </div>
+                        </div>
+                        <button id="cw-verify" class="btn-3d w-full py-2.5 rounded-xl bg-indigo-500 text-white font-black text-sm">Check Crosswordle</button>
+                        <div id="arcade-feedback" class="text-center text-xs font-extrabold opacity-80">Solve both Across and Down words!</div>
+                    </div>
+                `;
+                document.getElementById("cw-verify")?.addEventListener("click", () => {
+                    const a = (document.getElementById("cw-across")?.value || "").trim().toUpperCase();
+                    const d = (document.getElementById("cw-down")?.value || "").trim().toUpperCase();
+                    if (a === cfg.across && d === cfg.down) {
+                        this.markArcadeSolved(`🎉 Crosswordle solved: ${cfg.across} × ${cfg.down}!`);
                     } else {
                         this.playTone("C3", "16n");
-                        if (fb) { fb.textContent = `Not quite ("${val || "..."}"). Try again!`; fb.className = "text-xs font-extrabold text-rose-400"; }
+                        const fb = document.getElementById("arcade-feedback");
+                        if (fb) fb.textContent = `Across: ${a === cfg.across ? "✅" : "❌"} • Down: ${d === cfg.down ? "✅" : "❌"}`;
                     }
+                });
+            }
+
+            _renderWeaver(body, lv) {
+                const levels = [
+                    { start: "COLD", end: "WARM", dict: new Set(["COLD","CORD","CARD","WARD","WARM","WORM","WORD","BOLD","FOLD","GOLD","HOLD","MOLD","SOLD","TOLD","WOOD","WOOL","FOOL","COOL","POOL","TOOL","LARD","HARD","BARD","YARD","WARS","CARS","BARS","FARM","HARM","CHARM"]) },
+                    { start: "HEAD", end: "TAIL", dict: new Set(["HEAD","HEAL","TEAL","TELL","TALL","TAIL","HEAT","SEAT","BEAT","NEAT","MEAT","PEAT","HELL","WELL","BELL","CELL","FELL","SELL","BALL","CALL","FALL","HALL","MALL","WALL","SAIL","RAIL","PAIL","MAIL","FAIL"]) }
+                ];
+                const cfg = levels[lv % levels.length];
+                const ladder = [cfg.start];
+                const diffOne = (a, b) => a.length === b.length && [...a].filter((c, i) => c !== b[i]).length === 1;
+                const render = () => {
+                    body.innerHTML = `
+                        <div class="space-y-3 text-center">
+                            <div class="flex items-center justify-center gap-3 text-sm font-black">
+                                <span class="px-3 py-1 rounded-xl bg-sky-500/20 text-sky-300">${cfg.start}</span>
+                                <span>→</span>
+                                <span class="px-3 py-1 rounded-xl bg-emerald-500/20 text-emerald-300">${cfg.end}</span>
+                            </div>
+                            <div class="flex flex-col items-center gap-1.5">
+                                ${ladder.map(w => `<div class="px-4 py-1.5 rounded-xl bg-white/15 font-mono font-black text-sm tracking-widest">${w}</div>`).join("")}
+                            </div>
+                            <div class="flex gap-2">
+                                <input id="wv-input" type="text" maxlength="${cfg.start.length}" placeholder="Change 1 letter..." class="flex-1 px-4 py-2.5 rounded-2xl bg-white/90 text-slate-900 font-black uppercase tracking-widest outline-none" />
+                                <button id="wv-step" class="btn-3d px-5 py-2.5 rounded-2xl bg-emerald-500 text-white font-black text-sm">Step</button>
+                            </div>
+                            <div id="arcade-feedback" class="text-xs font-extrabold opacity-80">Change exactly 1 letter per step from ${cfg.start} to ${cfg.end}.</div>
+                        </div>
+                    `;
+                    const step = () => {
+                        const inp = document.getElementById("wv-input");
+                        const w = (inp?.value || "").trim().toUpperCase();
+                        const prev = ladder[ladder.length - 1];
+                        const fb = document.getElementById("arcade-feedback");
+                        if (!diffOne(prev, w)) { if (fb) fb.textContent = `Must differ from ${prev} by exactly 1 letter!`; this.playTone("C3", "16n"); return; }
+                        if (!cfg.dict.has(w)) { if (fb) fb.textContent = `"${w}" is not in the ladder word list.`; this.playTone("C3", "16n"); return; }
+                        ladder.push(w);
+                        this.playTone("E5", "16n");
+                        render();
+                        if (w === cfg.end) this.markArcadeSolved(`🪜 Reached ${cfg.end} in ${ladder.length - 1} steps!`);
+                    };
+                    document.getElementById("wv-step")?.addEventListener("click", step);
+                    document.getElementById("wv-input")?.addEventListener("keydown", (e) => { if (e.key === "Enter") step(); });
                 };
-                document.getElementById("btn-arcade-submit")?.addEventListener("click", check);
-                document.getElementById("arcade-answer-input")?.addEventListener("keydown", (e) => { if (e.key === "Enter") check(); });
+                render();
+            }
+
+            _renderStrands(body, lv) {
+                const levels = [
+                    { theme: "Space Explorer", words: ["ORBIT", "COMET", "NOVA"], grid: ["O","R","B","I","T","C","O","M","E","T","N","O","V","A","X","S"] },
+                    { theme: "Ocean Life", words: ["WHALE", "CORAL", "SHARK"], grid: ["W","H","A","L","E","C","O","R","A","L","S","H","A","R","K","Z"] }
+                ];
+                const cfg = levels[lv % levels.length];
+                let picked = [];
+                const found = [];
+                const locked = new Set();
+                const render = () => {
+                    body.innerHTML = `
+                        <div class="space-y-3 text-center">
+                            <div class="text-xs font-extrabold text-sky-300">Theme: ${cfg.theme} (${found.length}/${cfg.words.length})</div>
+                            <div class="grid grid-cols-5 gap-1.5 max-w-[240px] mx-auto">
+                                ${cfg.grid.map((ch, i) => `<button id="st-cell-${i}" data-idx="${i}" class="st-cell h-11 rounded-xl font-black text-base ${picked.includes(i) ? "bg-sky-500 text-white" : locked.has(i) ? "bg-amber-500 text-slate-950" : "bg-white/15 hover:bg-white/25"}">${ch}</button>`).join("")}
+                            </div>
+                            <div class="flex justify-center gap-2">
+                                <button id="st-clear" class="px-4 py-2 rounded-xl bg-white/15 font-bold text-xs">Clear</button>
+                                <button id="st-submit" class="btn-3d px-5 py-2 rounded-xl bg-sky-500 text-white font-black text-xs">Submit Strand</button>
+                            </div>
+                            <div class="flex justify-center gap-1.5">${found.map(w => `<span class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 text-xs font-bold">${w}</span>`).join("")}</div>
+                            <div id="arcade-feedback" class="text-xs font-extrabold opacity-80">Find all ${cfg.words.length} theme words!</div>
+                        </div>
+                    `;
+                    document.querySelectorAll(".st-cell").forEach(b => b.addEventListener("click", () => {
+                        const idx = Number(b.dataset.idx);
+                        if (!picked.includes(idx)) picked.push(idx);
+                        render();
+                    }));
+                    document.getElementById("st-clear")?.addEventListener("click", () => { picked = []; render(); });
+                    document.getElementById("st-submit")?.addEventListener("click", () => {
+                        const w = picked.map(i => cfg.grid[i]).join("");
+                        if (cfg.words.includes(w) && !found.includes(w)) {
+                            found.push(w);
+                            picked.forEach(i => locked.add(i));
+                            picked = [];
+                            this.playTone("A5", "16n");
+                            render();
+                            if (found.length === cfg.words.length) this.markArcadeSolved(`🧵 All "${cfg.theme}" strands found!`);
+                        } else {
+                            picked = [];
+                            this.playTone("C3", "16n");
+                            render();
+                        }
+                    });
+                };
+                render();
             }
 
             initAudio() { try { this.synth = new Tone.PolySynth(Tone.Synth).toDestination(); this.synth.volume.value = -10; } catch {} }
