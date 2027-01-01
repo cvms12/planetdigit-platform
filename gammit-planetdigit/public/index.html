@@ -132,6 +132,7 @@
 
         body { background-color: var(--g-bg); color: var(--g-text); overflow-x: hidden; transition: background-color 0.35s ease, color 0.35s ease; }
         .theme-sidebar { background-color: var(--g-sidebar); border-color: var(--g-border); }
+        body.cb-student #sidebar, body.cb-student #sidebar-backdrop, body.cb-student header.glass-header { display: none !important; }
         .theme-card { background-color: var(--g-card); border-color: var(--g-border); }
         body.theme-light .text-white { color: var(--g-text) !important; }
         body.theme-light .text-slate-200, body.theme-light .text-slate-300 { color: #334155 !important; }
@@ -218,6 +219,7 @@
     </style>
 </head>
 <body data-portal-theme="nebula" class="min-h-screen flex flex-col lg:flex-row antialiased selection:bg-pink-500 selection:text-white">
+<script>if (new URLSearchParams(location.search).get('cbstudent') === '1') document.body.classList.add('cb-student');</script>
 
     <!-- Lightweight GPU Customizable 3D Backdrops -->
     <div id="backdrop-8d">
