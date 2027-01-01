@@ -313,6 +313,7 @@
                     this.blitzRemaining += 15 * newlySolved;
                     document.getElementById("blitz-score").textContent = this.blitzScore;
                     this.targets = this.pickTargets(1);
+                    if (window.__cbSync && !this._applyingSync) window.__cbSync.send({ type: 'arcade_targets', mode: this.mode, targets: this.targets });
                     this.guesses = [];
                     this.solvedBoards = [false];
                     this.solvedTurn = [null];
@@ -524,6 +525,7 @@
                 document.getElementById("active-mode-badge").textContent = `${cfg.name} • ${badgeSuffix}`;
 
                 this.targets = this.pickTargets(cfg.boards);
+                if (window.__cbSync && !this._applyingSync) window.__cbSync.send({ type: 'arcade_targets', mode: this.mode, targets: this.targets });
                 this.guesses = [];
                 this.currentInput = new Array(seqLen).fill("");
                 this.cursorPos = 0;
@@ -677,5 +679,17 @@
         window.addEventListener("load", () => { window.gammitArcade = new GammitArcadeEngine(); });
     </script>
     <script src="./js/gammit-auth.js?v=20261231a"></script>
+    <script src="https://cvms12.github.io/cobrowser/cb-mirror.js?v=20270101b"></script>
+    <script>
+      if (window.__cbSync) {
+        window.__cbSync.onReceive((st) => {
+          if (st?.type === 'arcade_targets' && Array.isArray(st.targets) && window.gammitArcade) {
+            window.gammitArcade._applyingSync = true;
+            window.gammitArcade.targets = st.targets.slice();
+            window.gammitArcade._applyingSync = false;
+          }
+        });
+      }
+    </script>
 </body>
 </html>
