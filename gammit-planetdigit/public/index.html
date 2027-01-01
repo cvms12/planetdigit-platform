@@ -1338,7 +1338,7 @@
             if (items.length === 0) { sec.classList.add('hidden'); return; }
             sec.classList.remove('hidden');
             grid.innerHTML = items.map(g => `
-                <div onclick="launchGame('${g.id}')" class="cursor-pointer theme-card border hover:border-cyan-400/50 rounded-2xl p-2.5 flex items-center gap-3 transition-all hover:-translate-y-0.5">
+                <div data-cb-no-click="1" onclick="launchGame('${g.id}')" class="cursor-pointer theme-card border hover:border-cyan-400/50 rounded-2xl p-2.5 flex items-center gap-3 transition-all hover:-translate-y-0.5">
                     <img src="${g.cover || './assets/covers/wordle.jpg'}" onerror="this.src='./assets/covers/wordle.jpg'" alt="${g.title}" class="w-14 h-10 rounded-xl object-cover shrink-0">
                     <div class="min-w-0">
                         <div class="font-display font-bold text-xs text-white truncate">${g.title}</div>
@@ -1450,7 +1450,7 @@
                 const isEmbed = game.launchMode === 'embed';
                 return `
                     <article class="game-card-3d group theme-card border hover:border-pink-500/50 rounded-2xl p-2.5 flex flex-col shadow-lg">
-                        <div onclick="launchGame('${game.id}')" class="relative aspect-[16/10] w-full rounded-xl overflow-hidden cursor-pointer mb-3 bg-black/40">
+                        <div data-cb-no-click="1" onclick="launchGame('${game.id}')" class="relative aspect-[16/10] w-full rounded-xl overflow-hidden cursor-pointer mb-3 bg-black/40">
                             ${game.cover ? `<img src="${game.cover}" loading="lazy" alt="${game.title}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">` : buildUniqueCardVisual(game)}
                             <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/20"></div>
                             <div class="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
@@ -1467,7 +1467,7 @@
                             </button>
                         </div>
 
-                        <div onclick="launchGame('${game.id}')" class="flex items-center justify-between gap-2 px-1 pb-1 mt-auto cursor-pointer">
+                        <div data-cb-no-click="1" onclick="launchGame('${game.id}')" class="flex items-center justify-between gap-2 px-1 pb-1 mt-auto cursor-pointer">
                             <div class="min-w-0">
                                 <h3 class="font-display font-bold text-sm text-white truncate group-hover:text-pink-400 transition-colors">${game.title}</h3>
                                 <p class="text-[11px] text-gammit-muted truncate">${game.studio}</p>
