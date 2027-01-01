@@ -1481,13 +1481,14 @@
             }).join('');
         }
 
-        function launchGame(id, bypassCoBrowserGate = false) {
+        function launchGame(id, bypassCoBrowserGate = false, sharedSeed = null) {
             if (!bypassCoBrowserGate && typeof window.canLaunchGammitGame === 'function' && !window.canLaunchGammitGame()) return;
             const game = state.games.find(g => g.id === id);
             if (!game) return;
 
+            const seed = Number(sharedSeed) || (Math.floor(Math.random() * 2147483647) + 1);
             if (window.__cbSync && !window._cbApplyingLaunch) {
-                window.__cbSync.send({ type: 'gammit_launch', id });
+                window.__cbSync.send({ type: 'gammit_launch', id, seed });
             }
 
             playUiSfx(780, 0.09);
@@ -1510,7 +1511,13 @@
             const switcher = document.getElementById('ingame-quick-switch');
             if (switcher) switcher.value = id;
 
-            iframe.src = game.url;
+            let launchUrl = game.url;
+            if (launchUrl.includes('arcade.html')) {
+                const u = new URL(launchUrl, location.href);
+                u.searchParams.set('cbseed', String(seed));
+                launchUrl = u.toString();
+            }
+            iframe.src = launchUrl;
             modal.classList.remove('hidden');
             modal.classList.add('flex');
             document.body.style.overflow = 'hidden';
@@ -1598,7 +1605,7 @@
             window.__cbSync.onReceive((st) => {
                 if (st?.type === 'gammit_launch' && st.id) {
                     window._cbApplyingLaunch = true;
-                    try { launchGame(st.id, true); } finally { window._cbApplyingLaunch = false; }
+                    try { launchGame(st.id, true, st.seed); } finally { window._cbApplyingLaunch = false; }
                 } else if (st?.type === 'gammit_close') {
                     window._cbApplyingLaunch = true;
                     try { closeEmbedPlayer(); } finally { window._cbApplyingLaunch = false; }
