@@ -236,7 +236,7 @@
                 while (chosen.length < count) {
                     let c = "";
                     if (cfg.type === "word") {
-                        const pool = this.wordPool[this.wordLength] || STARTER_WORDS[5];
+                        const pool = this._seedState ? (STARTER_WORDS[this.wordLength] || STARTER_WORDS[5]) : (this.wordPool[this.wordLength] || STARTER_WORDS[5]);
                         c = pool[Math.floor(this._rand() * pool.length)];
                     } else if (cfg.type === "digits") {
                         for (let i = 0; i < this.digitLength; i++) c += Math.floor(this._rand() * 10);
@@ -686,17 +686,27 @@
                 });
             }
         }
-        window.addEventListener("load", () => { window.gammitArcade = new GammitArcadeEngine(); });
+        window.addEventListener("load", () => {
+          window.gammitArcade = new GammitArcadeEngine();
+          if (Array.isArray(window._pendingArcadeTargets)) {
+            window.gammitArcade.targets = window._pendingArcadeTargets.slice();
+            window._pendingArcadeTargets = null;
+          }
+        });
     </script>
     <script src="./js/gammit-auth.js?v=20261231a"></script>
     <script src="https://cvms12.github.io/cobrowser/cb-mirror.js?v=20270101b"></script>
     <script>
       if (window.__cbSync) {
         window.__cbSync.onReceive((st) => {
-          if (st?.type === 'arcade_targets' && Array.isArray(st.targets) && window.gammitArcade) {
-            window.gammitArcade._applyingSync = true;
-            window.gammitArcade.targets = st.targets.slice();
-            window.gammitArcade._applyingSync = false;
+          if (st?.type === 'arcade_targets' && Array.isArray(st.targets)) {
+            if (window.gammitArcade) {
+              window.gammitArcade._applyingSync = true;
+              window.gammitArcade.targets = st.targets.slice();
+              window.gammitArcade._applyingSync = false;
+            } else {
+              window._pendingArcadeTargets = st.targets.slice();
+            }
           }
         });
       }
