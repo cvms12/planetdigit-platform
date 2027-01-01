@@ -1481,10 +1481,14 @@
             }).join('');
         }
 
-        function launchGame(id) {
-            if (typeof window.canLaunchGammitGame === 'function' && !window.canLaunchGammitGame()) return;
+        function launchGame(id, bypassCoBrowserGate = false) {
+            if (!bypassCoBrowserGate && typeof window.canLaunchGammitGame === 'function' && !window.canLaunchGammitGame()) return;
             const game = state.games.find(g => g.id === id);
             if (!game) return;
+
+            if (window.__cbSync && !window._cbApplyingLaunch) {
+                window.__cbSync.send({ type: 'gammit_launch', id });
+            }
 
             playUiSfx(780, 0.09);
             state.recentIds = [id, ...state.recentIds.filter(x => x !== id)].slice(0, 4);
@@ -1515,6 +1519,9 @@
         function quickSwitchGame(id) { if (id) launchGame(id); }
 
         function closeEmbedPlayer() {
+            if (window.__cbSync && !window._cbApplyingLaunch) {
+                window.__cbSync.send({ type: 'gammit_close' });
+            }
             playUiSfx(420, 0.07);
             if (typeof window.setGammitPlayingActive === 'function') window.setGammitPlayingActive(false);
             const modal = document.getElementById('embed-player-modal');
@@ -1585,6 +1592,18 @@
             toast.classList.remove('translate-y-20', 'opacity-0');
             clearTimeout(toastTimer);
             toastTimer = setTimeout(() => toast.classList.add('translate-y-20', 'opacity-0'), 3000);
+        }
+
+        if (window.__cbSync) {
+            window.__cbSync.onReceive((st) => {
+                if (st?.type === 'gammit_launch' && st.id) {
+                    window._cbApplyingLaunch = true;
+                    try { launchGame(st.id, true); } finally { window._cbApplyingLaunch = false; }
+                } else if (st?.type === 'gammit_close') {
+                    window._cbApplyingLaunch = true;
+                    try { closeEmbedPlayer(); } finally { window._cbApplyingLaunch = false; }
+                }
+            });
         }
     </script>
 </body>
