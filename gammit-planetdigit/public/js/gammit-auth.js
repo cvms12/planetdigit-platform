@@ -1025,4 +1025,70 @@
     }
     startTrialTimers();
   });
+
+  // CoBrowser Real-Time Activity Mirror (scroll + clicks when embedded inside CoBrowser)
+  if (window.self !== window.top) {
+    let cbReplaying = false;
+    let lastScrollPost = 0;
+    const getSelector = (el) => {
+      if (!el || el === document.body) return null;
+      if (el.id) return `#${CSS.escape(el.id)}`;
+      const parts = [];
+      let cur = el;
+      while (cur && cur.nodeType === 1 && cur !== document.body && parts.length < 5) {
+        let sel = cur.tagName.toLowerCase();
+        if (cur.id) { parts.unshift(`#${CSS.escape(cur.id)}`); break; }
+        const parent = cur.parentElement;
+        if (parent) {
+          const siblings = Array.from(parent.children).filter((c) => c.tagName === cur.tagName);
+          if (siblings.length > 1) sel += `:nth-of-type(${siblings.indexOf(cur) + 1})`;
+        }
+        parts.unshift(sel);
+        cur = parent;
+      }
+      return parts.join(' > ');
+    };
+    window.addEventListener('scroll', () => {
+      if (cbReplaying) return;
+      const now = performance.now();
+      if (now - lastScrollPost < 50) return;
+      lastScrollPost = now;
+      try { window.parent.postMessage({ type: 'CB_INNER_OUT', ev: { kind: 'scroll', x: window.scrollX, y: window.scrollY } }, '*'); } catch {}
+    }, { passive: true });
+    document.addEventListener('scroll', (e) => {
+      if (cbReplaying || e.target === document) return;
+      const now = performance.now();
+      if (now - lastScrollPost < 50) return;
+      lastScrollPost = now;
+      const sel = getSelector(e.target);
+      if (sel) {
+        try { window.parent.postMessage({ type: 'CB_INNER_OUT', ev: { kind: 'el_scroll', selector: sel, top: e.target.scrollTop, left: e.target.scrollLeft } }, '*'); } catch {}
+      }
+    }, { capture: true, passive: true });
+    document.addEventListener('click', (e) => {
+      if (cbReplaying) return;
+      const target = e.target.closest('button, a, [onclick], [data-nav], input, select') || e.target;
+      const sel = getSelector(target);
+      if (sel) {
+        try { window.parent.postMessage({ type: 'CB_INNER_OUT', ev: { kind: 'click', selector: sel } }, '*'); } catch {}
+      }
+    }, true);
+    window.addEventListener('message', (e) => {
+      const d = e.data;
+      if (!d || d.type !== 'CB_INNER_IN' || !d.ev) return;
+      cbReplaying = true;
+      try {
+        if (d.ev.kind === 'scroll') {
+          window.scrollTo({ top: Number(d.ev.y || 0), left: Number(d.ev.x || 0), behavior: 'auto' });
+        } else if (d.ev.kind === 'el_scroll' && d.ev.selector) {
+          const el = document.querySelector(d.ev.selector);
+          if (el) { el.scrollTop = Number(d.ev.top || 0); el.scrollLeft = Number(d.ev.left || 0); }
+        } else if (d.ev.kind === 'click' && d.ev.selector) {
+          const el = document.querySelector(d.ev.selector);
+          if (el) el.click();
+        }
+      } catch {}
+      setTimeout(() => { cbReplaying = false; }, 60);
+    });
+  }
 })();
