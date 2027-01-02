@@ -63,6 +63,15 @@ export default {
       const h = new Headers(upstream.headers);
       h.delete('x-frame-options');
       h.delete('content-security-policy');
+      const ct = (h.get('content-type') || '').toLowerCase();
+      if (ct.includes('text/html') && upstream.status === 200) {
+        let html = await upstream.text();
+        if (!html.includes('gammit-linked-guard.js')) {
+          html = html.replace(/<\/body>/i, '<script src="/js/gammit-linked-guard.js?v=20270102a"></script>\n</body>');
+        }
+        h.delete('content-length');
+        return new Response(html, { status: upstream.status, statusText: upstream.statusText, headers: h });
+      }
       return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers: h });
     }
 
