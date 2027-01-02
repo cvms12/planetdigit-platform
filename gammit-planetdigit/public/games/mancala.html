@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mancala - Gammit Mind</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Fredoka for the playful turn banner -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(180deg, #f3faf8 0%, #eaf3f1 100%);
+            color: #1f2937;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+            transition: background 0.6s ease, color 0.4s ease;
+        }
+        /* Live 8D Sky Backdrop */
+        #sky-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            overflow: hidden;
+            pointer-events: none;
+            background: linear-gradient(180deg, #7ec8e3 0%, #b8e4f0 48%, #eaf6f6 100%);
+            transition: background 0.8s ease;
+        }
+        body.theme-sunset #sky-backdrop {
+            background: linear-gradient(180deg, #3b2d68 0%, #b5547a 42%, #f4976c 78%, #fbd1a2 100%);
+        }
+        body.theme-night #sky-backdrop {
+            background: linear-gradient(180deg, #070b1a 0%, #101d3b 50%, #1d3557 100%);
+        }
+        body.theme-mint #sky-backdrop {
+            background: linear-gradient(180deg, #e6f7f2 0%, #f3faf8 60%, #e1f2ed 100%);
+        }
+        body.theme-night .status-text {
+            color: #e2e8f0;
+        }
+        .sky-cloud {
+            position: absolute;
+            border-radius: 9999px;
+            background: radial-gradient(circle at 40% 35%, rgba(255,255,255,0.92), rgba(255,255,255,0.35));
+            filter: blur(2px);
+            animation: driftCloud linear infinite;
+            opacity: 0.72;
+        }
+        body.theme-sunset .sky-cloud {
+            background: radial-gradient(circle at 40% 35%, rgba(255,214,186,0.75), rgba(226,112,130,0.22));
+        }
+        body.theme-night .sky-cloud {
+            background: radial-gradient(circle at 40% 35%, rgba(120,160,220,0.22), rgba(30,50,90,0.05));
+            opacity: 0.45;
+        }
+        @keyframes driftCloud {
+            from { transform: translateX(-25vw) translateZ(0); }
+            to   { transform: translateX(125vw) translateZ(0); }
+        }
+        .sky-orb {
+            position: absolute;
+            border-radius: 9999px;
+            pointer-events: none;
+            transition: all 0.8s ease;
+        }
+        #sky-sun-moon {
+            width: 110px;
+            height: 110px;
+            top: 9%;
+            right: 12%;
+            background: radial-gradient(circle at 35% 35%, #fffbe6 0%, #ffe066 55%, rgba(255,196,0,0) 100%);
+            box-shadow: 0 0 60px rgba(255, 224, 102, 0.75);
+            animation: floatOrb 7s ease-in-out infinite;
+        }
+        body.theme-sunset #sky-sun-moon {
+            top: 42%;
+            right: 22%;
+            background: radial-gradient(circle at 35% 35%, #fff0d4 0%, #ff7b54 60%, rgba(255,107,107,0) 100%);
+            box-shadow: 0 0 80px rgba(255, 123, 84, 0.85);
+        }
+        body.theme-night #sky-sun-moon {
+            top: 12%;
+            right: 16%;
+            width: 84px;
+            height: 84px;
+            background: radial-gradient(circle at 32% 32%, #ffffff 0%, #dbeafe 65%, #93c5fd 100%);
+            box-shadow: 0 0 45px rgba(191, 219, 254, 0.65);
+        }
+        body.theme-mint #sky-sun-moon {
+            opacity: 0.25;
+        }
+        @keyframes floatOrb {
+            0%, 100% { transform: translateY(0px) scale(1); }
+            50%      { transform: translateY(-12px) scale(1.04); }
+        }
+        .sky-star {
+            position: absolute;
+            border-radius: 9999px;
+            background: #ffffff;
+            opacity: 0;
+            animation: twinkle 3s ease-in-out infinite;
+        }
+        body.theme-night .sky-star { opacity: 0.85; }
+        body.theme-sunset .sky-star { opacity: 0.35; }
+        @keyframes twinkle {
+            0%, 100% { transform: scale(0.7); opacity: 0.35; }
+            50%      { transform: scale(1.25); opacity: 1; }
+        }
+        /* Board & Pits */
+        .mancala-board {
+            background:
+                linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(0, 0, 0, 0.06) 100%),
+                linear-gradient(145deg, #2b3440 0%, #1d242e 100%);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            box-shadow:
+                0 28px 55px -16px rgba(15, 23, 42, 0.35),
+                0 10px 24px -8px rgba(15, 23, 42, 0.2),
+                inset 0 1px 0 rgba(255, 255, 255, 0.22),
+                inset 0 -3px 8px rgba(0, 0, 0, 0.35);
+        }
+
+        .mancala-inner {
+            background: linear-gradient(145deg, #f3f6f8 0%, #e4eaef 100%);
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            box-shadow:
+                inset 0 2px 6px rgba(15, 23, 42, 0.12),
+                0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+
+        .pit-circle, .store-oval {
+            background: radial-gradient(circle at 50% 35%, #ffffff 0%, #f1f5f9 70%, #e2e8f0 100%);
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            box-shadow:
+                inset 0 6px 14px rgba(15, 23, 42, 0.12),
+                inset 0 -2px 4px rgba(255, 255, 255, 0.9),
+                0 2px 4px rgba(15, 23, 42, 0.05);
+            transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease, background 0.16s ease;
+        }
+
+        .pit-playable {
+            cursor: pointer;
+        }
+
+        .pit-playable:hover {
+            transform: translateY(-2px) scale(1.03);
+            box-shadow: 0 0 0 3px #119977, inset 0 4px 10px rgba(17, 153, 119, 0.14);
+        }
+
+        .pit-playable-p2 {
+            cursor: pointer;
+        }
+
+        .pit-playable-p2:hover {
+            transform: scale(1.03);
+            box-shadow: 0 0 0 3px #eb5e6b, inset 0 4px 10px rgba(235, 94, 107, 0.14);
+        }
+
+        .turn-banner.ai-turn {
+            color: #eb5e6b;
+        }
+
+        .turn-banner.game-over {
+            color: #0d9488;
+        }
+
+        /* Individual 3D Ball Seed */
+        .seed {
+            position: absolute;
+            border-radius: 9999px;
+            box-shadow:
+                inset -6px -7px 12px rgba(0, 0, 0, 0.52),
+                inset 4px 4px 9px rgba(255, 255, 255, 0.8),
+                inset 0 0 0 1px rgba(255, 255, 255, 0.28),
+                0 8px 14px rgba(15, 23, 42, 0.36),
+                0 3px 5px rgba(15, 23, 42, 0.24);
+            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+        }
+        .seed::after {
+            content: '';
+            position: absolute;
+            top: 13%;
+            left: 18%;
+            width: 34%;
+            height: 28%;
+            border-radius: 9999px;
+            background: radial-gradient(circle, rgba(255,255,255,0.98) 0%, rgba(255,255,255,0.45) 55%, rgba(255,255,255,0) 100%);
+            transform: rotate(-28deg);
+            pointer-events: none;
+        }
+        .seed::before {
+            content: '';
+            position: absolute;
+            bottom: 12%;
+            right: 16%;
+            width: 24%;
+            height: 16%;
+            border-radius: 9999px;
+            background: radial-gradient(circle, rgba(255,255,255,0.38) 0%, rgba(255,255,255,0) 100%);
+            transform: rotate(-24deg);
+            pointer-events: none;
+        }
+        /* Flying 3D ball for 8D arc movement */
+        .flying-ball {
+            position: fixed;
+            border-radius: 9999px;
+            z-index: 60;
+            pointer-events: none;
+            box-shadow:
+                inset -6px -7px 12px rgba(0, 0, 0, 0.48),
+                inset 4px 4px 9px rgba(255, 255, 255, 0.88),
+                0 18px 30px rgba(15, 23, 42, 0.42);
+            will-change: transform, left, top;
+        }
+        .flying-ball::after {
+            content: '';
+            position: absolute;
+            top: 14%;
+            left: 18%;
+            width: 34%;
+            height: 28%;
+            border-radius: 9999px;
+            background: radial-gradient(circle, rgba(255,255,255,0.98) 0%, rgba(255,255,255,0) 100%);
+            transform: rotate(-28deg);
+        }
+
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.24); }
+            100% { transform: scale(1); }
+        }
+        .score-pop {
+            animation: pop 0.28s ease-out;
+        }
+
+        .preview-badge {
+            pointer-events: none;
+            z-index: 20;
+            animation: floatBadge 0.18s ease-out;
+        }
+        @keyframes floatBadge {
+            from { opacity: 0; transform: translate(-50%, 6px) scale(0.85); }
+            to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+        }
+    </style>
+</head>
+<body class="theme-sky min-h-screen flex flex-col items-center justify-center px-3 py-6 sm:px-6">
+
+    <!-- Live 8D Sky Backdrop -->
+    <div id="sky-backdrop" aria-hidden="true">
+        <div id="sky-sun-moon" class="sky-orb"></div>
+        <div id="sky-clouds"></div>
+        <div id="sky-stars"></div>
+    </div>
+
+    <!-- Main Game Wrapper -->
+    <div class="w-full max-w-6xl flex flex-col items-center relative z-10 px-1 sm:px-3">
+
+        <!-- Top Controls Bar -->
+        <div class="w-full flex flex-wrap items-center justify-between gap-2 mb-3 px-2">
+            <!-- Player 2 (Gammit Mind / P2) Label -->
+            <div class="flex items-center gap-2.5 bg-white/80 backdrop-blur px-3 py-1.5 rounded-full shadow-sm border border-white">
+                <span class="inline-block w-3.5 h-3.5 rounded-full bg-[#eb5e6b] shadow-sm ring-2 ring-[#eb5e6b]/25"></span>
+                <span id="p2-label" class="font-bold text-sm text-[#2b3440]">Gammit Mind</span>
+                <span id="ai-thinking-dot" class="hidden text-xs font-semibold text-[#eb5e6b] animate-pulse">thinking...</span>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-wrap items-center gap-2">
+                <button id="btn-theme" class="px-3 py-1.5 rounded-full bg-white/90 text-xs font-semibold text-[#5a6573] shadow-sm border border-slate-200/80 hover:bg-white transition active:scale-95">
+                    🌤 Theme: <span id="theme-label" class="text-[#0ea5e9]">Sky</span>
+                </button>
+                <button id="btn-mode" class="px-3 py-1.5 rounded-full bg-white/90 text-xs font-semibold text-[#5a6573] shadow-sm border border-slate-200/80 hover:bg-white transition active:scale-95">
+                    Mode: <span id="mode-label" class="text-[#119977]">vs Gammit Mind</span>
+                </button>
+                <button id="btn-difficulty" class="px-3 py-1.5 rounded-full bg-white/90 text-xs font-semibold text-[#5a6573] shadow-sm border border-slate-200/80 hover:bg-white transition active:scale-95">
+                    AI: <span id="difficulty-label" class="text-[#119977]">Smart</span>
+                </button>
+                <button id="btn-sound" class="px-3 py-1.5 rounded-full bg-white/90 text-xs font-semibold text-[#5a6573] shadow-sm border border-slate-200/80 hover:bg-white transition active:scale-95" title="Toggle Sound">
+                    🔊 Sound
+                </button>
+                <button id="btn-restart" class="px-3 py-1.5 rounded-full bg-white/90 text-xs font-semibold text-[#5a6573] shadow-sm border border-slate-200/80 hover:bg-white transition active:scale-95">
+                    ↺ New Game
+                </button>
+            </div>
+        </div>
+
+        <!-- Playful Turn Banner -->
+        <div class="h-10 sm:h-12 flex items-center justify-center mb-2">
+            <h1 id="turn-banner" class="turn-banner text-2xl sm:text-4xl font-bold tracking-wide text-[#e11d74] opacity-0 transition-all duration-200" style="font-family: 'Fredoka', sans-serif; -webkit-text-stroke: 1.5px #1f2937; text-shadow: 0 3px 0 #1f2937;">
+                IT'S YOUR TURN!
+            </h1>
+        </div>
+
+        <!-- Mancala Board -->
+        <div class="mancala-board w-full rounded-[2.25rem] p-3 sm:p-6 shadow-2xl">
+            <div class="mancala-inner rounded-[1.75rem] p-3 sm:p-6">
+                <div class="grid grid-cols-8 gap-2 sm:gap-5 items-center">
+                    <div id="score-13" class="text-center font-extrabold text-2xl sm:text-3xl text-[#eb5e6b]">0</div>
+                    <div id="score-12" class="text-center font-bold text-lg sm:text-xl text-[#5a6573]">4</div>
+                    <div id="score-11" class="text-center font-bold text-lg sm:text-xl text-[#5a6573]">4</div>
+                    <div id="score-10" class="text-center font-bold text-lg sm:text-xl text-[#5a6573]">4</div>
+                    <div id="score-9" class="text-center font-bold text-lg sm:text-xl text-[#5a6573]">4</div>
+                    <div id="score-8" class="text-center font-bold text-lg sm:text-xl text-[#5a6573]">4</div>
+                    <div id="score-7" class="text-center font-bold text-lg sm:text-xl text-[#5a6573]">4</div>
+                    <div class="h-6"></div>
+
+                    <div id="pit-13" class="store-oval relative row-span-2 w-full h-44 sm:h-64 rounded-[2.25rem] overflow-hidden"></div>
+
+                    <div id="pit-12" class="pit-circle relative aspect-square w-full rounded-full"></div>
+                    <div id="pit-11" class="pit-circle relative aspect-square w-full rounded-full"></div>
+                    <div id="pit-10" class="pit-circle relative aspect-square w-full rounded-full"></div>
+                    <div id="pit-9" class="pit-circle relative aspect-square w-full rounded-full"></div>
+                    <div id="pit-8" class="pit-circle relative aspect-square w-full rounded-full"></div>
+                    <div id="pit-7" class="pit-circle relative aspect-square w-full rounded-full"></div>
+
+                    <div id="pit-6" class="store-oval relative row-span-2 w-full h-44 sm:h-64 rounded-[2.25rem] overflow-hidden"></div>
+
+                    <div id="pit-0" class="pit-circle relative aspect-square w-full rounded-full"></div>
+                    <div id="pit-1" class="pit-circle relative aspect-square w-full rounded-full"></div>
+                    <div id="pit-2" class="pit-circle relative aspect-square w-full rounded-full"></div>
+                    <div id="pit-3" class="pit-circle relative aspect-square w-full rounded-full"></div>
+                    <div id="pit-4" class="pit-circle relative aspect-square w-full rounded-full"></div>
+                    <div id="pit-5" class="pit-circle relative aspect-square w-full rounded-full"></div>
+
+                    <div class="h-6"></div>
+                    <div class="flex flex-col items-center">
+                        <span id="dot-0" class="w-2 h-2 rounded-full bg-[#119977] mb-0.5 transition-opacity"></span>
+                        <div id="score-0" class="text-center font-bold text-lg sm:text-xl text-[#5a6573]">4</div>
+                    </div>
+                    <div class="flex flex-col items-center">
+                        <span id="dot-1" class="w-2 h-2 rounded-full bg-[#119977] mb-0.5 transition-opacity"></span>
+                        <div id="score-1" class="text-center font-bold text-lg sm:text-xl text-[#5a6573]">4</div>
+                    </div>
+                    <div class="flex flex-col items-center">
+                        <span id="dot-2" class="w-2 h-2 rounded-full bg-[#119977] mb-0.5 transition-opacity"></span>
+                        <div id="score-2" class="text-center font-bold text-lg sm:text-xl text-[#5a6573]">4</div>
+                    </div>
+                    <div class="flex flex-col items-center">
+                        <span id="dot-3" class="w-2 h-2 rounded-full bg-[#119977] mb-0.5 transition-opacity"></span>
+                        <div id="score-3" class="text-center font-bold text-lg sm:text-xl text-[#5a6573]">4</div>
+                    </div>
+                    <div class="flex flex-col items-center">
+                        <span id="dot-4" class="w-2 h-2 rounded-full bg-[#119977] mb-0.5 transition-opacity"></span>
+                        <div id="score-4" class="text-center font-bold text-lg sm:text-xl text-[#5a6573]">4</div>
+                    </div>
+                    <div class="flex flex-col items-center">
+                        <span id="dot-5" class="w-2 h-2 rounded-full bg-[#119977] mb-0.5 transition-opacity"></span>
+                        <div id="score-5" class="text-center font-bold text-lg sm:text-xl text-[#5a6573]">4</div>
+                    </div>
+                    <div id="score-6" class="text-center font-extrabold text-2xl sm:text-3xl text-[#119977]">0</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Player 1 Label -->
+        <div class="w-full flex items-center justify-end mt-3 px-2">
+            <div class="flex items-center gap-2 bg-white/80 backdrop-blur px-3 py-1.5 rounded-full shadow-sm border border-white">
+                <span class="font-bold text-sm text-[#2b3440]">You</span>
+                <span class="inline-flex items-center justify-center w-5 h-5 rounded-md border-2 border-[#119977] bg-[#119977]/15">
+                    <span class="w-2.5 h-2.5 rounded-sm bg-[#119977]"></span>
+                </span>
+            </div>
+        </div>
+
+        <!-- Status Message -->
+        <p id="status-message" class="status-text mt-2 text-center text-sm font-medium text-[#5a6573] transition-colors">
+            Your turn against Gammit Mind. Point at a pit to preview, click to sow.
+        </p>
+    </div>
+
+    <script>
+        /* Gammit Co-Browser Deterministic PRNG */
+        (function(){
+          try {
+            var p = new URLSearchParams(window.location.search);
+            var s = parseInt(p.get('cbseed'), 10);
+            if (!isNaN(s) && s > 0) {
+              var a = (s >>> 0) || 1337;
+              Math.random = function() {
+                a |= 0; a = (a + 0x6D2B79F5) | 0;
+                var t = Math.imul(a ^ (a >>> 15), 1 | a);
+                t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+                return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+              };
+            }
+          } catch(e) {}
+        })();
+
+        const SEED_COLORS = ['#925e2e', '#6d7fbf', '#434a54', '#0f766e', '#b45309'];
+
+        let pits = [];
+        let seedVisuals = [];
+        let currentTurn = 'player';
+        let gameMode = 'ai';
+        let aiMode = 'smart';
+        let isAnimating = false;
+        let isGameOver = false;
+        let soundEnabled = true;
+
+        let audioCtx = null;
+        function ensureAudio() {
+            if (!soundEnabled) return null;
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) audioCtx = new AudioContextClass();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
+            return audioCtx;
+        }
+
+        function animateFlyingBall(fromPit, toPit, color, duration = 200) {
+            return new Promise(resolve => {
+                const fromEl = document.getElementById(`pit-${fromPit}`);
+                const toEl = document.getElementById(`pit-${toPit}`);
+                if (!fromEl || !toEl) return resolve();
+
+                const r1 = fromEl.getBoundingClientRect();
+                const r2 = toEl.getBoundingClientRect();
+                const x1 = r1.left + r1.width / 2;
+                const y1 = r1.top + r1.height / 2;
+                const x2 = r2.left + r2.width / 2;
+                const y2 = r2.top + r2.height / 2;
+
+                const ball = document.createElement('div');
+                ball.className = 'flying-ball';
+                const size = 26;
+                ball.style.width = `${size}px`;
+                ball.style.height = `${size}px`;
+                ball.style.background = `radial-gradient(circle at 32% 30%, #ffffff 0%, ${color} 42%, #18181b 100%)`;
+                document.body.appendChild(ball);
+
+                const startTime = performance.now();
+                const arcHeight = 46 + Math.hypot(x2 - x1, y2 - y1) * 0.12;
+
+                function frame(now) {
+                    const t = Math.min((now - startTime) / duration, 1);
+                    const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+                    const x = x1 + (x2 - x1) * ease;
+                    const y = y1 + (y2 - y1) * ease - Math.sin(t * Math.PI) * arcHeight;
+                    const scale = 1 + Math.sin(t * Math.PI) * 0.48;
+                    ball.style.left = `${x - size / 2}px`;
+                    ball.style.top = `${y - size / 2}px`;
+                    ball.style.transform = `scale(${scale})`;
+                    if (t < 1) {
+                        requestAnimationFrame(frame);
+                    } else {
+                        ball.remove();
+                        resolve();
+                    }
+                }
+                requestAnimationFrame(frame);
+            });
+        }
+
+        function initSkyBackdrop() {
+            const cloudsEl = document.getElementById('sky-clouds');
+            const starsEl = document.getElementById('sky-stars');
+            if (!cloudsEl || !starsEl) return;
+
+            cloudsEl.innerHTML = '';
+            for (let i = 0; i < 6; i++) {
+                const c = document.createElement('div');
+                c.className = 'sky-cloud';
+                const w = 140 + Math.random() * 180;
+                c.style.width = `${w}px`;
+                c.style.height = `${w * 0.42}px`;
+                c.style.top = `${6 + Math.random() * 58}%`;
+                c.style.left = `-${w}px`;
+                c.style.animationDuration = `${26 + Math.random() * 26}s`;
+                c.style.animationDelay = `-${Math.random() * 26}s`;
+                cloudsEl.appendChild(c);
+            }
+
+            starsEl.innerHTML = '';
+            for (let i = 0; i < 42; i++) {
+                const s = document.createElement('div');
+                s.className = 'sky-star';
+                const size = 1.5 + Math.random() * 2.5;
+                s.style.width = `${size}px`;
+                s.style.height = `${size}px`;
+                s.style.top = `${Math.random() * 72}%`;
+                s.style.left = `${Math.random() * 100}%`;
+                s.style.animationDelay = `${Math.random() * 3}s`;
+                s.style.animationDuration = `${2.2 + Math.random() * 2.8}s`;
+                starsEl.appendChild(s);
+            }
+        }
+
+        function playTone(freq, duration = 0.1, type = 'sine', volume = 0.09, delay = 0) {
+            const ctx = ensureAudio();
+            if (!ctx) return;
+            try {
+                const start = ctx.currentTime + delay;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, start);
+                gain.gain.setValueAtTime(0.001, start);
+                gain.gain.linearRampToValueAtTime(volume, start + 0.012);
+                gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(start);
+                osc.stop(start + duration + 0.02);
+            } catch (e) {}
+        }
+
+        function playSowSound(step) {
+            const scale = [392.00, 440.00, 493.88, 587.33, 659.25, 783.99, 880.00];
+            const freq = scale[step % scale.length];
+            playTone(freq, 0.09, 'sine', 0.11);
+            playTone(freq * 2, 0.05, 'triangle', 0.035);
+        }
+
+        function playCaptureSound() {
+            playTone(523.25, 0.18, 'sine', 0.12, 0);
+            playTone(659.25, 0.2, 'sine', 0.12, 0.08);
+            playTone(783.99, 0.26, 'triangle', 0.1, 0.16);
+            playTone(1046.50, 0.32, 'sine', 0.08, 0.22);
+        }
+
+        function playFreeTurnSound() {
+            playTone(587.33, 0.14, 'sine', 0.11, 0);
+            playTone(783.99, 0.22, 'triangle', 0.09, 0.09);
+        }
+
+        function playGameOverSound(didWin) {
+            if (didWin) {
+                playTone(523.25, 0.18, 'triangle', 0.1, 0);
+                playTone(659.25, 0.18, 'triangle', 0.1, 0.12);
+                playTone(783.99, 0.22, 'triangle', 0.1, 0.24);
+                playTone(1046.50, 0.4, 'sine', 0.12, 0.36);
+            } else {
+                playTone(392.00, 0.2, 'sine', 0.1, 0);
+                playTone(349.23, 0.25, 'sine', 0.1, 0.14);
+                playTone(293.66, 0.38, 'sine', 0.09, 0.28);
+            }
+        }
+
+        function createSeedObj() {
+            const color = SEED_COLORS[Math.floor(Math.random() * SEED_COLORS.length)];
+            const angle = Math.random() * Math.PI * 2;
+            const dist = Math.sqrt(Math.random()) * 24;
+            const size = 22 + Math.random() * 6;
+            return {
+                color,
+                x: 50 + Math.cos(angle) * dist,
+                y: 50 + Math.sin(angle) * dist,
+                size
+            };
+        }
+
+        function createStoreSeedObj() {
+            const color = SEED_COLORS[Math.floor(Math.random() * SEED_COLORS.length)];
+            return {
+                color,
+                x: 22 + Math.random() * 56,
+                y: 12 + Math.random() * 76,
+                size: 18 + Math.random() * 6
+            };
+        }
+
+        function initGame() {
+            pits = [4, 4, 4, 4, 4, 4, 0, 4, 4, 4, 4, 4, 4, 0];
+            seedVisuals = Array.from({ length: 14 }, (_, idx) => {
+                const count = pits[idx];
+                const arr = [];
+                for (let i = 0; i < count; i++) {
+                    arr.push(idx === 6 || idx === 13 ? createStoreSeedObj() : createSeedObj());
+                }
+                return arr;
+            });
+
+            currentTurn = 'player';
+            isAnimating = false;
+            isGameOver = false;
+
+            clearHighlights();
+            const p2Label = document.getElementById('p2-label');
+            if (p2Label) p2Label.textContent = gameMode === '2p' ? 'Player 2' : 'Gammit Mind';
+            document.getElementById('btn-difficulty').classList.toggle('hidden', gameMode === '2p');
+
+            if (gameMode === '2p') {
+                updateBanner("IT'S YOUR TURN!", 'player', true);
+                setStatus('Local 2 Player — Player 1 (bottom) starts. Click a pit to sow.');
+            } else {
+                updateBanner('', 'player', false);
+                setStatus('Your turn against Gammit Mind. Point at a pit to preview, click to sow.');
+            }
+            renderBoard();
+        }
+
+        function renderBoard() {
+            for (let i = 0; i < 14; i++) {
+                const scoreEl = document.getElementById(`score-${i}`);
+                if (scoreEl) scoreEl.textContent = pits[i];
+
+                const pitEl = document.getElementById(`pit-${i}`);
+                if (!pitEl) continue;
+
+                const existingBadges = Array.from(pitEl.querySelectorAll('.preview-badge'));
+                pitEl.innerHTML = '';
+                existingBadges.forEach(b => pitEl.appendChild(b));
+
+                const seeds = seedVisuals[i] || [];
+                seeds.forEach(seed => {
+                    const dot = document.createElement('div');
+                    dot.className = 'seed';
+                    dot.style.background = `radial-gradient(circle at 32% 30%, rgba(255,255,255,0.85) 0%, ${seed.color} 45%, #111827 100%)`;
+                    dot.style.width = `${seed.size}%`;
+                    dot.style.height = (i === 6 || i === 13) ? `${seed.size * 0.42}%` : `${seed.size}%`;
+                    dot.style.left = `${seed.x}%`;
+                    dot.style.top = `${seed.y}%`;
+                    dot.style.transform = 'translate(-50%, -50%)';
+                    pitEl.appendChild(dot);
+                });
+
+                if (i >= 0 && i <= 5) {
+                    const canPlay = currentTurn === 'player' && !isAnimating && !isGameOver && pits[i] > 0;
+                    pitEl.classList.toggle('pit-playable', canPlay);
+                    const greenDot = document.getElementById(`dot-${i}`);
+                    if (greenDot) {
+                        greenDot.style.opacity = canPlay ? '1' : '0';
+                    }
+                }
+
+                if (i >= 7 && i <= 12) {
+                    const canPlayP2 = gameMode === '2p' && currentTurn === 'ai' && !isAnimating && !isGameOver && pits[i] > 0;
+                    pitEl.classList.toggle('pit-playable-p2', canPlayP2);
+                }
+            }
+        }
+
+        function updateBanner(text, mode = 'player', visible = true) {
+            const banner = document.getElementById('turn-banner');
+            banner.textContent = text;
+            banner.classList.remove('ai-turn', 'game-over');
+            if (mode === 'ai') banner.classList.add('ai-turn');
+            if (mode === 'gameover') banner.classList.add('game-over');
+            banner.style.opacity = visible && text ? '1' : '0';
+            banner.style.transform = visible && text ? 'scale(1)' : 'scale(0.92)';
+
+            const dot = document.getElementById('ai-thinking-dot');
+            if (dot) dot.classList.toggle('hidden', gameMode === '2p' || mode !== 'ai' || isGameOver);
+        }
+
+        function setStatus(msg) {
+            document.getElementById('status-message').textContent = msg;
+        }
+
+        function animateScorePop(idx) {
+            const el = document.getElementById(`score-${idx}`);
+            if (!el) return;
+            el.classList.remove('score-pop');
+            void el.offsetWidth;
+            el.classList.add('score-pop');
+        }
+
+        function simulateMove(pitIndex, turn) {
+            let seeds = pits[pitIndex];
+            if (seeds === 0) return null;
+
+            const skipStore = turn === 'player' ? 13 : 6;
+            const myStore = turn === 'player' ? 6 : 13;
+            const visited = [];
+            let cur = pitIndex;
+
+            while (seeds > 0) {
+                cur = (cur + 1) % 14;
+                if (cur === skipStore) continue;
+                visited.push(cur);
+                seeds--;
+            }
+
+            const lastPit = cur;
+            const isFreeTurn = lastPit === myStore;
+            const isOwnPit = turn === 'player' ? (lastPit >= 0 && lastPit <= 5) : (lastPit >= 7 && lastPit <= 12);
+            const oppositePit = 12 - lastPit;
+            const isCapture = isOwnPit && (pits[lastPit] === 0 || (visited.filter(v => v === lastPit).length === 1 && pits[lastPit] === 0)) && pits[oppositePit] > 0;
+
+            return { visited, lastPit, isFreeTurn, isCapture, oppositePit };
+        }
+
+        function clearHighlights() {
+            for (let i = 0; i < 14; i++) {
+                const pitEl = document.getElementById(`pit-${i}`);
+                if (!pitEl) continue;
+                pitEl.classList.remove('pit-highlight-target', 'pit-highlight-capture', 'pit-highlight-sow');
+            }
+            document.querySelectorAll('.preview-badge').forEach(b => b.remove());
+        }
+
+        function showBadge(pitIndex, text, colorClass) {
+            const pitEl = document.getElementById(`pit-${pitIndex}`);
+            if (!pitEl) return;
+            const badge = document.createElement('div');
+            badge.className = `preview-badge absolute top-1 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded-full text-[10px] font-bold text-white shadow ${colorClass}`;
+            badge.textContent = text;
+            pitEl.appendChild(badge);
+        }
+
+        function handleHover(pitIndex) {
+            if (isAnimating || isGameOver || pits[pitIndex] === 0) return;
+            const isP1Pit = pitIndex >= 0 && pitIndex <= 5;
+            const isP2Pit = pitIndex >= 7 && pitIndex <= 12;
+
+            if (isP1Pit && currentTurn !== 'player') return;
+            if (isP2Pit && !(gameMode === '2p' && currentTurn === 'ai')) return;
+
+            clearHighlights();
+            const simTurn = isP1Pit ? 'player' : 'ai';
+            const sim = simulateMove(pitIndex, simTurn);
+            if (!sim) return;
+
+            sim.visited.forEach(idx => {
+                if (idx !== sim.lastPit) {
+                    document.getElementById(`pit-${idx}`)?.classList.add('pit-highlight-sow');
+                }
+            });
+
+            if (sim.isCapture) {
+                document.getElementById(`pit-${sim.lastPit}`)?.classList.add('pit-highlight-capture');
+                document.getElementById(`pit-${sim.oppositePit}`)?.classList.add('pit-highlight-capture');
+                showBadge(sim.lastPit, 'CAPTURE', 'bg-[#f43f5e]');
+            } else if (sim.isFreeTurn) {
+                document.getElementById(`pit-${sim.lastPit}`)?.classList.add('pit-highlight-target');
+                showBadge(sim.lastPit, 'FREE!', 'bg-[#10b981]');
+            } else {
+                document.getElementById(`pit-${sim.lastPit}`)?.classList.add('pit-highlight-target');
+                showBadge(sim.lastPit, '+1', 'bg-[#10b981]');
+            }
+        }
+
+        const sleep = (ms) => new Promise(res => setTimeout(res, ms));
+
+        async function executeMove(pitIndex) {
+            if (isAnimating || isGameOver) return;
+            if (pits[pitIndex] === 0) return;
+
+            isAnimating = true;
+            clearHighlights();
+
+            const myStore = currentTurn === 'player' ? 6 : 13;
+            const skipStore = currentTurn === 'player' ? 13 : 6;
+            const handSeeds = seedVisuals[pitIndex].slice();
+            let seedsCount = pits[pitIndex];
+
+            pits[pitIndex] = 0;
+            seedVisuals[pitIndex] = [];
+            renderBoard();
+            animateScorePop(pitIndex);
+
+            let cur = pitIndex;
+            let step = 0;
+
+            while (seedsCount > 0) {
+                const prevPit = cur;
+                cur = (cur + 1) % 14;
+                if (cur === skipStore) continue;
+
+                const movedSeed = handSeeds.pop() || (cur === 6 || cur === 13 ? createStoreSeedObj() : createSeedObj());
+                const s = (cur === 6 || cur === 13) ? createStoreSeedObj() : createSeedObj();
+                movedSeed.x = s.x;
+                movedSeed.y = s.y;
+
+                await animateFlyingBall(prevPit, cur, movedSeed.color, 190);
+                pits[cur]++;
+                seedVisuals[cur].push(movedSeed);
+                playSowSound(step++);
+                renderBoard();
+                animateScorePop(cur);
+                seedsCount--;
+            }
+
+            const isOwnPit = currentTurn === 'player' ? (cur >= 0 && cur <= 5) : (cur >= 7 && cur <= 12);
+            const oppositePit = 12 - cur;
+            const freeTurn = (cur === myStore);
+
+            if (isOwnPit && pits[cur] === 1 && pits[oppositePit] > 0) {
+                await sleep(220);
+                const captured = pits[oppositePit] + pits[cur];
+                pits[oppositePit] = 0;
+                pits[cur] = 0;
+
+                const movedToStore = seedVisuals[oppositePit].concat(seedVisuals[cur]);
+                seedVisuals[oppositePit] = [];
+                seedVisuals[cur] = [];
+
+                movedToStore.forEach(seed => {
+                    const s = createStoreSeedObj();
+                    seed.x = s.x;
+                    seed.y = s.y;
+                    seedVisuals[myStore].push(seed);
+                });
+
+                pits[myStore] += captured;
+                playCaptureSound();
+                renderBoard();
+                animateScorePop(myStore);
+                const oppName = gameMode === '2p' ? 'Player 2' : 'Gammit Mind';
+                setStatus(currentTurn === 'player'
+                    ? `Nice! You captured ${captured} seeds!`
+                    : `${oppName} captured ${captured} seeds!`);
+            }
+
+            if (checkGameOver()) {
+                isAnimating = false;
+                return;
+            }
+
+            const oppName = gameMode === '2p' ? 'Player 2' : 'Gammit Mind';
+            if (freeTurn) {
+                playFreeTurnSound();
+                isAnimating = false;
+                renderBoard();
+                if (currentTurn === 'player') {
+                    updateBanner(gameMode === '2p' ? "IT'S YOUR TURN!" : '', 'player', gameMode === '2p');
+                    setStatus('Landed in your store! Free turn — go again.');
+                } else if (gameMode === '2p') {
+                    updateBanner('', 'ai', false);
+                    setStatus('Player 2 landed in their store! Free turn — go again.');
+                } else {
+                    updateBanner('', 'ai', false);
+                    setStatus(`${oppName} landed in its store and gets another turn...`);
+                    setTimeout(aiPlay, 750);
+                }
+            } else {
+                currentTurn = currentTurn === 'player' ? 'ai' : 'player';
+                isAnimating = false;
+                renderBoard();
+                if (currentTurn === 'player') {
+                    updateBanner(gameMode === '2p' ? "IT'S YOUR TURN!" : '', 'player', gameMode === '2p');
+                    setStatus('Your turn. Point at a pit to see where its seeds land, click to sow.');
+                } else if (gameMode === '2p') {
+                    updateBanner('', 'ai', false);
+                    setStatus("Player 2's turn (top row). Click a pit to sow.");
+                } else {
+                    updateBanner('', 'ai', false);
+                    setStatus(`${oppName} is deciding its move...`);
+                    setTimeout(aiPlay, 650);
+                }
+            }
+        }
+
+        function aiPlay() {
+            if (gameMode === '2p' || isGameOver || currentTurn !== 'ai' || isAnimating) return;
+
+            const validPits = [];
+            for (let i = 7; i <= 12; i++) {
+                if (pits[i] > 0) validPits.push(i);
+            }
+            if (validPits.length === 0) return;
+
+            let chosen = validPits[Math.floor(Math.random() * validPits.length)];
+            if (aiMode === 'smart') {
+                let bestScore = -999;
+                for (const pit of validPits) {
+                    const sim = simulateMove(pit, 'ai');
+                    let score = pits[pit] * 0.2;
+                    if (sim.isFreeTurn) score += 10;
+                    if (sim.isCapture) score += pits[sim.oppositePit] + 4;
+                    if (score > bestScore) {
+                        bestScore = score;
+                        chosen = pit;
+                    }
+                }
+            }
+
+            executeMove(chosen);
+        }
+
+        function checkGameOver() {
+            const playerEmpty = pits.slice(0, 6).every(v => v === 0);
+            const aiEmpty = pits.slice(7, 13).every(v => v === 0);
+            if (!playerEmpty && !aiEmpty) return false;
+
+            isGameOver = true;
+
+            if (!playerEmpty) {
+                for (let i = 0; i <= 5; i++) {
+                    pits[6] += pits[i];
+                    pits[i] = 0;
+                    seedVisuals[i].forEach(seed => {
+                        const s = createStoreSeedObj();
+                        seed.x = s.x;
+                        seed.y = s.y;
+                        seedVisuals[6].push(seed);
+                    });
+                    seedVisuals[i] = [];
+                }
+            }
+            if (!aiEmpty) {
+                for (let i = 7; i <= 12; i++) {
+                    pits[13] += pits[i];
+                    pits[i] = 0;
+                    seedVisuals[i].forEach(seed => {
+                        const s = createStoreSeedObj();
+                        seed.x = s.x;
+                        seed.y = s.y;
+                        seedVisuals[13].push(seed);
+                    });
+                    seedVisuals[i] = [];
+                }
+            }
+
+            renderBoard();
+            animateScorePop(6);
+            animateScorePop(13);
+
+            const oppName = gameMode === '2p' ? 'Player 2' : 'Gammit Mind';
+            if (pits[6] > pits[13]) {
+                playGameOverSound(true);
+                updateBanner('YOU WIN!', 'gameover', true);
+                setStatus(`Game Over! You beat ${oppName} ${pits[6]} to ${pits[13]}.`);
+            } else if (pits[13] > pits[6]) {
+                playGameOverSound(false);
+                updateBanner(`${oppName.toUpperCase()} WINS!`, 'ai', true);
+                setStatus(`Game Over! ${oppName} won ${pits[13]} to ${pits[6]}.`);
+            } else {
+                playGameOverSound(true);
+                updateBanner("IT'S A TIE!", 'gameover', true);
+                setStatus(`Game Over! Tied at ${pits[6]} - ${pits[13]}.`);
+            }
+            return true;
+        }
+
+        for (let i = 0; i <= 5; i++) {
+            const pitEl = document.getElementById(`pit-${i}`);
+            pitEl.addEventListener('mouseenter', () => handleHover(i));
+            pitEl.addEventListener('mouseleave', clearHighlights);
+            pitEl.addEventListener('click', () => {
+                if (currentTurn === 'player' && !isAnimating && !isGameOver && pits[i] > 0) {
+                    executeMove(i);
+                }
+            });
+        }
+
+        for (let i = 7; i <= 12; i++) {
+            const pitEl = document.getElementById(`pit-${i}`);
+            pitEl.addEventListener('mouseenter', () => handleHover(i));
+            pitEl.addEventListener('mouseleave', clearHighlights);
+            pitEl.addEventListener('click', () => {
+                if (gameMode === '2p' && currentTurn === 'ai' && !isAnimating && !isGameOver && pits[i] > 0) {
+                    executeMove(i);
+                }
+            });
+        }
+
+        const THEMES = [
+            { id: 'theme-sky',    label: 'Sky',    icon: '🌤', color: 'text-[#0ea5e9]' },
+            { id: 'theme-sunset', label: 'Sunset', icon: '🌇', color: 'text-[#f97316]' },
+            { id: 'theme-night',  label: 'Night',  icon: '🌙', color: 'text-[#6366f1]' },
+            { id: 'theme-mint',   label: 'Mint',   icon: '🍃', color: 'text-[#119977]' }
+        ];
+        let themeIndex = 0;
+
+        document.getElementById('btn-theme').addEventListener('click', () => {
+            themeIndex = (themeIndex + 1) % THEMES.length;
+            const t = THEMES[themeIndex];
+            document.body.classList.remove('theme-sky', 'theme-sunset', 'theme-night', 'theme-mint');
+            document.body.classList.add(t.id);
+            const btn = document.getElementById('btn-theme');
+            btn.innerHTML = `${t.icon} Theme: <span id="theme-label" class="${t.color}">${t.label}</span>`;
+        });
+
+        document.getElementById('btn-mode').addEventListener('click', () => {
+            gameMode = gameMode === 'ai' ? '2p' : 'ai';
+            const modeLabel = document.getElementById('mode-label');
+            modeLabel.textContent = gameMode === 'ai' ? 'vs Gammit Mind' : 'Local 2P';
+            initGame();
+        });
+
+        document.getElementById('btn-restart').addEventListener('click', initGame);
+
+        document.getElementById('btn-sound').addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            document.getElementById('btn-sound').textContent = soundEnabled ? '🔊 Sound' : '🔇 Muted';
+        });
+
+        document.getElementById('btn-difficulty').addEventListener('click', () => {
+            aiMode = aiMode === 'smart' ? 'easy' : 'smart';
+            const label = document.getElementById('difficulty-label');
+            label.textContent = aiMode === 'smart' ? 'Smart' : 'Easy';
+            label.className = aiMode === 'smart' ? 'text-[#119977]' : 'text-[#5a6573]';
+        });
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', () => { initSkyBackdrop(); initGame(); });
+        } else {
+            initSkyBackdrop();
+            initGame();
+        }
+    </script>
+    <script src="https://cvms12.github.io/cobrowser/cb-mirror.js?v=20270101b"></script>
+</body>
+</html>
