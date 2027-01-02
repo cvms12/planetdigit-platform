@@ -15,6 +15,7 @@ function createMockD1() {
   const rateLimits = new Map(); // rate_key -> row
   const gcCaps = new Map(); // `${user_id}|${hour_bucket}` -> row
   const gcWithdrawals = []; // rows
+  const emailOtps = []; // rows
 
   // Seed default code
   codes.set('GAMMIT-PRO-30D', {
@@ -204,6 +205,38 @@ function createMockD1() {
     if (s.startsWith('INSERT INTO gc_withdrawals')) {
       const [id, user_id, email, coins_amount, currency, fiat_value, gift_card_type, payout_month, created_at] = params;
       gcWithdrawals.push({ id, user_id, email, coins_amount, currency, fiat_value, gift_card_type, status: 'scheduled_1st', payout_month, created_at });
+      return { ok: true };
+    }
+    if (s.startsWith('SELECT created_at FROM email_otps WHERE email = ?')) {
+      const rows = emailOtps.filter(r => r.email === params[0]).sort((a, b) => b.created_at - a.created_at);
+      return { first: rows[0] ? { created_at: rows[0].created_at } : null };
+    }
+    if (s.startsWith('SELECT COUNT(*) AS cnt FROM email_otps WHERE email = ? AND created_at >=')) {
+      const cnt = emailOtps.filter(r => r.email === params[0] && r.created_at >= params[1]).length;
+      return { first: { cnt } };
+    }
+    if (s.startsWith('INSERT INTO email_otps')) {
+      if (params.length === 4) {
+        const [id, email, expires_at, created_at] = params;
+        emailOtps.push({ id, email, purpose: 'mathipie_verify', otp_hash: 'external', expires_at, created_at, used_at: null });
+      } else {
+        const [id, email, purpose, otp_hash, expires_at, created_at] = params;
+        emailOtps.push({ id, email, purpose, otp_hash, expires_at, created_at, used_at: null });
+      }
+      return { ok: true };
+    }
+    if (s.startsWith('SELECT id, otp_hash, expires_at FROM email_otps')) {
+      const rows = emailOtps.filter(r => r.email === params[0] && r.purpose === params[1] && !r.used_at).sort((a, b) => b.created_at - a.created_at);
+      return { first: rows[0] || null };
+    }
+    if (s.startsWith('UPDATE email_otps SET used_at = ? WHERE id = ?')) {
+      const row = emailOtps.find(r => r.id === params[1]);
+      if (row) row.used_at = params[0];
+      return { ok: true };
+    }
+    if (s.startsWith('DELETE FROM email_otps WHERE id = ?')) {
+      const idx = emailOtps.findIndex(r => r.id === params[0]);
+      if (idx >= 0) emailOtps.splice(idx, 1);
       return { ok: true };
     }
     throw new Error(`Unhandled SQL in mock: ${s}`);
@@ -402,4 +435,44 @@ test('Gumroad webhook generates subscription code and auto-unlocks matching user
   assert.equal(pingData.ok, true);
   assert.ok(pingData.code.startsWith('GUM-'));
   assert.equal(pingData.autoUnlocked, true);
+});
+
+test('OTP system enforces max 1 per day and max 2 per month', async () => {
+  const env = createEnv();
+  env.DEMO_OTP_MODE = 'true';
+
+  const r1 = await worker.fetch(new Request('https://gammit.planetdigit.com/api/auth/register/request-otp', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ displayName: 'OTP User', email: 'otpuser@example.com', password: 'password123' }),
+  }), env);
+  assert.equal(r1.status, 200);
+
+  // Second request same day must be blocked (1/day)
+  const r2 = await worker.fetch(new Request('https://gammit.planetdigit.com/api/auth/register/request-otp', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ displayName: 'OTP User', email: 'otpuser@example.com', password: 'password123' }),
+  }), env);
+  assert.equal(r2.status, 429);
+  const d2 = await r2.json();
+  assert.match(d2.error, /1 per day/i);
+
+  // Two OTPs earlier this month (2+ days ago) must block a 3rd OTP this month (2/month)
+  const now = Math.floor(Date.now() / 1000);
+  const d = new Date(now * 1000);
+  const monthStart = Math.floor(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) / 1000);
+  await env.DB.prepare('INSERT INTO email_otps (id, email, purpose, otp_hash, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+    .bind('m1', 'monthcap@example.com', 'signup', 'h1', monthStart + 600, monthStart + 10).run();
+  await env.DB.prepare('INSERT INTO email_otps (id, email, purpose, otp_hash, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+    .bind('m2', 'monthcap@example.com', 'signup', 'h2', monthStart + 1200, monthStart + 20).run();
+
+  const r3 = await worker.fetch(new Request('https://gammit.planetdigit.com/api/auth/register/request-otp', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ displayName: 'Month Cap', email: 'monthcap@example.com', password: 'password123' }),
+  }), env);
+  assert.equal(r3.status, 429);
+  const d3 = await r3.json();
+  assert.match(d3.error, /2 per month/i);
 });
