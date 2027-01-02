@@ -40,13 +40,23 @@ export default {
     }
 
     // Proxy hosted partner/multiplayer apps under gammit.planetdigit.com/<app>/
-    const PROXIED_APPS = ['/sbc-2', '/oceanic-tic-tac-toe', '/cosmicwordle', '/sky-chess', '/connect4-II', '/frostbie-hoops', '/crypto-hack'];
-    const matchedApp = PROXIED_APPS.find(p => url.pathname === p || url.pathname.startsWith(p + '/'));
+    const PROXIED_APPS = [
+      { prefix: '/sbc-2', upstream: '/sbc-2' },
+      { prefix: '/oceanic-tic-tac-toe', upstream: '/oceanic-tic-tac-toe' },
+      { prefix: '/cosmicwordle', upstream: '/cosmicwordle' },
+      { prefix: '/sky-chess', upstream: '/sky-chess' },
+      { prefix: '/connect4', upstream: '/connect4-II' },
+      { prefix: '/connect4-II', upstream: '/connect4-II' },
+      { prefix: '/frostbie-hoops', upstream: '/frostbie-hoops' },
+      { prefix: '/crypto-hack', upstream: '/crypto-hack' },
+    ];
+    const matchedApp = PROXIED_APPS.find(p => url.pathname === p.prefix || url.pathname.startsWith(p.prefix + '/'));
     if (matchedApp) {
-      if (url.pathname === matchedApp) {
-        return Response.redirect(`${url.origin}${matchedApp}/${url.search}`, 301);
+      if (url.pathname === matchedApp.prefix) {
+        return Response.redirect(`${url.origin}${matchedApp.prefix}/${url.search}`, 301);
       }
-      const upstream = await fetch(`https://cvms12.github.io${url.pathname}${url.search}`, {
+      const restPath = url.pathname.slice(matchedApp.prefix.length);
+      const upstream = await fetch(`https://cvms12.github.io${matchedApp.upstream}${restPath}${url.search}`, {
         method: request.method,
         headers: { 'User-Agent': request.headers.get('User-Agent') || 'Gammit-Edge-Proxy' },
       });
