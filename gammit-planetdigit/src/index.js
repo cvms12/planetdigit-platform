@@ -39,6 +39,23 @@ export default {
       return new Response(resp.body, { status: resp.status, statusText: resp.statusText, headers: h });
     }
 
+    // Proxy hosted partner/multiplayer apps under gammit.planetdigit.com/<app>/
+    const PROXIED_APPS = ['/sbc-2', '/oceanic-tic-tac-toe', '/cosmicwordle', '/sky-chess', '/connect4-II', '/frostbie-hoops', '/crypto-hack'];
+    const matchedApp = PROXIED_APPS.find(p => url.pathname === p || url.pathname.startsWith(p + '/'));
+    if (matchedApp) {
+      if (url.pathname === matchedApp) {
+        return Response.redirect(`${url.origin}${matchedApp}/${url.search}`, 301);
+      }
+      const upstream = await fetch(`https://cvms12.github.io${url.pathname}${url.search}`, {
+        method: request.method,
+        headers: { 'User-Agent': request.headers.get('User-Agent') || 'Gammit-Edge-Proxy' },
+      });
+      const h = new Headers(upstream.headers);
+      h.delete('x-frame-options');
+      h.delete('content-security-policy');
+      return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers: h });
+    }
+
     // Serve static files smoothly from Cloudflare's edge CDN
     if (env.ASSETS) {
       const assetResponse = await env.ASSETS.fetch(request);
