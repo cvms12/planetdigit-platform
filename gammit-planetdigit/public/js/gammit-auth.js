@@ -834,7 +834,7 @@
     if (pwBtn) pwBtn.className = isPw ? 'py-1.5 rounded-lg bg-indigo-600 text-white transition' : 'py-1.5 rounded-lg text-slate-400 hover:text-white transition';
     if (pwBox) pwBox.classList.toggle('hidden', !isPw);
     if (otpBox) otpBox.classList.add('hidden');
-    if (subBtn) subBtn.textContent = isPw ? 'Verify with Password & Unlock' : 'Send Verification OTP';
+    if (subBtn) subBtn.textContent = isPw ? 'Verify with Password & Unlock' : 'Send Verification OTP (1/day, max 2/mo)';
     showAuthError('');
   };
 
@@ -881,7 +881,7 @@
     if (otpBox) otpBox.classList.add('hidden');
     if (otpInput) otpInput.value = '';
     if (pwInput) pwInput.value = '';
-    if (btn) btn.textContent = mathipieVerifyMode === 'password' ? 'Verify with Password & Unlock' : 'Send Verification OTP';
+    if (btn) btn.textContent = mathipieVerifyMode === 'password' ? 'Verify with Password & Unlock' : 'Send Verification OTP (1/day, max 2/mo)';
     await postSignInFlow('Mathipie Student Verified! Unlimited access unlocked.');
   };
 
