@@ -595,6 +595,7 @@
       document.body.setAttribute('data-portal-theme', theme);
       document.body.classList.toggle('theme-light', lightThemes.includes(theme));
       try { localStorage.setItem('gammit_hub_theme_v1', theme); } catch {}
+      try { document.getElementById('hub-iframe')?.contentWindow?.postMessage({ type: 'GAMMIT_THEME_SYNC', theme }, '*'); } catch {}
     }
 
     function set3DBackdrop(mode) {
@@ -608,6 +609,7 @@
       const sel = document.getElementById('backdrop-3d-select');
       if (sel && sel.value !== mode) sel.value = mode;
       try { localStorage.setItem('gammit_hub_backdrop_v1', mode); } catch {}
+      try { document.getElementById('hub-iframe')?.contentWindow?.postMessage({ type: 'GAMMIT_THEME_SYNC', backdrop: mode }, '*'); } catch {}
     }
 
     function updateSyncDot() {
