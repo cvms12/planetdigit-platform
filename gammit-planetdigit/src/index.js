@@ -14,6 +14,7 @@ const SESSION_TTL_SECONDS = 60 * 60 * 24 * 14; // 14 days
 const DEVICE_TTL_SECONDS = 60 * 60 * 24 * 365; // 1 year
 const DEFAULT_DAILY_TRIAL_SECONDS = 900; // 15 minutes
 const GAMMIT_OTP_COOLDOWN_SECONDS = 86400; // 24 hours (1 OTP/day/account)
+const GAMMIT_OTP_MAX_PER_MONTH = 2; // Max 2 OTPs per UTC month per account
 const GAMMIT_OTP_TTL_SECONDS = 600; // 10 minutes
 const GC_PER_RUPEE = 10000; // 10,000 GCs = Re 1
 const GC_MAX_PER_HOUR = 10000; // Max 10,000 Gammit Coins per hour across all games
@@ -326,11 +327,23 @@ async function handleApiRequest(request, url, env) {
       const password = String(body?.password || '');
       if (!isValidEmail(email)) return json({ error: 'Please enter a valid Mathipie student email.' }, 400);
 
+      const isRequestingOtp = !otp && !password;
+      if (isRequestingOtp) {
+        const quota = await checkGammitOtpQuota(env, email, now);
+        if (!quota.ok) return json(quota, quota.status || 429);
+      }
+
       const verification = await verifyMathipieStudent(email, env, otp, password);
       if (!verification.isStudent || !verification.active) {
         return json({ error: verification.error || 'Email not found as an active Mathipie student.' }, 403);
       }
       if (verification.otpRequired) {
+        if (isRequestingOtp) {
+          await env.DB.prepare(
+            `INSERT INTO email_otps (id, email, purpose, otp_hash, expires_at, created_at)
+             VALUES (?, ?, 'mathipie_verify', 'external', ?, ?)`
+          ).bind(crypto.randomUUID(), email, now + GAMMIT_OTP_TTL_SECONDS, now).run().catch(() => {});
+        }
         return json({
           otpRequired: true,
           message: verification.message || 'A 6-digit OTP has been sent to your Mathipie email.',
@@ -1246,7 +1259,7 @@ async function recordCoinsEarned(db, user, requestedAmount, now, eventType, game
   return { credited, eventType, gameId, ...status };
 }
 
-async function issueGammitEmailOtp(env, email, purpose, now, secret) {
+async function checkGammitOtpQuota(env, email, now) {
   const lastOtp = await env.DB.prepare(
     'SELECT created_at FROM email_otps WHERE email = ? ORDER BY created_at DESC LIMIT 1'
   ).bind(email).first();
@@ -1258,9 +1271,33 @@ async function issueGammitEmailOtp(env, email, purpose, now, secret) {
       status: 429,
       retryAfterSeconds,
       nextAllowedAt: Number(lastOtp.created_at) + GAMMIT_OTP_COOLDOWN_SECONDS,
-      error: 'OTP limit reached (1 per 24 hours).',
+      error: 'OTP limit reached (max 1 per day, 2 per month).',
     };
   }
+
+  const d = new Date(now * 1000);
+  const monthStart = Math.floor(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) / 1000);
+  const nextMonthStart = Math.floor(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) / 1000);
+  const monthRow = await env.DB.prepare(
+    'SELECT COUNT(*) AS cnt FROM email_otps WHERE email = ? AND created_at >= ?'
+  ).bind(email, monthStart).first();
+
+  if (Number(monthRow?.cnt || 0) >= GAMMIT_OTP_MAX_PER_MONTH) {
+    return {
+      ok: false,
+      status: 429,
+      retryAfterSeconds: Math.max(60, nextMonthStart - now),
+      nextAllowedAt: nextMonthStart,
+      error: 'Monthly OTP limit reached (max 2 per month, 1 per day).',
+    };
+  }
+
+  return { ok: true };
+}
+
+async function issueGammitEmailOtp(env, email, purpose, now, secret) {
+  const quota = await checkGammitOtpQuota(env, email, now);
+  if (!quota.ok) return quota;
 
   const arr = new Uint32Array(1);
   crypto.getRandomValues(arr);

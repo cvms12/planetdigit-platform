@@ -430,7 +430,7 @@
           <label class="block text-xs font-semibold text-slate-300 mb-1">Registered Email</label>
           <input type="email" id="reset-email" required placeholder="you@example.com" class="w-full bg-gammit-input border border-white/10 focus:border-pink-500 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-white">
         </div>
-        <button type="button" id="reset-send-otp-btn" onclick="requestGammitResetOtp()" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white transition">Send Reset OTP (1/day)</button>
+        <button type="button" id="reset-send-otp-btn" onclick="requestGammitResetOtp()" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white transition">Send Reset OTP (1/day, max 2/mo)</button>
         <div id="reset-otp-timer" class="hidden text-[11px] font-mono font-bold text-amber-300 text-center"></div>
         <div id="reset-otp-box" class="hidden space-y-3">
           <div>
@@ -461,7 +461,7 @@
           <label class="block text-xs font-semibold text-slate-300 mb-1">Referral's Email <span class="text-gammit-muted font-normal">(Optional — active Pro subscriber; both get 10,000 GCs)</span></label>
           <input type="email" id="reg-referral-email" placeholder="pro-friend@example.com" class="w-full bg-gammit-input border border-white/10 focus:border-pink-500 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-white">
         </div>
-        <button type="button" id="reg-send-otp-btn" onclick="requestGammitSignupOtp()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white shadow-lg transition">Send Email Verification OTP</button>
+        <button type="button" id="reg-send-otp-btn" onclick="requestGammitSignupOtp()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white shadow-lg transition">Send Email Verification OTP (1/day, max 2/mo)</button>
         <div id="reg-otp-timer" class="hidden text-[11px] font-mono font-bold text-amber-300 text-center"></div>
         <div id="reg-otp-box" class="hidden space-y-3">
           <div>
