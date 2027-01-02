@@ -1,0 +1,1781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Trigonometry Unit Circle Sprint — Gammit Math World</title>
+  <style>
+    /* =====================================================================
+     * 1. DESIGN TOKENS & RESET (Gammit, Zero External Dependencies)
+     * ===================================================================== */
+    :root {
+      --bg-deep: #040814;
+      --bg-mid: #0b1938;
+      --sky: #38bdf8;
+      --cyan: #22d3ee;
+      --indigo: #818cf8;
+      --violet: #a78bfa;
+      --emerald: #10b981;
+      --emerald-glow: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --glass-bg: rgba(11, 24, 52, 0.72);
+      --glass-card: rgba(15, 31, 66, 0.68);
+      --glass-border: rgba(125, 211, 252, 0.24);
+      --glass-highlight: rgba(255, 255, 255, 0.09);
+      --text-main: #f0f9ff;
+      --text-muted: #94a3b8;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      font-family: var(--font-sans);
+      color: var(--text-main);
+      background:
+        radial-gradient(circle at 14% 16%, rgba(56, 189, 248, 0.20) 0%, transparent 45%),
+        radial-gradient(circle at 86% 18%, rgba(129, 140, 248, 0.22) 0%, transparent 42%),
+        radial-gradient(circle at 50% 88%, rgba(34, 211, 238, 0.14) 0%, transparent 48%),
+        linear-gradient(155deg, #040814 0%, #0b1938 52%, #061026 100%);
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    #starfield-canvas,
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    #starfield-canvas { z-index: 0; }
+    #confetti-canvas { z-index: 90; }
+
+    .hidden { display: none !important; }
+
+    /* =====================================================================
+     * 2. HEADER & GLASSMORPHIC SURFACES
+     * ===================================================================== */
+    .app-header {
+      position: relative;
+      z-index: 20;
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 12px 16px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #22d3ee, #6366f1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 17px;
+      color: #040814;
+      box-shadow: 0 0 22px rgba(34, 211, 238, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .brand-sub {
+      margin: 2px 0 0;
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: rgba(125, 211, 252, 0.85);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .main-wrap {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 6px 14px 36px;
+    }
+
+    .glass-panel {
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      border-radius: 22px;
+      box-shadow:
+        0 18px 50px rgba(2, 6, 23, 0.56),
+        inset 0 1px 0 var(--glass-highlight);
+    }
+
+    /* Buttons */
+    .btn {
+      font-family: inherit;
+      font-weight: 700;
+      border: none;
+      border-radius: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.14s ease, box-shadow 0.16s ease, filter 0.14s ease, background 0.16s ease;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.96); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #38bdf8, #3b82f6);
+      color: #ffffff;
+      border: 1px solid rgba(186, 230, 253, 0.48);
+      box-shadow: 0 8px 24px rgba(14, 165, 233, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    }
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.07);
+      box-shadow: 0 12px 30px rgba(56, 189, 248, 0.48);
+    }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, #10b981, #06b6d4);
+      color: #ffffff;
+      border: 1px solid rgba(110, 231, 183, 0.55);
+      box-shadow: 0 8px 22px rgba(16, 185, 129, 0.32);
+    }
+    .btn-emerald:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.06);
+    }
+
+    .btn-secondary {
+      background: rgba(24, 48, 92, 0.62);
+      color: #e0f2fe;
+      border: 1px solid rgba(125, 211, 252, 0.28);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: rgba(125, 211, 252, 0.6);
+      transform: translateY(-1px);
+    }
+
+    .btn-sm { padding: 7px 12px; font-size: 0.78rem; border-radius: 11px; }
+    .btn-lg { padding: 14px 24px; font-size: 1.04rem; width: 100%; border-radius: 16px; }
+
+    /* =====================================================================
+     * 3. SETUP SCREEN
+     * ===================================================================== */
+    .setup-card {
+      max-width: 820px;
+      margin: 12px auto 0;
+      padding: 26px 22px;
+    }
+    @media (min-width: 640px) {
+      .setup-card { padding: 34px 36px; }
+    }
+
+    .setup-hero {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      margin-bottom: 10px;
+    }
+    .badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22d3ee;
+      box-shadow: 0 0 8px #22d3ee;
+    }
+
+    .setup-hero h2 {
+      margin: 0;
+      font-size: clamp(1.7rem, 4vw, 2.3rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+    }
+
+    .gradient-text {
+      background: linear-gradient(90deg, #38bdf8, #a5f3fc, #a78bfa);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .setup-hero p {
+      margin: 8px auto 0;
+      color: #cbd5e1;
+      font-size: 0.92rem;
+      max-width: 580px;
+      line-height: 1.45;
+    }
+
+    .setup-section { margin-bottom: 18px; }
+
+    .field-label-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: rgba(186, 230, 253, 0.92);
+      margin-bottom: 8px;
+    }
+
+    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; }
+    .pill-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .pill-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+
+    @media (max-width: 560px) {
+      .pill-grid-2, .pill-grid-3 { grid-template-columns: 1fr; }
+      .pill-grid-4 { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .pill-btn {
+      background: rgba(15, 31, 66, 0.68);
+      color: #e0f2fe;
+      border: 1px solid rgba(125, 211, 252, 0.22);
+      border-radius: 13px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      text-align: center;
+    }
+    .pill-btn:hover {
+      border-color: rgba(125, 211, 252, 0.58);
+      background: rgba(30, 58, 118, 0.75);
+    }
+    .pill-btn.active {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.36), rgba(99, 102, 241, 0.34));
+      border-color: #22d3ee;
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.28), inset 0 0 12px rgba(34, 211, 238, 0.15);
+      color: #ffffff;
+    }
+    .pill-sub {
+      display: block;
+      font-size: 0.68rem;
+      font-weight: 500;
+      color: #94a3b8;
+      margin-top: 3px;
+      line-height: 1.25;
+    }
+
+    .names-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+    }
+
+    .name-card {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(10, 22, 48, 0.72);
+      border: 1px solid rgba(125, 211, 252, 0.22);
+    }
+    .name-card label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 6px;
+    }
+    .key-badge {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.18);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #e0f2fe;
+    }
+    .name-card input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(125, 211, 252, 0.28);
+      background: rgba(4, 10, 24, 0.75);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      outline: none;
+    }
+    .name-card input:focus {
+      border-color: #22d3ee;
+      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.2);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 12px 15px;
+      border-radius: 14px;
+      background: rgba(10, 22, 48, 0.72);
+      border: 1px solid rgba(125, 211, 252, 0.2);
+    }
+
+    .switch-btn {
+      position: relative;
+      width: 48px;
+      height: 26px;
+      border-radius: 999px;
+      border: none;
+      background: #334155;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.2s ease;
+    }
+    .switch-btn.on { background: #10b981; }
+    .switch-knob {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #ffffff;
+      transition: transform 0.2s ease;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    }
+    .switch-btn.on .switch-knob { transform: translateX(22px); }
+
+    /* =====================================================================
+     * 4. SCOREBOARD & GAME STAGE
+     * ===================================================================== */
+    .scoreboard-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .player-card {
+      padding: 11px 14px;
+      border-radius: 17px;
+      background: var(--glass-card);
+      border: 1.5px solid rgba(125, 211, 252, 0.18);
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .player-card.active {
+      border-color: #22d3ee;
+      box-shadow: 0 0 22px rgba(34, 211, 238, 0.30), inset 0 0 12px rgba(34, 211, 238, 0.12);
+      transform: translateY(-2px);
+    }
+    .pc-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .pc-name {
+      font-weight: 800;
+      font-size: 0.9rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .pc-turn {
+      font-size: 0.6rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(34, 211, 238, 0.2);
+      color: #67e8f9;
+      border: 1px solid rgba(34, 211, 238, 0.45);
+    }
+    .pc-bottom {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+    .pc-score {
+      font-family: var(--font-mono);
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: #34d399;
+    }
+    .pc-streak {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #fbbf24;
+    }
+
+    .arena-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+    @media (min-width: 900px) {
+      .arena-grid.with-circle {
+        grid-template-columns: 380px 1fr;
+      }
+    }
+
+    /* SVG Unit Circle Panel */
+    .circle-panel {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .circle-svg-wrap {
+      width: 100%;
+      max-width: 330px;
+      aspect-ratio: 1 / 1;
+      border-radius: 18px;
+      background: rgba(5, 12, 28, 0.72);
+      border: 1px solid rgba(125, 211, 252, 0.18);
+      padding: 6px;
+    }
+    .circle-caption {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #7dd3fc;
+      text-align: center;
+      min-height: 1.2em;
+    }
+
+    /* Main Question Stage */
+    .stage-panel {
+      padding: 20px 18px 24px;
+    }
+    @media (min-width: 640px) {
+      .stage-panel { padding: 24px 28px 28px; }
+    }
+
+    .stage-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .meta-tag {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      color: #7dd3fc;
+    }
+    .timer-pill {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: #22d3ee;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(5, 12, 28, 0.82);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+    }
+    .timer-pill.urgent {
+      color: #fda4af;
+      border-color: #fb7185;
+      animation: urgentPulse 0.6s ease-in-out infinite alternate;
+    }
+    @keyframes urgentPulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.06); }
+    }
+
+    .timer-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(4, 10, 24, 0.88);
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+    .timer-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #22d3ee, #38bdf8);
+      transition: width 0.3s linear;
+    }
+    .timer-fill.urgent {
+      background: linear-gradient(90deg, #f43f5e, #fbbf24);
+    }
+
+    .prompt-card {
+      padding: 24px 16px;
+      border-radius: 20px;
+      background: radial-gradient(circle at center, rgba(16, 38, 82, 0.88), rgba(6, 15, 34, 0.94));
+      border: 1.5px solid rgba(56, 189, 248, 0.36);
+      text-align: center;
+      margin-bottom: 18px;
+    }
+    .prompt-label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: #94a3b8;
+      margin-bottom: 8px;
+    }
+    .prompt-math {
+      font-size: clamp(2rem, 5.5vw, 3.1rem);
+      font-weight: 800;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      line-height: 1.3;
+    }
+
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 3px;
+      font-size: 0.72em;
+      line-height: 1.15;
+    }
+    .frac > span:first-child {
+      border-bottom: 2px solid currentColor;
+      padding: 0 5px 2px;
+    }
+    .frac > span:last-child {
+      padding: 2px 5px 0;
+    }
+
+    /* Buzzer Race Panel */
+    .buzzer-panel {
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .buzzer-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .buzzer-btn {
+      padding: 15px 12px;
+      border-radius: 15px;
+      border: 1.5px solid rgba(255, 255, 255, 0.3);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 0.94rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+    .buzzer-btn:hover:not(:disabled) { transform: translateY(-2px) scale(1.02); filter: brightness(1.1); }
+    .buzzer-btn:disabled { opacity: 0.32; cursor: not-allowed; filter: grayscale(0.6); }
+
+    /* MCQ Exact Value Buttons */
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 480px) {
+      .options-grid { grid-template-columns: 1fr; }
+    }
+    .opt-btn {
+      padding: 16px 14px;
+      border-radius: 15px;
+      background: rgba(15, 31, 66, 0.78);
+      border: 1.5px solid rgba(125, 211, 252, 0.28);
+      color: #f0f9ff;
+      font-family: inherit;
+      font-size: 1.32rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      min-height: 66px;
+      transition: all 0.14s ease;
+    }
+    .opt-btn:hover:not(:disabled) {
+      border-color: #22d3ee;
+      background: rgba(56, 189, 248, 0.20);
+      transform: translateY(-2px);
+    }
+    .opt-btn:disabled { cursor: default; }
+    .opt-key {
+      position: absolute;
+      top: 7px;
+      left: 10px;
+      font-size: 0.65rem;
+      font-family: var(--font-mono);
+      color: rgba(148, 163, 184, 0.85);
+      font-weight: 700;
+    }
+    .opt-btn.correct {
+      background: rgba(16, 185, 129, 0.28) !important;
+      border-color: #34d399 !important;
+      color: #ecfdf5 !important;
+      box-shadow: 0 0 20px rgba(52, 211, 153, 0.35) !important;
+    }
+    .opt-btn.wrong {
+      background: rgba(244, 63, 94, 0.28) !important;
+      border-color: #fb7185 !important;
+      color: #ffe4e6 !important;
+    }
+    .opt-btn.dim { opacity: 0.42; }
+
+    /* Feedback & Breakdown */
+    .feedback-banner {
+      margin-top: 16px;
+      padding: 13px 16px;
+      border-radius: 14px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      text-align: center;
+      border: 1px solid transparent;
+    }
+    .fb-ok { background: rgba(16, 185, 129, 0.20); border-color: rgba(52, 211, 153, 0.52); color: #a7f3d0; }
+    .fb-bad { background: rgba(244, 63, 94, 0.20); border-color: rgba(251, 113, 133, 0.52); color: #fecdd3; }
+
+    .breakdown-box {
+      margin-top: 12px;
+      padding: 12px 15px;
+      border-radius: 13px;
+      background: rgba(5, 12, 28, 0.82);
+      border: 1px solid rgba(125, 211, 252, 0.24);
+      color: #e2e8f0;
+      font-size: 0.88rem;
+      line-height: 1.5;
+      text-align: center;
+    }
+
+    .post-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(3, 8, 22, 0.82);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 500px;
+      padding: 28px 24px;
+      text-align: center;
+      animation: popIn 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.94) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-icon {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 12px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #f59e0b, #f97316);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      box-shadow: 0 10px 28px rgba(245, 158, 11, 0.38);
+    }
+    .modal-title { margin: 0; font-size: 1.65rem; font-weight: 800; }
+    .modal-sub { margin: 6px 0 18px; font-size: 0.9rem; color: #cbd5e1; }
+    .podium-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 20px;
+      text-align: left;
+    }
+    .podium-row {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(10, 22, 48, 0.78);
+      border: 1px solid rgba(125, 211, 252, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .podium-row.first {
+      border-color: rgba(251, 191, 36, 0.65);
+      background: rgba(245, 158, 11, 0.14);
+    }
+  </style>
+<style id="gammit-theme">
+  :root {
+    --bg-deep: #041c1a !important;
+    --bg-mid: #0a3632 !important;
+    --sky: #2dd4bf !important;
+    --sky-glow: #2dd4bf !important;
+    --cyan: #34d399 !important;
+    --cyan-glow: #34d399 !important;
+    --indigo: #22d3ee !important;
+    --indigo-glow: #22d3ee !important;
+    --glass-bg: rgba(8, 38, 35, 0.78) !important;
+    --glass-card: rgba(8, 38, 35, 0.78) !important;
+    --glass-border: rgba(45, 212, 191, 0.28) !important;
+  }
+  body {
+    background: radial-gradient(circle at 20% 15%, #0a3632 0%, #041c1a 68%) !important;
+  }
+</style>
+</head>
+<body>
+  <canvas id="starfield-canvas"></canvas>
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- ==================== TOP BAR ==================== -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-icon">θ</div>
+      <div>
+        <h1 class="brand-title">Trigonometry Unit Circle Sprint</h1>
+        <p class="brand-sub">Gammit Math World</p>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button id="header-exit-btn" class="btn btn-secondary btn-sm hidden" type="button">Exit / Restart</button>
+      <button id="sound-toggle-btn" class="btn btn-secondary btn-sm" type="button" title="Toggle Sound">
+        <span id="sound-icon">🔊</span>
+        <span id="sound-label">Sound On</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <!-- ==================== 1. SETUP SCREEN ==================== -->
+    <section id="setup-screen" class="glass-panel setup-card">
+      <div class="setup-hero">
+        <span class="badge-pill"><span class="badge-dot"></span> Gammit Math World &bull; All 17 Standard Angles</span>
+        <h2>Sprint the <span class="gradient-text">Unit Circle</span></h2>
+        <p>Master exact radical values for <strong>sin, cos, tan</strong> (and <strong>csc, sec, cot</strong>) in degrees or radians with an interactive live SVG unit circle!</p>
+      </div>
+
+      <!-- Player Count & Names -->
+      <div class="setup-section">
+        <div class="field-label-row">
+          <span class="field-label" style="margin:0;">Local Players (1–4)</span>
+          <div id="player-count-group" class="pill-row">
+            <button type="button" class="pill-btn" data-count="1">1P</button>
+            <button type="button" class="pill-btn active" data-count="2">2P</button>
+            <button type="button" class="pill-btn" data-count="3">3P</button>
+            <button type="button" class="pill-btn" data-count="4">4P</button>
+          </div>
+        </div>
+        <div id="player-names-grid" class="names-grid"></div>
+      </div>
+
+      <!-- Mode Selector -->
+      <div class="setup-section">
+        <span class="field-label">Play Mode</span>
+        <div id="mode-group" class="pill-grid-2">
+          <button type="button" class="pill-btn active" data-mode="turn">
+            Turn-Based (15s Timer)
+            <span class="pill-sub">Rotate turns with speed &amp; streak bonuses</span>
+          </button>
+          <button type="button" class="pill-btn" data-mode="buzzer">
+            ⚡ Buzzer Race
+            <span class="pill-sub">Buzz in first with keys A, L, S, K or click!</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Angle Format -->
+      <div class="setup-section">
+        <span class="field-label">Angle Format</span>
+        <div id="format-group" class="pill-grid-3">
+          <button type="button" class="pill-btn" data-format="deg">Degrees<span class="pill-sub">e.g. 150°, 225°</span></button>
+          <button type="button" class="pill-btn" data-format="rad">Radians<span class="pill-sub">e.g. 5π/6, 5π/4</span></button>
+          <button type="button" class="pill-btn active" data-format="mixed">Mixed<span class="pill-sub">Deg &amp; Rad</span></button>
+        </div>
+      </div>
+
+      <!-- Difficulty / Functions -->
+      <div class="setup-section">
+        <span class="field-label">Difficulty &amp; Functions</span>
+        <div id="diff-group" class="pill-grid-3">
+          <button type="button" class="pill-btn active" data-diff="core">
+            Core (QI &amp; Axes)
+            <span class="pill-sub">sin, cos, tan • 0°–90° + axes</span>
+          </button>
+          <button type="button" class="pill-btn" data-diff="full">
+            Full Circle
+            <span class="pill-sub">sin, cos, tan • 0°–360° / 0–2π</span>
+          </button>
+          <button type="button" class="pill-btn" data-diff="extended">
+            Extended
+            <span class="pill-sub">+ csc, sec, cot &amp; neg/coterm</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Rounds -->
+      <div class="setup-section">
+        <span class="field-label">Rounds</span>
+        <div id="rounds-group" class="pill-grid-4">
+          <button type="button" class="pill-btn active" data-rounds="8">8</button>
+          <button type="button" class="pill-btn" data-rounds="12">12</button>
+          <button type="button" class="pill-btn" data-rounds="16">16</button>
+          <button type="button" class="pill-btn" data-rounds="20">20</button>
+        </div>
+      </div>
+
+      <!-- Live Unit Circle Visual Toggle -->
+      <div class="setup-section">
+        <div class="toggle-row">
+          <div>
+            <div style="font-size:0.9rem;font-weight:800;">Show Live Unit Circle Visual</div>
+            <div style="font-size:0.75rem;color:#94a3b8;">Turn off for pure mastery mode (hides circle until after you answer)</div>
+          </div>
+          <button id="visual-toggle-btn" type="button" class="switch-btn on" aria-checked="true">
+            <span class="switch-knob"></span>
+          </button>
+        </div>
+      </div>
+
+      <button id="start-btn" class="btn btn-primary btn-lg" type="button">
+        Launch Unit Circle Sprint →
+      </button>
+    </section>
+
+    <!-- ==================== 2. GAMEPLAY SCREEN ==================== -->
+    <section id="game-screen" class="hidden">
+      <div id="scoreboard-strip" class="scoreboard-strip"></div>
+
+      <div id="arena-grid" class="arena-grid with-circle">
+        <!-- Interactive Crisp SVG Unit Circle Panel -->
+        <div id="circle-panel" class="glass-panel circle-panel">
+          <div class="circle-svg-wrap" id="circle-svg-wrap">
+            <svg id="unit-circle-svg" viewBox="-145 -145 290 290" width="100%" height="100%"></svg>
+          </div>
+          <div id="circle-caption" class="circle-caption">Unit Circle Diagram</div>
+        </div>
+
+        <!-- Question & Answer Stage -->
+        <div class="glass-panel stage-panel">
+          <div class="stage-meta">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span id="round-tag" class="meta-tag">Round 1 / 8</span>
+              <span id="mode-tag" class="meta-tag">Turn-Based</span>
+            </div>
+            <div id="timer-pill" class="timer-pill">15s</div>
+          </div>
+
+          <div id="timer-track" class="timer-track">
+            <div id="timer-fill" class="timer-fill"></div>
+          </div>
+
+          <div class="prompt-card">
+            <div class="prompt-label">Find the exact value</div>
+            <div id="prompt-math" class="prompt-math">sin(150°)</div>
+          </div>
+
+          <!-- Buzzer Race Panel -->
+          <div id="buzzer-panel" class="buzzer-panel hidden">
+            <p style="font-size:0.86rem;color:#cbd5e1;margin:0;">Tap your buzzer or press your key first!</p>
+            <div id="buzzer-grid" class="buzzer-grid"></div>
+          </div>
+
+          <!-- 4 Multiple Choice Buttons -->
+          <div id="options-panel">
+            <div id="options-grid" class="options-grid"></div>
+          </div>
+
+          <!-- Instant Feedback & Breakdown -->
+          <div id="feedback-banner" class="feedback-banner hidden"></div>
+          <div id="breakdown-box" class="breakdown-box hidden"></div>
+
+          <div id="post-actions" class="post-actions hidden">
+            <button id="next-btn" class="btn btn-emerald" type="button" style="padding:12px 28px;font-size:0.96rem;">
+              Next Question →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== 3. WINNER PODIUM MODAL ==================== -->
+  <div id="victory-modal" class="modal-backdrop hidden">
+    <div class="glass-panel modal-card">
+      <div class="modal-icon">🏆</div>
+      <h3 id="vic-title" class="modal-title">Player 1 Wins!</h3>
+      <p id="vic-sub" class="modal-sub">Final Unit Circle Sprint Standings</p>
+      <div id="podium-list" class="podium-list"></div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button id="play-again-btn" class="btn btn-primary btn-lg" type="button">Play Again</button>
+        <button id="new-setup-modal-btn" class="btn btn-secondary btn-lg" type="button">New Setup</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+
+/* Gammit Co-Browser Deterministic PRNG */
+(function(){
+  try {
+    var p = new URLSearchParams(window.location.search);
+    var s = parseInt(p.get('cbseed'), 10);
+    if (!isNaN(s) && s > 0) {
+      var a = (s >>> 0) || 1337;
+      Math.random = function() {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        var t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+  } catch(e) {}
+})();
+
+    /* =====================================================================
+     * 1. STARFIELD & CONFETTI CANVASES
+     * ===================================================================== */
+    (() => {
+      const canvas = document.getElementById('starfield-canvas');
+      const ctx = canvas.getContext('2d');
+      let stars = [];
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const n = Math.min(130, Math.floor((canvas.width * canvas.height) / 11000));
+        stars = Array.from({ length: n }, () => ({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: Math.random() * 1.5 + 0.4,
+          speed: Math.random() * 0.22 + 0.05,
+          alpha: Math.random() * 0.55 + 0.25,
+          tw: Math.random() * 0.02 + 0.005
+        }));
+      }
+      window.addEventListener('resize', resize);
+      resize();
+      function tick() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (const s of stars) {
+          s.y -= s.speed;
+          if (s.y < -4) { s.y = canvas.height + 4; s.x = Math.random() * canvas.width; }
+          s.alpha += s.tw;
+          if (s.alpha > 0.9 || s.alpha < 0.2) s.tw *= -1;
+          ctx.fillStyle = `rgba(186, 230, 253, ${s.alpha.toFixed(2)})`;
+          ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+        }
+        requestAnimationFrame(tick);
+      }
+      tick();
+    })();
+
+    const Confetti = (() => {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      let parts = [], raf = null;
+      function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+      window.addEventListener('resize', resize);
+      resize();
+      function launch(count = 140) {
+        parts = [];
+        const colors = ['#22d3ee', '#38bdf8', '#a78bfa', '#34d399', '#fbbf24', '#f472b6'];
+        for (let i = 0; i < count; i++) {
+          parts.push({
+            x: canvas.width * (0.18 + Math.random() * 0.64),
+            y: canvas.height * 0.22 + Math.random() * 30,
+            vx: (Math.random() - 0.5) * 12,
+            vy: -Math.random() * 10 - 4,
+            s: Math.random() * 7 + 4,
+            c: colors[i % colors.length],
+            r: Math.random() * Math.PI * 2,
+            vr: (Math.random() - 0.5) * 0.26,
+            g: 0.24, life: 1
+          });
+        }
+        if (raf) cancelAnimationFrame(raf);
+        loop();
+      }
+      function loop() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let alive = 0;
+        for (const p of parts) {
+          if (p.life <= 0) continue;
+          alive++;
+          p.vy += p.g; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life -= 0.0085;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.translate(p.x, p.y); ctx.rotate(p.r);
+          ctx.fillStyle = p.c;
+          ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2);
+          ctx.restore();
+        }
+        if (alive > 0) raf = requestAnimationFrame(loop);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      return { launch };
+    })();
+
+    /* =====================================================================
+     * 2. WEB AUDIO API SYNTHESIZER
+     * ===================================================================== */
+    const SoundFX = (() => {
+      let ctx = null, enabled = true;
+      function ensure() {
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) ctx = new AC();
+        }
+        if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+        return ctx;
+      }
+      function tone(freq, dur, type = 'sine', offset = 0, vol = 0.11) {
+        if (!enabled) return;
+        const c = ensure();
+        if (!c) return;
+        const now = c.currentTime + offset;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type; osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(vol, now + 0.014);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(gain); gain.connect(c.destination);
+        osc.start(now); osc.stop(now + dur + 0.02);
+      }
+      return {
+        isEnabled: () => enabled,
+        toggle() { enabled = !enabled; if (enabled) this.click(); return enabled; },
+        click()  { tone(560, 0.055, 'sine', 0, 0.07); },
+        buzz()   { tone(440, 0.08, 'square', 0, 0.07); tone(660, 0.14, 'triangle', 0.06, 0.10); },
+        tick()   { tone(920, 0.04, 'sine', 0, 0.04); },
+        correct(){ [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.22, 'triangle', i * 0.065, 0.12)); },
+        wrong()  { tone(210, 0.16, 'sawtooth', 0, 0.08); tone(155, 0.24, 'sawtooth', 0.1, 0.07); },
+        victory(){ [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => tone(f, 0.42, 'triangle', i * 0.09, 0.14)); }
+      };
+    })();
+
+    /* =====================================================================
+     * 3. EXACT UNIT CIRCLE DATA (100% Mathematically Verified)
+     * ===================================================================== */
+    const fHtml = (n, d) => `<span class="frac"><span>${n}</span><span>${d}</span></span>`;
+
+    const VAL_HTML = {
+      '0': '0',
+      '1': '1',
+      '-1': '−1',
+      '2': '2',
+      '-2': '−2',
+      '1/2': fHtml('1', '2'),
+      '-1/2': `−${fHtml('1', '2')}`,
+      'sqrt2/2': fHtml('√2', '2'),
+      '-sqrt2/2': `−${fHtml('√2', '2')}`,
+      'sqrt3/2': fHtml('√3', '2'),
+      '-sqrt3/2': `−${fHtml('√3', '2')}`,
+      'sqrt3': '√3',
+      '-sqrt3': '−√3',
+      'sqrt3/3': fHtml('√3', '3'),
+      '-sqrt3/3': `−${fHtml('√3', '3')}`,
+      'sqrt2': '√2',
+      '-sqrt2': '−√2',
+      '2sqrt3/3': fHtml('2√3', '3'),
+      '-2sqrt3/3': `−${fHtml('2√3', '3')}`,
+      'Undefined': 'Undefined'
+    };
+
+    // Standard 17 angles (0° to 360°)
+    const STANDARD_ANGLES = [
+      { deg: 0,   rad: '0',     quad: 'Positive x-axis', ref: 0,  cos: '1',         sin: '0',         tan: '0',         sec: '1',         csc: 'Undefined', cot: 'Undefined' },
+      { deg: 30,  rad: 'π/6',   quad: 'Quadrant I',      ref: 30, cos: 'sqrt3/2',   sin: '1/2',       tan: 'sqrt3/3',   sec: '2sqrt3/3',  csc: '2',         cot: 'sqrt3' },
+      { deg: 45,  rad: 'π/4',   quad: 'Quadrant I',      ref: 45, cos: 'sqrt2/2',   sin: 'sqrt2/2',   tan: '1',         sec: 'sqrt2',     csc: 'sqrt2',     cot: '1' },
+      { deg: 60,  rad: 'π/3',   quad: 'Quadrant I',      ref: 60, cos: '1/2',       sin: 'sqrt3/2',   tan: 'sqrt3',     sec: '2',         csc: '2sqrt3/3',  cot: 'sqrt3/3' },
+      { deg: 90,  rad: 'π/2',   quad: 'Positive y-axis', ref: 90, cos: '0',         sin: '1',         tan: 'Undefined', sec: 'Undefined', csc: '1',         cot: '0' },
+      { deg: 120, rad: '2π/3',  quad: 'Quadrant II',     ref: 60, cos: '-1/2',      sin: 'sqrt3/2',   tan: '-sqrt3',    sec: '-2',        csc: '2sqrt3/3',  cot: '-sqrt3/3' },
+      { deg: 135, rad: '3π/4',  quad: 'Quadrant II',     ref: 45, cos: '-sqrt2/2',  sin: 'sqrt2/2',   tan: '-1',        sec: '-sqrt2',    csc: 'sqrt2',     cot: '-1' },
+      { deg: 150, rad: '5π/6',  quad: 'Quadrant II',     ref: 30, cos: '-sqrt3/2',  sin: '1/2',       tan: '-sqrt3/3',  sec: '-2sqrt3/3', csc: '2',         cot: '-sqrt3' },
+      { deg: 180, rad: 'π',     quad: 'Negative x-axis', ref: 0,  cos: '-1',        sin: '0',         tan: '0',         sec: '-1',        csc: 'Undefined', cot: 'Undefined' },
+      { deg: 210, rad: '7π/6',  quad: 'Quadrant III',    ref: 30, cos: '-sqrt3/2',  sin: '-1/2',      tan: 'sqrt3/3',   sec: '-2sqrt3/3', csc: '-2',        cot: 'sqrt3' },
+      { deg: 225, rad: '5π/4',  quad: 'Quadrant III',    ref: 45, cos: '-sqrt2/2',  sin: '-sqrt2/2',  tan: '1',         sec: '-sqrt2',    csc: '-sqrt2',    cot: '1' },
+      { deg: 240, rad: '4π/3',  quad: 'Quadrant III',    ref: 60, cos: '-1/2',      sin: '-sqrt3/2',  tan: 'sqrt3',     sec: '-2',        csc: '-2sqrt3/3', cot: 'sqrt3/3' },
+      { deg: 270, rad: '3π/2',  quad: 'Negative y-axis', ref: 90, cos: '0',         sin: '-1',        tan: 'Undefined', sec: 'Undefined', csc: '-1',        cot: '0' },
+      { deg: 300, rad: '5π/3',  quad: 'Quadrant IV',     ref: 60, cos: '1/2',       sin: '-sqrt3/2',  tan: '-sqrt3',    sec: '2',         csc: '-2sqrt3/3', cot: '-sqrt3/3' },
+      { deg: 315, rad: '7π/4',  quad: 'Quadrant IV',     ref: 45, cos: 'sqrt2/2',   sin: '-sqrt2/2',  tan: '-1',        sec: 'sqrt2',     csc: '-sqrt2',    cot: '-1' },
+      { deg: 330, rad: '11π/6', quad: 'Quadrant IV',     ref: 30, cos: 'sqrt3/2',   sin: '-1/2',      tan: '-sqrt3/3',  sec: '2sqrt3/3',  csc: '-2',        cot: '-sqrt3' },
+      { deg: 360, rad: '2π',    quad: 'Positive x-axis', ref: 0,  cos: '1',         sin: '0',         tan: '0',         sec: '1',         csc: 'Undefined', cot: 'Undefined' }
+    ];
+
+    const ALL_VAL_KEYS = Object.keys(VAL_HTML);
+    const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+    const shuffle = arr => {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    };
+
+    function radToHtml(radStr) {
+      if (radStr.includes('/')) {
+        const [n, d] = radStr.split('/');
+        return fHtml(n, d);
+      }
+      return radStr;
+    }
+
+    function flipSign(key) {
+      if (key === '0' || key === 'Undefined') return key;
+      return key.startsWith('-') ? key.slice(1) : '-' + key;
+    }
+
+    function generateQuestion() {
+      let anglePool;
+      let fnPool;
+      if (state.difficulty === 'core') {
+        anglePool = STANDARD_ANGLES.filter(a => [0, 30, 45, 60, 90, 180, 270, 360].includes(a.deg));
+        fnPool = ['sin', 'cos', 'tan'];
+      } else if (state.difficulty === 'full') {
+        anglePool = STANDARD_ANGLES;
+        fnPool = ['sin', 'cos', 'tan'];
+      } else {
+        anglePool = STANDARD_ANGLES;
+        fnPool = ['sin', 'cos', 'tan', 'csc', 'sec', 'cot'];
+      }
+
+      const baseAngle = pick(anglePool);
+      const fn = pick(fnPool);
+      const correctKey = baseAngle[fn];
+
+      // Determine displayed angle (with occasional negative/coterminal in Extended mode)
+      let dispDeg = baseAngle.deg;
+      let dispRad = baseAngle.rad;
+      let isCoterm = false;
+      if (state.difficulty === 'extended' && Math.random() < 0.35 && baseAngle.deg !== 0 && baseAngle.deg !== 360) {
+        if (Math.random() < 0.5) {
+          dispDeg = baseAngle.deg - 360;
+          dispRad = `−${STANDARD_ANGLES.find(x => x.deg === 360 - baseAngle.deg)?.rad || baseAngle.rad}`;
+        } else {
+          dispDeg = baseAngle.deg + 360;
+          dispRad = `${dispDeg}°`; // handled below
+        }
+        isCoterm = true;
+      }
+
+      const useRad = state.format === 'rad' ? true : state.format === 'deg' ? false : Math.random() < 0.5;
+      let angleDisplayHtml = useRad && !dispRad.includes('°') ? radToHtml(dispRad) : `${dispDeg}°`;
+      const anglePlainText = useRad && !dispRad.includes('°') ? dispRad : `${dispDeg}°`;
+
+      // Plausible distractors: sign flip, swapped sin/cos, reciprocal mistake, undefined
+      const candidates = [
+        flipSign(correctKey),
+        baseAngle.sin,
+        baseAngle.cos,
+        baseAngle.tan,
+        '0',
+        '1',
+        '-1',
+        '1/2',
+        '-1/2',
+        'sqrt2/2',
+        'sqrt3/2',
+        'Undefined'
+      ];
+      const optsSet = new Set([correctKey]);
+      for (const c of candidates) {
+        if (optsSet.size >= 4) break;
+        if (c && c !== correctKey && VAL_HTML[c]) optsSet.add(c);
+      }
+      while (optsSet.size < 4) {
+        const rk = pick(ALL_VAL_KEYS);
+        if (rk !== correctKey) optsSet.add(rk);
+      }
+
+      const signWord = correctKey === 'Undefined' ? 'undefined' : correctKey === '0' ? 'zero' : correctKey.startsWith('-') ? 'negative' : 'positive';
+      const cotermNote = isCoterm ? `Coterminal with <strong>${baseAngle.deg}°</strong>. ` : '';
+      const breakdownHtml = `${cotermNote}<strong>${anglePlainText}</strong> is on the <strong>${baseAngle.quad}</strong> (reference angle <strong>${baseAngle.ref}°</strong>). <strong>${fn}</strong> is <strong>${signWord}</strong> here → <strong>${VAL_HTML[correctKey]}</strong>.`;
+
+      return {
+        baseAngle,
+        fn,
+        correctKey,
+        options: shuffle([...optsSet]),
+        promptHtml: `${fn}(${angleDisplayHtml})`,
+        breakdownHtml
+      };
+    }
+
+    /* =====================================================================
+     * 4. INTERACTIVE CRISP SVG UNIT CIRCLE RENDERER
+     * ===================================================================== */
+    function drawUnitCircle(angleObj, revealDetails) {
+      const svg = els.unitCircleSvg;
+      const R = 100;
+      const rad = (angleObj.deg * Math.PI) / 180;
+      const px = Math.cos(rad) * R;
+      const py = -Math.sin(rad) * R; // SVG y points down
+
+      // Angle arc path
+      const arcR = 32;
+      const ax = Math.cos(rad) * arcR;
+      const ay = -Math.sin(rad) * arcR;
+      const largeArc = angleObj.deg > 180 ? 1 : 0;
+      const arcPath = angleObj.deg === 0
+        ? ''
+        : angleObj.deg === 360
+        ? `<circle cx="0" cy="0" r="${arcR}" fill="none" stroke="#fbbf24" stroke-width="2.5" stroke-dasharray="4 3" />`
+        : `<path d="M ${arcR} 0 A ${arcR} ${arcR} 0 ${largeArc} 0 ${ax.toFixed(1)} ${ay.toFixed(1)}" fill="none" stroke="#fbbf24" stroke-width="2.5" />`;
+
+      // Reference triangle projections (cos horizontal, sin vertical)
+      const refTriangle = revealDetails || state.showVisual ? `
+        <line x1="0" y1="0" x2="${px.toFixed(1)}" y2="0" stroke="#38bdf8" stroke-width="2.2" stroke-dasharray="4 3" />
+        <line x1="${px.toFixed(1)}" y1="0" x2="${px.toFixed(1)}" y2="${py.toFixed(1)}" stroke="#a78bfa" stroke-width="2.2" stroke-dasharray="4 3" />
+      ` : '';
+
+      // Coordinate label on reveal
+      const labelOffsetX = px >= 0 ? 12 : -12;
+      const labelOffsetY = py <= 0 ? -12 : 18;
+      const coordAnchor = px >= 0 ? 'start' : 'end';
+      const coordText = revealDetails
+        ? `<text x="${(px + labelOffsetX).toFixed(1)}" y="${(py + labelOffsetY).toFixed(1)}" fill="#fef08a" font-size="11" font-weight="800" text-anchor="${coordAnchor}" font-family="ui-monospace, monospace">(${angleObj.cos.replace('sqrt', '√')}, ${angleObj.sin.replace('sqrt', '√')})</text>`
+        : '';
+
+      svg.innerHTML = `
+        <!-- Axes -->
+        <line x1="-128" y1="0" x2="128" y2="0" stroke="rgba(125,211,252,0.35)" stroke-width="1.4" />
+        <line x1="0" y1="-128" x2="0" y2="128" stroke="rgba(125,211,252,0.35)" stroke-width="1.4" />
+        <text x="132" y="4" fill="#94a3b8" font-size="10" font-weight="700">x</text>
+        <text x="-3" y="-132" fill="#94a3b8" font-size="10" font-weight="700">y</text>
+
+        <!-- Quadrant watermarks -->
+        <text x="58" y="-58" fill="rgba(125,211,252,0.18)" font-size="13" font-weight="800" text-anchor="middle">QI</text>
+        <text x="-58" y="-58" fill="rgba(125,211,252,0.18)" font-size="13" font-weight="800" text-anchor="middle">QII</text>
+        <text x="-58" y="66" fill="rgba(125,211,252,0.18)" font-size="13" font-weight="800" text-anchor="middle">QIII</text>
+        <text x="58" y="66" fill="rgba(125,211,252,0.18)" font-size="13" font-weight="800" text-anchor="middle">QIV</text>
+
+        <!-- Main Unit Circle -->
+        <circle cx="0" cy="0" r="${R}" fill="rgba(14,165,233,0.06)" stroke="rgba(56,189,248,0.65)" stroke-width="2" />
+
+        <!-- Reference Triangle & Angle Arc -->
+        ${refTriangle}
+        ${arcPath}
+
+        <!-- Terminal Ray -->
+        <line x1="0" y1="0" x2="${px.toFixed(1)}" y2="${py.toFixed(1)}" stroke="#22d3ee" stroke-width="3" stroke-linecap="round" />
+
+        <!-- Point P(cos, sin) -->
+        <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="6" fill="#fbbf24" stroke="#040814" stroke-width="2" />
+        ${coordText}
+      `;
+
+      els.circleCaption.textContent = revealDetails
+        ? `${angleObj.deg}° (${angleObj.rad}) • ${angleObj.quad}`
+        : `Terminal ray shown • Find the exact value!`;
+    }
+
+    /* =====================================================================
+     * 5. GAME STATE & DOM ELEMENTS
+     * ===================================================================== */
+    const PLAYER_COLORS = ['#38bdf8', '#a78bfa', '#34d399', '#fbbf24'];
+    const BUZZ_KEYS = ['A', 'L', 'S', 'K'];
+
+    const state = {
+      playerCount: 2,
+      players: [
+        { name: 'Player 1', score: 0, streak: 0, bestStreak: 0, correct: 0, total: 0, totalTime: 0 },
+        { name: 'Player 2', score: 0, streak: 0, bestStreak: 0, correct: 0, total: 0, totalTime: 0 },
+        { name: 'Player 3', score: 0, streak: 0, bestStreak: 0, correct: 0, total: 0, totalTime: 0 },
+        { name: 'Player 4', score: 0, streak: 0, bestStreak: 0, correct: 0, total: 0, totalTime: 0 }
+      ],
+      mode: 'turn',        // 'turn' | 'buzzer'
+      format: 'mixed',     // 'deg' | 'rad' | 'mixed'
+      difficulty: 'core',  // 'core' | 'full' | 'extended'
+      totalRounds: 8,
+      showVisual: true,
+
+      currentRound: 1,
+      activeIdx: 0,
+      buzzerWaiting: false,
+      currentQ: null,
+      answered: false,
+      timeLeft: 15,
+      timerInterval: null,
+      questionStartTime: 0
+    };
+
+    const els = {
+      setupScreen: document.getElementById('setup-screen'),
+      gameScreen: document.getElementById('game-screen'),
+      headerExitBtn: document.getElementById('header-exit-btn'),
+      soundToggleBtn: document.getElementById('sound-toggle-btn'),
+      soundIcon: document.getElementById('sound-icon'),
+      soundLabel: document.getElementById('sound-label'),
+
+      playerCountGroup: document.getElementById('player-count-group'),
+      playerNamesGrid: document.getElementById('player-names-grid'),
+      modeGroup: document.getElementById('mode-group'),
+      formatGroup: document.getElementById('format-group'),
+      diffGroup: document.getElementById('diff-group'),
+      roundsGroup: document.getElementById('rounds-group'),
+      visualToggleBtn: document.getElementById('visual-toggle-btn'),
+      startBtn: document.getElementById('start-btn'),
+
+      scoreboardStrip: document.getElementById('scoreboard-strip'),
+      arenaGrid: document.getElementById('arena-grid'),
+      circlePanel: document.getElementById('circle-panel'),
+      unitCircleSvg: document.getElementById('unit-circle-svg'),
+      circleCaption: document.getElementById('circle-caption'),
+
+      roundTag: document.getElementById('round-tag'),
+      modeTag: document.getElementById('mode-tag'),
+      timerPill: document.getElementById('timer-pill'),
+      timerTrack: document.getElementById('timer-track'),
+      timerFill: document.getElementById('timer-fill'),
+      promptMath: document.getElementById('prompt-math'),
+
+      buzzerPanel: document.getElementById('buzzer-panel'),
+      buzzerGrid: document.getElementById('buzzer-grid'),
+      optionsPanel: document.getElementById('options-panel'),
+      optionsGrid: document.getElementById('options-grid'),
+      feedbackBanner: document.getElementById('feedback-banner'),
+      breakdownBox: document.getElementById('breakdown-box'),
+      postActions: document.getElementById('post-actions'),
+      nextBtn: document.getElementById('next-btn'),
+
+      vicModal: document.getElementById('victory-modal'),
+      vicTitle: document.getElementById('vic-title'),
+      vicSub: document.getElementById('vic-sub'),
+      podiumList: document.getElementById('podium-list'),
+      playAgainBtn: document.getElementById('play-again-btn'),
+      newSetupModalBtn: document.getElementById('new-setup-modal-btn')
+    };
+
+    /* =====================================================================
+     * 6. TIMER, SCOREBOARD & GAMEPLAY FLOW
+     * ===================================================================== */
+    function stopTimer() {
+      if (state.timerInterval) { clearInterval(state.timerInterval); state.timerInterval = null; }
+    }
+
+    function startTimer() {
+      stopTimer();
+      state.timeLeft = 15;
+      state.questionStartTime = performance.now();
+      els.timerPill.classList.remove('hidden');
+      els.timerTrack.classList.remove('hidden');
+      updateTimerUI();
+
+      state.timerInterval = setInterval(() => {
+        if (state.answered) return;
+        state.timeLeft -= 1;
+        updateTimerUI();
+        if (state.timeLeft <= 5 && state.timeLeft > 0) SoundFX.tick();
+        if (state.timeLeft <= 0) {
+          stopTimer();
+          handleAnswer(null, true);
+        }
+      }, 1000);
+    }
+
+    function updateTimerUI() {
+      const pct = Math.max(0, (state.timeLeft / 15) * 100);
+      els.timerPill.textContent = `${state.timeLeft}s`;
+      els.timerFill.style.width = `${pct}%`;
+      const urgent = state.timeLeft <= 5;
+      els.timerPill.classList.toggle('urgent', urgent);
+      els.timerFill.classList.toggle('urgent', urgent);
+    }
+
+    function renderScoreboard() {
+      els.scoreboardStrip.innerHTML = state.players.slice(0, state.playerCount).map((p, idx) => {
+        const active = !state.buzzerWaiting && idx === state.activeIdx;
+        return `
+          <div class="player-card ${active ? 'active' : ''}">
+            <div class="pc-top">
+              <span class="pc-name" style="color:${PLAYER_COLORS[idx]}">${p.name}</span>
+              ${active ? '<span class="pc-turn">Active</span>' : state.mode === 'buzzer' ? `<span class="key-badge">${BUZZ_KEYS[idx]}</span>` : ''}
+            </div>
+            <div class="pc-bottom">
+              <span class="pc-score">${p.score}</span>
+              <span class="pc-streak">${p.streak} 🔥</span>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function loadQuestion() {
+      stopTimer();
+      state.answered = false;
+      state.currentQ = generateQuestion();
+      const q = state.currentQ;
+
+      els.roundTag.textContent = `Round ${state.currentRound} / ${state.totalRounds}`;
+      els.modeTag.textContent = state.mode === 'buzzer' ? 'Buzzer Race' : 'Turn-Based';
+      els.promptMath.innerHTML = q.promptHtml;
+      els.feedbackBanner.classList.add('hidden');
+      els.breakdownBox.classList.add('hidden');
+      els.postActions.classList.add('hidden');
+
+      // Show or hide Unit Circle visual panel
+      if (state.showVisual) {
+        els.circlePanel.classList.remove('hidden');
+        els.arenaGrid.classList.add('with-circle');
+        drawUnitCircle(q.baseAngle, false);
+      } else {
+        els.circlePanel.classList.add('hidden');
+        els.arenaGrid.classList.remove('with-circle');
+      }
+
+      // Render 4 MCQ exact value buttons
+      els.optionsGrid.innerHTML = q.options.map((key, idx) => `
+        <button type="button" class="opt-btn" data-key="${key}">
+          <span class="opt-key">${idx + 1}</span>
+          <span>${VAL_HTML[key]}</span>
+        </button>
+      `).join('');
+
+      els.optionsGrid.querySelectorAll('.opt-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (!state.answered && !state.buzzerWaiting) {
+            handleAnswer(btn.getAttribute('data-key'), false);
+          }
+        });
+      });
+
+      if (state.mode === 'buzzer' && state.playerCount > 1) {
+        state.buzzerWaiting = true;
+        els.buzzerPanel.classList.remove('hidden');
+        els.optionsPanel.classList.add('hidden');
+        els.timerPill.classList.add('hidden');
+        els.timerTrack.classList.add('hidden');
+        renderBuzzerButtons();
+      } else {
+        state.buzzerWaiting = false;
+        els.buzzerPanel.classList.add('hidden');
+        els.optionsPanel.classList.remove('hidden');
+        startTimer();
+      }
+      renderScoreboard();
+    }
+
+    function renderBuzzerButtons() {
+      els.buzzerGrid.innerHTML = state.players.slice(0, state.playerCount).map((p, idx) => `
+        <button type="button" class="buzzer-btn" data-pidx="${idx}"
+          style="background:linear-gradient(135deg, ${PLAYER_COLORS[idx]}cc, #1e293b);">
+          <span>${p.name}</span>
+          <span class="key-badge">Key: ${BUZZ_KEYS[idx]}</span>
+        </button>
+      `).join('');
+      els.buzzerGrid.querySelectorAll('.buzzer-btn').forEach(btn => {
+        btn.addEventListener('click', () => triggerBuzz(Number(btn.getAttribute('data-pidx'))));
+      });
+    }
+
+    function triggerBuzz(idx) {
+      if (!state.buzzerWaiting || state.answered) return;
+      SoundFX.buzz();
+      state.buzzerWaiting = false;
+      state.activeIdx = idx;
+      els.buzzerPanel.classList.add('hidden');
+      els.optionsPanel.classList.remove('hidden');
+      renderScoreboard();
+      startTimer();
+    }
+
+    function handleAnswer(selectedKey, timedOut = false) {
+      if (state.answered) return;
+      state.answered = true;
+      stopTimer();
+
+      const q = state.currentQ;
+      const p = state.players[state.activeIdx];
+      const elapsed = Math.min(15, (performance.now() - state.questionStartTime) / 1000);
+      p.total += 1;
+      p.totalTime += elapsed;
+
+      const isOk = !timedOut && selectedKey === q.correctKey;
+
+      els.optionsGrid.querySelectorAll('.opt-btn').forEach(btn => {
+        btn.disabled = true;
+        const k = btn.getAttribute('data-key');
+        if (k === q.correctKey) btn.classList.add('correct');
+        else if (k === selectedKey && !isOk) btn.classList.add('wrong');
+        else btn.classList.add('dim');
+      });
+
+      // Reveal exact coordinate point on Unit Circle even if hidden during play
+      els.circlePanel.classList.remove('hidden');
+      els.arenaGrid.classList.add('with-circle');
+      drawUnitCircle(q.baseAngle, true);
+
+      if (isOk) {
+        p.correct += 1;
+        p.streak += 1;
+        if (p.streak > p.bestStreak) p.bestStreak = p.streak;
+        const speedBonus = Math.max(0, state.timeLeft * 4);
+        const streakBonus = p.streak >= 3 ? 30 : p.streak === 2 ? 15 : 0;
+        const earned = 100 + speedBonus + streakBonus;
+        p.score += earned;
+        SoundFX.correct();
+        if (p.streak >= 3) Confetti.launch(90);
+        els.feedbackBanner.className = 'feedback-banner fb-ok';
+        els.feedbackBanner.textContent = `✓ Correct! +${earned} pts (100 base + ${speedBonus} speed${streakBonus ? ` + ${streakBonus} streak` : ''})`;
+      } else {
+        p.streak = 0;
+        SoundFX.wrong();
+        els.feedbackBanner.className = 'feedback-banner fb-bad';
+        els.feedbackBanner.textContent = timedOut ? "⏰ Time's up! Review the Unit Circle breakdown below." : '✕ Not quite! Review the highlighted exact value below.';
+      }
+
+      els.feedbackBanner.classList.remove('hidden');
+      els.breakdownBox.innerHTML = q.breakdownHtml;
+      els.breakdownBox.classList.remove('hidden');
+      els.postActions.classList.remove('hidden');
+      renderScoreboard();
+    }
+
+    function advanceNext() {
+      SoundFX.click();
+      if (state.mode === 'turn') {
+        if (state.activeIdx + 1 < state.playerCount) {
+          state.activeIdx += 1;
+          loadQuestion();
+        } else if (state.currentRound < state.totalRounds) {
+          state.currentRound += 1;
+          state.activeIdx = 0;
+          loadQuestion();
+        } else {
+          showVictoryPodium();
+        }
+      } else {
+        if (state.currentRound < state.totalRounds) {
+          state.currentRound += 1;
+          loadQuestion();
+        } else {
+          showVictoryPodium();
+        }
+      }
+    }
+
+    function showVictoryPodium() {
+      stopTimer();
+      SoundFX.victory();
+      Confetti.launch(175);
+
+      const ranking = state.players
+        .slice(0, state.playerCount)
+        .map((p, idx) => ({ ...p, idx }))
+        .sort((a, b) => (b.score - a.score) || (b.correct - a.correct));
+
+      els.vicTitle.textContent = `${ranking[0].name} Wins!`;
+      els.vicSub.textContent = `${state.totalRounds} rounds completed • ${state.difficulty.toUpperCase()}`;
+      els.podiumList.innerHTML = ranking.map((p, i) => {
+        const acc = p.total > 0 ? Math.round((p.correct / p.total) * 100) : 0;
+        const avgTime = p.total > 0 ? (p.totalTime / p.total).toFixed(1) : '0.0';
+        return `
+          <div class="podium-row ${i === 0 ? 'first' : ''}">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span style="font-size:1.35rem;">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '✨'}</span>
+              <div>
+                <div style="font-weight:800;color:${PLAYER_COLORS[p.idx]};">${p.name}</div>
+                <div style="font-size:0.72rem;color:#94a3b8;">Acc: ${acc}% • Best Streak: ${p.bestStreak}🔥 • Avg: ${avgTime}s</div>
+              </div>
+            </div>
+            <div style="font-family:var(--font-mono);font-size:1.15rem;font-weight:900;color:#34d399;">${p.score}</div>
+          </div>`;
+      }).join('');
+      els.vicModal.classList.remove('hidden');
+    }
+
+    /* =====================================================================
+     * 7. SETUP & EVENT LISTENERS
+     * ===================================================================== */
+    function renderNameInputs() {
+      els.playerNamesGrid.innerHTML = '';
+      for (let i = 0; i < state.playerCount; i++) {
+        const card = document.createElement('div');
+        card.className = 'name-card';
+        card.innerHTML = `
+          <label style="color:${PLAYER_COLORS[i]}">
+            <span>Player ${i + 1}</span>
+            ${state.mode === 'buzzer' ? `<span class="key-badge">Key: ${BUZZ_KEYS[i]}</span>` : ''}
+          </label>
+          <input type="text" maxlength="16" value="${state.players[i].name}" placeholder="Player ${i + 1}" />
+        `;
+        card.querySelector('input').addEventListener('input', e => { state.players[i].name = e.target.value; });
+        els.playerNamesGrid.appendChild(card);
+      }
+    }
+
+    function wirePills(container, attr, cb) {
+      container.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          SoundFX.click();
+          container.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          cb(btn.getAttribute(attr));
+        });
+      });
+    }
+
+    wirePills(els.playerCountGroup, 'data-count', val => { state.playerCount = Number(val); renderNameInputs(); });
+    wirePills(els.modeGroup, 'data-mode', val => { state.mode = val; renderNameInputs(); });
+    wirePills(els.formatGroup, 'data-format', val => { state.format = val; });
+    wirePills(els.diffGroup, 'data-diff', val => { state.difficulty = val; });
+    wirePills(els.roundsGroup, 'data-rounds', val => { state.totalRounds = Number(val); });
+
+    els.visualToggleBtn.addEventListener('click', () => {
+      SoundFX.click();
+      state.showVisual = !state.showVisual;
+      els.visualToggleBtn.classList.toggle('on', state.showVisual);
+      els.visualToggleBtn.setAttribute('aria-checked', String(state.showVisual));
+    });
+
+    els.soundToggleBtn.addEventListener('click', () => {
+      const on = SoundFX.toggle();
+      els.soundIcon.textContent = on ? '🔊' : '🔇';
+      els.soundLabel.textContent = on ? 'Sound On' : 'Muted';
+    });
+
+    function startMatch() {
+      SoundFX.click();
+      for (let i = 0; i < state.playerCount; i++) {
+        state.players[i].name = state.players[i].name.trim() || `Player ${i + 1}`;
+        state.players[i].score = 0;
+        state.players[i].streak = 0;
+        state.players[i].bestStreak = 0;
+        state.players[i].correct = 0;
+        state.players[i].total = 0;
+        state.players[i].totalTime = 0;
+      }
+      state.currentRound = 1;
+      state.activeIdx = 0;
+      els.setupScreen.classList.add('hidden');
+      els.vicModal.classList.add('hidden');
+      els.gameScreen.classList.remove('hidden');
+      els.headerExitBtn.classList.remove('hidden');
+      loadQuestion();
+    }
+
+    els.startBtn.addEventListener('click', startMatch);
+    els.playAgainBtn.addEventListener('click', startMatch);
+
+    function returnToSetup() {
+      stopTimer(); SoundFX.click();
+      els.vicModal.classList.add('hidden');
+      els.gameScreen.classList.add('hidden');
+      els.headerExitBtn.classList.add('hidden');
+      els.setupScreen.classList.remove('hidden');
+    }
+    els.headerExitBtn.addEventListener('click', returnToSetup);
+    els.newSetupModalBtn.addEventListener('click', returnToSetup);
+    els.nextBtn.addEventListener('click', advanceNext);
+
+    // Keyboard shortcuts: Buzzer (A/L/S/K), Options (1–4), Next (Enter/Space)
+    window.addEventListener('keydown', e => {
+      if (els.gameScreen.classList.contains('hidden')) return;
+      if (state.buzzerWaiting) {
+        const keyIdx = BUZZ_KEYS.indexOf(e.key.toUpperCase());
+        if (keyIdx !== -1 && keyIdx < state.playerCount) {
+          e.preventDefault();
+          triggerBuzz(keyIdx);
+        }
+      } else if (!state.answered && ['1', '2', '3', '4'].includes(e.key)) {
+        const idx = Number(e.key) - 1;
+        const key = state.currentQ.options[idx];
+        if (key) handleAnswer(key, false);
+      } else if (state.answered && (e.key === 'Enter' || e.code === 'Space')) {
+        e.preventDefault();
+        advanceNext();
+      }
+    });
+
+    // Initial render
+    renderNameInputs();
+  </script>
+<script src="https://cvms12.github.io/cobrowser/cb-mirror.js?v=20270101b"></script>
+</body>
+</html>

@@ -1,0 +1,1838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Calculus Dice Challenge — Gammit Math World</title>
+  <style>
+    /* =====================================================================
+     * 1. DESIGN TOKENS & RESET (Gammit, Zero External Fonts/CDNs)
+     * ===================================================================== */
+    :root {
+      --bg-deep: #040814;
+      --bg-mid: #0b1938;
+      --sky: #38bdf8;
+      --cyan: #22d3ee;
+      --indigo: #818cf8;
+      --violet: #a78bfa;
+      --emerald: #10b981;
+      --emerald-glow: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --glass-bg: rgba(11, 24, 52, 0.72);
+      --glass-card: rgba(15, 31, 66, 0.68);
+      --glass-border: rgba(125, 211, 252, 0.24);
+      --glass-highlight: rgba(255, 255, 255, 0.09);
+      --text-main: #f0f9ff;
+      --text-muted: #94a3b8;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      font-family: var(--font-sans);
+      color: var(--text-main);
+      background:
+        radial-gradient(circle at 14% 16%, rgba(56, 189, 248, 0.20) 0%, transparent 45%),
+        radial-gradient(circle at 86% 18%, rgba(129, 140, 248, 0.22) 0%, transparent 42%),
+        radial-gradient(circle at 50% 88%, rgba(34, 211, 238, 0.14) 0%, transparent 48%),
+        linear-gradient(155deg, #040814 0%, #0b1938 52%, #061026 100%);
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    #starfield-canvas,
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    #starfield-canvas { z-index: 0; }
+    #confetti-canvas { z-index: 90; }
+
+    .hidden { display: none !important; }
+
+    /* =====================================================================
+     * 2. HEADER & GLASSMORPHIC SURFACES
+     * ===================================================================== */
+    .app-header {
+      position: relative;
+      z-index: 20;
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 12px 16px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #22d3ee, #6366f1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 18px;
+      color: #040814;
+      box-shadow: 0 0 22px rgba(34, 211, 238, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .brand-sub {
+      margin: 2px 0 0;
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: rgba(125, 211, 252, 0.85);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .main-wrap {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 6px 14px 36px;
+    }
+
+    .glass-panel {
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      border-radius: 22px;
+      box-shadow:
+        0 18px 50px rgba(2, 6, 23, 0.56),
+        inset 0 1px 0 var(--glass-highlight);
+    }
+
+    /* Buttons */
+    .btn {
+      font-family: inherit;
+      font-weight: 700;
+      border: none;
+      border-radius: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.14s ease, box-shadow 0.16s ease, filter 0.14s ease, background 0.16s ease;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.96); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #38bdf8, #3b82f6);
+      color: #ffffff;
+      border: 1px solid rgba(186, 230, 253, 0.48);
+      box-shadow: 0 8px 24px rgba(14, 165, 233, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    }
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.07);
+      box-shadow: 0 12px 30px rgba(56, 189, 248, 0.48);
+    }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, #10b981, #06b6d4);
+      color: #ffffff;
+      border: 1px solid rgba(110, 231, 183, 0.55);
+      box-shadow: 0 8px 22px rgba(16, 185, 129, 0.32);
+    }
+    .btn-emerald:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.06);
+    }
+
+    .btn-secondary {
+      background: rgba(24, 48, 92, 0.62);
+      color: #e0f2fe;
+      border: 1px solid rgba(125, 211, 252, 0.28);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: rgba(125, 211, 252, 0.6);
+      transform: translateY(-1px);
+    }
+
+    .btn-sm { padding: 7px 12px; font-size: 0.78rem; border-radius: 11px; }
+    .btn-lg { padding: 14px 24px; font-size: 1.04rem; width: 100%; border-radius: 16px; }
+
+    /* =====================================================================
+     * 3. SETUP SCREEN
+     * ===================================================================== */
+    .setup-card {
+      max-width: 780px;
+      margin: 12px auto 0;
+      padding: 26px 22px;
+    }
+    @media (min-width: 640px) {
+      .setup-card { padding: 34px 36px; }
+    }
+
+    .setup-hero {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      margin-bottom: 10px;
+    }
+    .badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22d3ee;
+      box-shadow: 0 0 8px #22d3ee;
+    }
+
+    .setup-hero h2 {
+      margin: 0;
+      font-size: clamp(1.7rem, 4vw, 2.3rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+    }
+
+    .gradient-text {
+      background: linear-gradient(90deg, #38bdf8, #a5f3fc, #a78bfa);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .setup-hero p {
+      margin: 8px auto 0;
+      color: #cbd5e1;
+      font-size: 0.92rem;
+      max-width: 560px;
+      line-height: 1.45;
+    }
+
+    .setup-section { margin-bottom: 18px; }
+
+    .field-label-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: rgba(186, 230, 253, 0.92);
+      margin-bottom: 8px;
+    }
+
+    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .pill-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+
+    @media (max-width: 560px) {
+      .pill-grid-3 { grid-template-columns: 1fr; }
+      .pill-grid-4 { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .pill-btn {
+      background: rgba(15, 31, 66, 0.68);
+      color: #e0f2fe;
+      border: 1px solid rgba(125, 211, 252, 0.22);
+      border-radius: 13px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      text-align: center;
+    }
+    .pill-btn:hover {
+      border-color: rgba(125, 211, 252, 0.58);
+      background: rgba(30, 58, 118, 0.75);
+    }
+    .pill-btn.active {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.36), rgba(99, 102, 241, 0.34));
+      border-color: #22d3ee;
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.28), inset 0 0 12px rgba(34, 211, 238, 0.15);
+      color: #ffffff;
+    }
+    .pill-sub {
+      display: block;
+      font-size: 0.68rem;
+      font-weight: 500;
+      color: #94a3b8;
+      margin-top: 3px;
+      line-height: 1.25;
+    }
+
+    .names-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+    }
+
+    .name-card {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(10, 22, 48, 0.72);
+      border: 1px solid rgba(125, 211, 252, 0.22);
+    }
+    .name-card label {
+      display: block;
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 6px;
+    }
+    .name-card input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(125, 211, 252, 0.28);
+      background: rgba(4, 10, 24, 0.75);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      outline: none;
+    }
+    .name-card input:focus {
+      border-color: #22d3ee;
+      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.2);
+    }
+
+    /* =====================================================================
+     * 4. GAME ARENA LAYOUT
+     * ===================================================================== */
+    .arena-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+    @media (min-width: 960px) {
+      .arena-layout {
+        grid-template-columns: 1fr 310px;
+      }
+    }
+
+    .hud-bar {
+      padding: 11px 16px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .hud-player {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .hud-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #38bdf8;
+      box-shadow: 0 0 12px #38bdf8;
+    }
+    .hud-name { font-size: 1.02rem; font-weight: 800; }
+    .hud-sub { font-size: 0.72rem; color: #7dd3fc; font-weight: 600; }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .stat-box {
+      background: rgba(5, 12, 28, 0.78);
+      border: 1px solid rgba(125, 211, 252, 0.24);
+      border-radius: 11px;
+      padding: 4px 11px;
+      text-align: center;
+      min-width: 64px;
+    }
+    .stat-label {
+      display: block;
+      font-size: 0.56rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #94a3b8;
+    }
+    .stat-val {
+      display: block;
+      font-size: 0.96rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stage-panel {
+      padding: 20px 18px;
+    }
+    @media (min-width: 640px) {
+      .stage-panel { padding: 26px 28px; }
+    }
+
+    .timer-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.85);
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+    .timer-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #22d3ee, #38bdf8);
+      transition: width 0.35s linear, background 0.25s ease;
+    }
+    .timer-fill.urgent {
+      background: linear-gradient(90deg, #f43f5e, #fbbf24);
+    }
+
+    /* Animated 3-Die Virtual Dice Roller */
+    .dice-stage {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      margin: 10px 0 22px;
+      perspective: 750px;
+    }
+
+    .die-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .die-label {
+      font-size: 0.66rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #94a3b8;
+    }
+
+    .cosmic-die {
+      width: 88px;
+      height: 88px;
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.75rem;
+      font-weight: 900;
+      color: #ffffff;
+      font-family: var(--font-mono);
+      text-align: center;
+      padding: 6px;
+      user-select: none;
+      transform-style: preserve-3d;
+    }
+
+    .die-coeff {
+      background: linear-gradient(145deg, #0284c7, #1e3a8a);
+      border: 2px solid rgba(125, 211, 252, 0.75);
+      box-shadow: 0 12px 26px rgba(14, 165, 233, 0.36), inset 0 2px 1px rgba(255, 255, 255, 0.32), inset 0 -6px 12px rgba(2, 6, 23, 0.55);
+    }
+
+    .die-param {
+      background: linear-gradient(145deg, #7c3aed, #312e81);
+      border: 2px solid rgba(196, 181, 253, 0.75);
+      box-shadow: 0 12px 26px rgba(139, 92, 246, 0.38), inset 0 2px 1px rgba(255, 255, 255, 0.32), inset 0 -6px 12px rgba(2, 6, 23, 0.55);
+    }
+
+    .die-fn {
+      background: linear-gradient(145deg, #059669, #064e3b);
+      border: 2px solid rgba(110, 231, 183, 0.75);
+      box-shadow: 0 12px 26px rgba(16, 185, 129, 0.34), inset 0 2px 1px rgba(255, 255, 255, 0.3), inset 0 -6px 12px rgba(2, 6, 23, 0.55);
+      font-size: 1.15rem;
+    }
+
+    .cosmic-die.rolling {
+      animation: tumble3D 0.17s linear infinite;
+    }
+
+    @keyframes tumble3D {
+      0%   { transform: rotateX(0deg) rotateY(0deg) scale(1.06); }
+      50%  { transform: rotateX(180deg) rotateY(90deg) rotateZ(15deg) scale(0.94); }
+      100% { transform: rotateX(360deg) rotateY(180deg) scale(1.06); }
+    }
+
+    /* Problem & Options Card */
+    .problem-card {
+      padding: 20px;
+      border-radius: 18px;
+      background: rgba(6, 15, 34, 0.80);
+      border: 1px solid rgba(125, 211, 252, 0.24);
+      text-align: center;
+      animation: popIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .op-tag {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 10px;
+    }
+    .op-diff { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.45); }
+    .op-int  { background: rgba(167, 139, 250, 0.20); color: #ddd6fe; border: 1px solid rgba(167, 139, 250, 0.45); }
+
+    .math-expr {
+      font-size: clamp(1.85rem, 5.2vw, 2.75rem);
+      font-weight: 800;
+      color: #ffffff;
+      margin: 6px 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 3px;
+      font-size: 0.72em;
+      line-height: 1.05;
+    }
+    .frac > span:first-child {
+      border-bottom: 2px solid currentColor;
+      padding: 0 4px 2px;
+    }
+    .frac > span:last-child {
+      padding: 2px 4px 0;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 520px) {
+      .options-grid { grid-template-columns: 1fr; }
+    }
+
+    .opt-btn {
+      padding: 15px 14px;
+      border-radius: 14px;
+      background: rgba(15, 31, 66, 0.76);
+      border: 1.5px solid rgba(125, 211, 252, 0.26);
+      color: #f0f9ff;
+      font-family: inherit;
+      font-size: 1.15rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      position: relative;
+      transition: transform 0.14s ease, border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+    }
+    .opt-btn:hover:not(:disabled) {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.18);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(14, 165, 233, 0.24);
+    }
+    .opt-btn:disabled { cursor: default; }
+
+    .opt-key {
+      position: absolute;
+      top: 7px;
+      left: 9px;
+      font-size: 0.65rem;
+      font-family: var(--font-mono);
+      color: rgba(148, 163, 184, 0.8);
+      font-weight: 700;
+    }
+
+    .opt-btn.correct {
+      background: rgba(16, 185, 129, 0.26) !important;
+      border-color: #34d399 !important;
+      box-shadow: 0 0 20px rgba(52, 211, 153, 0.35) !important;
+      color: #ecfdf5 !important;
+    }
+    .opt-btn.wrong {
+      background: rgba(244, 63, 94, 0.26) !important;
+      border-color: #fb7185 !important;
+      color: #ffe4e6 !important;
+    }
+    .opt-btn.dim { opacity: 0.45; }
+
+    .feedback-banner {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 13px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+    .fb-ok { background: rgba(16, 185, 129, 0.18); border-color: rgba(52, 211, 153, 0.48); color: #a7f3d0; }
+    .fb-bad { background: rgba(244, 63, 94, 0.18); border-color: rgba(251, 113, 133, 0.48); color: #fecdd3; }
+
+    .rule-box {
+      margin-top: 10px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.38);
+      color: #fef3c7;
+      font-size: 0.85rem;
+      line-height: 1.45;
+      text-align: left;
+    }
+
+    .post-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    /* Sidebar: Scoreboard & History */
+    .sidebar {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .sb-list { display: flex; flex-direction: column; gap: 8px; }
+    .sb-item {
+      padding: 10px 12px;
+      border-radius: 13px;
+      background: rgba(8, 18, 40, 0.72);
+      border: 1px solid rgba(125, 211, 252, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .sb-item.active {
+      border-color: #22d3ee;
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.24);
+      background: rgba(14, 34, 72, 0.84);
+    }
+    .sb-name {
+      font-weight: 800;
+      font-size: 0.88rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sb-meta { font-size: 0.68rem; color: #94a3b8; margin-top: 2px; }
+    .sb-score { font-family: var(--font-mono); font-weight: 800; font-size: 1.05rem; color: #34d399; }
+
+    .history-log {
+      max-height: 240px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .hist-item {
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: rgba(6, 14, 32, 0.68);
+      border: 1px solid rgba(125, 211, 252, 0.12);
+      font-size: 0.74rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(3, 8, 22, 0.80);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 450px;
+      padding: 28px 24px;
+      text-align: center;
+      animation: popIn 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .modal-icon {
+      width: 62px;
+      height: 62px;
+      margin: 0 auto 12px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #22d3ee, #6366f1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.9rem;
+      box-shadow: 0 10px 26px rgba(34, 211, 238, 0.36);
+    }
+    .modal-title { margin: 0; font-size: 1.6rem; font-weight: 800; }
+    .modal-sub { margin: 6px 0 18px; font-size: 0.92rem; color: #cbd5e1; line-height: 1.45; }
+
+    .podium-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 20px;
+      text-align: left;
+    }
+    .podium-row {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(10, 22, 48, 0.78);
+      border: 1px solid rgba(125, 211, 252, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .podium-row.first {
+      border-color: rgba(251, 191, 36, 0.65);
+      background: rgba(245, 158, 11, 0.14);
+    }
+  </style>
+<style id="gammit-theme">
+  :root {
+    --bg-deep: #091526 !important;
+    --bg-mid: #122b4d !important;
+    --sky: #60a5fa !important;
+    --sky-glow: #60a5fa !important;
+    --cyan: #38bdf8 !important;
+    --cyan-glow: #38bdf8 !important;
+    --indigo: #a78bfa !important;
+    --indigo-glow: #a78bfa !important;
+    --glass-bg: rgba(14, 32, 58, 0.78) !important;
+    --glass-card: rgba(14, 32, 58, 0.78) !important;
+    --glass-border: rgba(96, 165, 250, 0.28) !important;
+  }
+  body {
+    background: radial-gradient(circle at 20% 15%, #122b4d 0%, #091526 68%) !important;
+  }
+</style>
+</head>
+<body>
+  <canvas id="starfield-canvas"></canvas>
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- ==================== HEADER ==================== -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-icon">∫</div>
+      <div>
+        <h1 class="brand-title">Calculus Dice Challenge</h1>
+        <p class="brand-sub">Gammit Math World</p>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button id="header-setup-btn" class="btn btn-secondary btn-sm hidden" type="button">New Setup</button>
+      <button id="sound-toggle-btn" class="btn btn-secondary btn-sm" type="button" title="Toggle Sound">
+        <span id="sound-icon">🔊</span>
+        <span id="sound-label">Sound On</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <!-- ==================== 1. SETUP SCREEN ==================== -->
+    <section id="setup-screen" class="glass-panel setup-card">
+      <div class="setup-hero">
+        <span class="badge-pill"><span class="badge-dot"></span> Gammit Math World &bull; 3-Die Roller</span>
+        <h2>Differentiate &amp; <span class="gradient-text">Integrate</span> to Win</h2>
+        <p>Roll three cosmic dice to generate a live calculus problem. Tap your answer or press keys <strong>1–4</strong> for speed bonuses and streak multipliers!</p>
+      </div>
+
+      <!-- Players -->
+      <div class="setup-section">
+        <div class="field-label-row">
+          <span class="field-label" style="margin:0;">Local Players (1–4)</span>
+          <div id="player-count-group" class="pill-row">
+            <button type="button" class="pill-btn" data-count="1">1P</button>
+            <button type="button" class="pill-btn active" data-count="2">2P</button>
+            <button type="button" class="pill-btn" data-count="3">3P</button>
+            <button type="button" class="pill-btn" data-count="4">4P</button>
+          </div>
+        </div>
+        <div id="player-names-grid" class="names-grid"></div>
+      </div>
+
+      <!-- Mode -->
+      <div class="setup-section">
+        <span class="field-label">Calculus Mode</span>
+        <div id="mode-group" class="pill-grid-3">
+          <button type="button" class="pill-btn active" data-mode="diff">
+            Differentiate (d/dx)
+            <span class="pill-sub">Power, trig, exp &amp; ln</span>
+          </button>
+          <button type="button" class="pill-btn" data-mode="int">
+            Integrate (∫ dx)
+            <span class="pill-sub">Reverse power &amp; trig</span>
+          </button>
+          <button type="button" class="pill-btn" data-mode="mixed">
+            Mixed Challenge
+            <span class="pill-sub">Random d/dx &amp; ∫ dx</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Difficulty -->
+      <div class="setup-section">
+        <span class="field-label">Difficulty</span>
+        <div id="diff-group" class="pill-grid-3">
+          <button type="button" class="pill-btn active" data-diff="foundations">
+            Foundations
+            <span class="pill-sub">Polynomials &amp; basic trig</span>
+          </button>
+          <button type="button" class="pill-btn" data-diff="intermediate">
+            Intermediate
+            <span class="pill-sub">Exp, ln, sec² &amp; chain</span>
+          </button>
+          <button type="button" class="pill-btn" data-diff="progressive">
+            Progressive
+            <span class="pill-sub">Scales up each round</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Rounds & Timer -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;" class="setup-section">
+        <div>
+          <span class="field-label">Rounds per Player</span>
+          <div id="rounds-group" class="pill-grid-3">
+            <button type="button" class="pill-btn" data-rounds="3">3</button>
+            <button type="button" class="pill-btn active" data-rounds="5">5</button>
+            <button type="button" class="pill-btn" data-rounds="7">7</button>
+          </div>
+        </div>
+        <div>
+          <span class="field-label">Turn Timer</span>
+          <div id="timer-group" class="pill-grid-4">
+            <button type="button" class="pill-btn active" data-timer="30">30s</button>
+            <button type="button" class="pill-btn" data-timer="45">45s</button>
+            <button type="button" class="pill-btn" data-timer="60">60s</button>
+            <button type="button" class="pill-btn" data-timer="0">Off</button>
+          </div>
+        </div>
+      </div>
+
+      <button id="start-btn" class="btn btn-primary btn-lg" type="button">
+        Launch Calculus Arena →
+      </button>
+    </section>
+
+    <!-- ==================== 2. GAME ARENA SCREEN ==================== -->
+    <section id="game-screen" class="hidden">
+      <div class="arena-layout">
+        <div>
+          <div class="glass-panel hud-bar">
+            <div class="hud-player">
+              <span class="hud-dot" id="hud-dot"></span>
+              <div>
+                <div id="hud-player-name" class="hud-name">Player 1</div>
+                <div id="hud-sub" class="hud-sub">Round 1 of 5 • Mixed</div>
+              </div>
+            </div>
+
+            <div class="hud-stats">
+              <div class="stat-box">
+                <span class="stat-label">Streak</span>
+                <span id="hud-streak" class="stat-val" style="color:#fbbf24;">0 🔥</span>
+              </div>
+              <div id="timer-stat-box" class="stat-box">
+                <span class="stat-label">Time</span>
+                <span id="hud-timer" class="stat-val" style="color:#22d3ee;">30s</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">Score</span>
+                <span id="hud-score" class="stat-val" style="color:#34d399;">0</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-panel stage-panel">
+            <div id="timer-track" class="timer-track">
+              <div id="timer-fill" class="timer-fill"></div>
+            </div>
+
+            <!-- 3 Virtual Match Dice -->
+            <div class="dice-stage">
+              <div class="die-wrap">
+                <div id="die-coeff" class="cosmic-die die-coeff">?</div>
+                <span class="die-label">Coefficient (a)</span>
+              </div>
+              <div class="die-wrap">
+                <div id="die-param" class="cosmic-die die-param">?</div>
+                <span class="die-label">Power / k</span>
+              </div>
+              <div class="die-wrap">
+                <div id="die-fn" class="cosmic-die die-fn">?</div>
+                <span class="die-label">Function</span>
+              </div>
+            </div>
+
+            <!-- Roll Phase -->
+            <div id="phase-roll" style="text-align:center;">
+              <p style="color:#cbd5e1;font-size:0.92rem;margin:0 0 16px;">Click below to roll your unique calculus expression!</p>
+              <button id="roll-btn" class="btn btn-primary btn-lg" type="button" style="max-width:300px;margin:0 auto;">
+                🎲 Roll Dice
+              </button>
+            </div>
+
+            <!-- Question & Multiple-Choice Phase -->
+            <div id="phase-question" class="problem-card hidden">
+              <span id="op-tag" class="op-tag op-diff">Differentiate</span>
+              <div id="math-expr" class="math-expr"></div>
+              <div id="options-grid" class="options-grid"></div>
+
+              <div id="feedback-banner" class="feedback-banner hidden"></div>
+              <div id="rule-box" class="rule-box hidden"></div>
+
+              <div id="post-actions" class="post-actions hidden">
+                <button id="show-rule-btn" class="btn btn-secondary btn-sm" type="button">
+                  📘 Show Step-by-Step Rule
+                </button>
+                <button id="next-turn-btn" class="btn btn-emerald" type="button" style="padding:10px 22px;">
+                  Next Turn →
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sidebar -->
+        <aside class="glass-panel sidebar">
+          <div>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+              <span class="field-label" style="margin:0;">Live Scoreboard</span>
+              <span id="sidebar-round" style="font-size:0.72rem;color:#7dd3fc;font-weight:700;">R1/5</span>
+            </div>
+            <div id="sb-list" class="sb-list"></div>
+          </div>
+
+          <div>
+            <span class="field-label" style="margin-bottom:8px;">Battle Log</span>
+            <div id="history-log" class="history-log">
+              <div style="font-size:0.76rem;color:#64748b;text-align:center;padding:12px 0;">
+                Completed rolls will appear here.
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== 3. PASS-THE-DEVICE MODAL ==================== -->
+  <div id="transition-modal" class="modal-backdrop hidden">
+    <div class="glass-panel modal-card">
+      <div class="modal-icon">🎲</div>
+      <h3 id="trans-title" class="modal-title">Pass the Device</h3>
+      <p id="trans-sub" class="modal-sub">Hand the screen to Player 2.</p>
+      <button id="trans-ready-btn" class="btn btn-primary btn-lg" type="button">
+        Ready to Roll →
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 4. WINNER PODIUM MODAL ==================== -->
+  <div id="victory-modal" class="modal-backdrop hidden">
+    <div class="glass-panel modal-card">
+      <div class="modal-icon" style="background:linear-gradient(135deg,#f59e0b,#f97316);">🏆</div>
+      <h3 id="vic-title" class="modal-title">Player 1 Wins!</h3>
+      <p id="vic-sub" class="modal-sub">Final Calculus Dice Standings</p>
+      <div id="podium-list" class="podium-list"></div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button id="play-again-btn" class="btn btn-primary btn-lg" type="button">Play Again</button>
+        <button id="new-setup-modal-btn" class="btn btn-secondary btn-lg" type="button">Change Setup / Players</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+
+/* Gammit Co-Browser Deterministic PRNG */
+(function(){
+  try {
+    var p = new URLSearchParams(window.location.search);
+    var s = parseInt(p.get('cbseed'), 10);
+    if (!isNaN(s) && s > 0) {
+      var a = (s >>> 0) || 1337;
+      Math.random = function() {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        var t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+  } catch(e) {}
+})();
+
+    /* =====================================================================
+     * 1. STARFIELD & CONFETTI CANVASES
+     * ===================================================================== */
+    (() => {
+      const canvas = document.getElementById('starfield-canvas');
+      const ctx = canvas.getContext('2d');
+      let stars = [];
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const n = Math.min(130, Math.floor((canvas.width * canvas.height) / 11000));
+        stars = Array.from({ length: n }, () => ({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: Math.random() * 1.5 + 0.4,
+          speed: Math.random() * 0.22 + 0.05,
+          alpha: Math.random() * 0.55 + 0.25,
+          tw: Math.random() * 0.02 + 0.005
+        }));
+      }
+      window.addEventListener('resize', resize);
+      resize();
+      function tick() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (const s of stars) {
+          s.y -= s.speed;
+          if (s.y < -4) { s.y = canvas.height + 4; s.x = Math.random() * canvas.width; }
+          s.alpha += s.tw;
+          if (s.alpha > 0.9 || s.alpha < 0.2) s.tw *= -1;
+          ctx.fillStyle = `rgba(186, 230, 253, ${s.alpha.toFixed(2)})`;
+          ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+        }
+        requestAnimationFrame(tick);
+      }
+      tick();
+    })();
+
+    const Confetti = (() => {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      let parts = [], raf = null;
+      function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+      window.addEventListener('resize', resize);
+      resize();
+      function launch(count = 135) {
+        parts = [];
+        const colors = ['#22d3ee', '#38bdf8', '#a78bfa', '#34d399', '#fbbf24', '#f472b6'];
+        for (let i = 0; i < count; i++) {
+          parts.push({
+            x: canvas.width * (0.18 + Math.random() * 0.64),
+            y: canvas.height * 0.22 + Math.random() * 30,
+            vx: (Math.random() - 0.5) * 12,
+            vy: -Math.random() * 10 - 4,
+            s: Math.random() * 7 + 4,
+            c: colors[i % colors.length],
+            r: Math.random() * Math.PI * 2,
+            vr: (Math.random() - 0.5) * 0.26,
+            g: 0.24, life: 1
+          });
+        }
+        if (raf) cancelAnimationFrame(raf);
+        loop();
+      }
+      function loop() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let alive = 0;
+        for (const p of parts) {
+          if (p.life <= 0) continue;
+          alive++;
+          p.vy += p.g; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life -= 0.0085;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.translate(p.x, p.y); ctx.rotate(p.r);
+          ctx.fillStyle = p.c;
+          ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2);
+          ctx.restore();
+        }
+        if (alive > 0) raf = requestAnimationFrame(loop);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      return { launch };
+    })();
+
+    /* =====================================================================
+     * 2. SYNTHESIZED WEB AUDIO API SOUND ENGINE
+     * ===================================================================== */
+    const SoundFX = (() => {
+      let ctx = null, enabled = true;
+      function ensure() {
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) ctx = new AC();
+        }
+        if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+        return ctx;
+      }
+      function tone(freq, dur, type = 'sine', offset = 0, vol = 0.11) {
+        if (!enabled) return;
+        const c = ensure();
+        if (!c) return;
+        const now = c.currentTime + offset;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type; osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(vol, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(gain); gain.connect(c.destination);
+        osc.start(now); osc.stop(now + dur + 0.02);
+      }
+      return {
+        isEnabled: () => enabled,
+        toggle() { enabled = !enabled; if (enabled) this.click(); return enabled; },
+        click()  { tone(560, 0.055, 'sine', 0, 0.07); },
+        rattle() { tone(280 + Math.random() * 260, 0.045, 'square', 0, 0.04); },
+        tick()   { tone(920, 0.04, 'sine', 0, 0.04); },
+        correct(){ [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.24, 'triangle', i * 0.07, 0.12)); },
+        wrong()  { tone(210, 0.16, 'sawtooth', 0, 0.08); tone(155, 0.24, 'sawtooth', 0.1, 0.07); },
+        victory(){ [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => tone(f, 0.42, 'triangle', i * 0.09, 0.14)); }
+      };
+    })();
+
+    /* =====================================================================
+     * 3. CALCULUS PROBLEM & DISTRACTOR GENERATOR
+     * ===================================================================== */
+    const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+    const shuffle = arr => {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    };
+
+    const fracHtml = (num, den) => `<span class="frac"><span>${num}</span><span>${den}</span></span>`;
+    const fmtCoeff = c => (c === 1 ? '' : c === -1 ? '−' : c < 0 ? `−${Math.abs(c)}` : String(c));
+    const gcd = (a, b) => (b === 0 ? Math.abs(a) : gcd(b, a % b));
+
+    function fmtFracCoeff(num, den) {
+      if (num === 0) return '0';
+      const sign = num * den < 0 ? '−' : '';
+      const an = Math.abs(num), ad = Math.abs(den);
+      const g = gcd(an, ad);
+      const rn = an / g, rd = ad / g;
+      if (rd === 1) return rn === 1 ? sign : `${sign}${rn}`;
+      return `${sign}${fracHtml(rn, rd)}`;
+    }
+
+    function ensureUniqueOptions(correct, distractors) {
+      const seen = new Set([correct]);
+      const out = [correct];
+      for (const d of distractors) {
+        if (out.length >= 4) break;
+        if (d && !seen.has(d)) { seen.add(d); out.push(d); }
+      }
+      let pad = 1;
+      while (out.length < 4) {
+        const fallback = `${correct} + ${pad++}`;
+        if (!seen.has(fallback)) { seen.add(fallback); out.push(fallback); }
+      }
+      return shuffle(out);
+    }
+
+    function generateProblem(mode, diffMode, round, totalRounds) {
+      const op = mode === 'mixed' ? (Math.random() < 0.5 ? 'diff' : 'int') : mode;
+
+      let useAdvanced = false;
+      if (diffMode === 'intermediate') useAdvanced = true;
+      else if (diffMode === 'progressive') {
+        useAdvanced = round > Math.ceil(totalRounds / 2);
+      }
+
+      const coeffs = [1, 2, 3, 4, 5, 6, -2, -3];
+      const a = pick(coeffs);
+      const k = pick([1, 2, 3, 4, 5]);
+      const fnPool = useAdvanced
+        ? ['poly', 'sin', 'cos', 'exp', 'ln', 'sec2']
+        : ['poly', 'sin', 'cos'];
+      const fn = pick(fnPool);
+
+      const fnDisplay = {
+        poly: `x<sup>${k}</sup>`,
+        sin: `sin(${k === 1 ? '' : k}x)`,
+        cos: `cos(${k === 1 ? '' : k}x)`,
+        exp: `e<sup>${k === 1 ? '' : k}x</sup>`,
+        ln: `ln(x)`,
+        sec2: `sec<sup>2</sup>(${k === 1 ? '' : k}x)`
+      }[fn];
+
+      const kStr = k === 1 ? '' : String(k);
+      const aStr = fmtCoeff(a);
+      const exprTerm = fn === 'poly' ? `${aStr}x<sup>${k}</sup>`
+        : fn === 'sin' ? `${aStr}sin(${kStr}x)`
+        : fn === 'cos' ? `${aStr}cos(${kStr}x)`
+        : fn === 'exp' ? `${aStr}e<sup>${kStr}x</sup>`
+        : fn === 'ln' ? `${aStr}ln(x)`
+        : `${aStr}sec<sup>2</sup>(${kStr}x)`;
+
+      let promptHtml, correct, distractors, ruleHtml, shortLog;
+
+      if (op === 'diff') {
+        promptHtml = `${fracHtml('d', 'dx')} [ ${exprTerm} ]`;
+        shortLog = `d/dx [${a}·${fn}]`;
+
+        if (fn === 'poly') {
+          const nc = a * k;
+          const np = k - 1;
+          correct = np === 0 ? `${nc < 0 ? '−' + Math.abs(nc) : nc}`
+            : np === 1 ? `${fmtCoeff(nc)}x`
+            : `${fmtCoeff(nc)}x<sup>${np}</sup>`;
+          distractors = [
+            np === 0 ? `${a}x` : `${aStr}x<sup>${np}</sup>`,
+            `${fmtCoeff(nc)}x<sup>${k}</sup>`,
+            `${fmtCoeff(-nc)}x<sup>${Math.max(1, np)}</sup>`,
+            `${fmtFracCoeff(a, k + 1)}x<sup>${k + 1}</sup>`
+          ];
+          ruleHtml = `<strong>Power Rule:</strong> d/dx(a·x<sup>n</sup>) = (a·n)·x<sup>n−1</sup>. Here a = ${a}, n = ${k} → ${nc}·x<sup>${np}</sup>.`;
+        } else if (fn === 'sin') {
+          const nc = a * k;
+          correct = `${fmtCoeff(nc)}cos(${kStr}x)`;
+          distractors = [
+            `${fmtCoeff(-nc)}cos(${kStr}x)`,
+            `${aStr}cos(${kStr}x)`,
+            `${fmtCoeff(nc)}sin(${kStr}x)`,
+            `${fmtCoeff(-a)}sin(${kStr}x)`
+          ];
+          ruleHtml = `<strong>Chain Rule (Trig):</strong> d/dx[a·sin(kx)] = a·k·cos(kx). Multiply by inner derivative k = ${k}.`;
+        } else if (fn === 'cos') {
+          const nc = -a * k;
+          correct = `${fmtCoeff(nc)}sin(${kStr}x)`;
+          distractors = [
+            `${fmtCoeff(a * k)}sin(${kStr}x)`,
+            `${fmtCoeff(-a)}sin(${kStr}x)`,
+            `${fmtCoeff(nc)}cos(${kStr}x)`,
+            `${aStr}sin(${kStr}x)`
+          ];
+          ruleHtml = `<strong>Chain Rule (Trig):</strong> d/dx[a·cos(kx)] = −a·k·sin(kx). Remember the negative sign!`;
+        } else if (fn === 'exp') {
+          const nc = a * k;
+          correct = `${fmtCoeff(nc)}e<sup>${kStr}x</sup>`;
+          distractors = [
+            `${aStr}e<sup>${kStr}x</sup>`,
+            `${fmtCoeff(-nc)}e<sup>${kStr}x</sup>`,
+            `${fmtCoeff(nc)}xe<sup>${kStr}x</sup>`,
+            `${fmtFracCoeff(a, k)}e<sup>${kStr}x</sup>`
+          ];
+          ruleHtml = `<strong>Chain Rule (Exponential):</strong> d/dx[a·e<sup>kx</sup>] = a·k·e<sup>kx</sup>.`;
+        } else if (fn === 'ln') {
+          correct = `${a < 0 ? '−' : ''}${fracHtml(Math.abs(a), 'x')}`;
+          distractors = [
+            `${a < 0 ? '' : '−'}${fracHtml(Math.abs(a), 'x')}`,
+            `${aStr}ln(x)`,
+            `${a < 0 ? '−' : ''}${fracHtml(Math.abs(a), 'x<sup>2</sup>')}`,
+            `${aStr}x`
+          ];
+          ruleHtml = `<strong>Natural Log Rule:</strong> d/dx[a·ln(x)] = a/x.`;
+        } else {
+          const nc = a * k * 2;
+          correct = `${fmtCoeff(nc)}sec<sup>2</sup>(${kStr}x)tan(${kStr}x)`;
+          distractors = [
+            `${fmtCoeff(a * k)}sec<sup>2</sup>(${kStr}x)tan(${kStr}x)`,
+            `${fmtCoeff(nc)}tan(${kStr}x)`,
+            `${fmtCoeff(-nc)}sec<sup>2</sup>(${kStr}x)tan(${kStr}x)`,
+            `${fmtCoeff(a * k)}tan(${kStr}x)`
+          ];
+          ruleHtml = `<strong>Chain Rule:</strong> d/dx[sec<sup>2</sup>(kx)] = 2k·sec<sup>2</sup>(kx)·tan(kx).`;
+        }
+      } else {
+        // Integrate (∫ dx)
+        promptHtml = `&int; ${exprTerm} dx`;
+        shortLog = `∫ ${a}·${fn} dx`;
+
+        if (fn === 'poly') {
+          const np = k + 1;
+          correct = `${fmtFracCoeff(a, np)}x<sup>${np}</sup> + C`;
+          distractors = [
+            `${fmtFracCoeff(a, k)}x<sup>${np}</sup> + C`,
+            `${fmtCoeff(a * k)}x<sup>${Math.max(1, k - 1)}</sup> + C`,
+            `${aStr}x<sup>${np}</sup> + C`,
+            `${fmtFracCoeff(-a, np)}x<sup>${np}</sup> + C`
+          ];
+          ruleHtml = `<strong>Reverse Power Rule:</strong> ∫ a·x<sup>n</sup> dx = (a/(n+1))·x<sup>n+1</sup> + C. Here n+1 = ${np}.`;
+        } else if (fn === 'sin') {
+          correct = `${fmtFracCoeff(-a, k)}cos(${kStr}x) + C`;
+          distractors = [
+            `${fmtFracCoeff(a, k)}cos(${kStr}x) + C`,
+            `${fmtCoeff(-a * k)}cos(${kStr}x) + C`,
+            `${fmtFracCoeff(-a, k)}sin(${kStr}x) + C`,
+            `${fmtCoeff(-a)}cos(${kStr}x) + C`
+          ];
+          ruleHtml = `<strong>Trig Integral:</strong> ∫ a·sin(kx) dx = −(a/k)·cos(kx) + C.`;
+        } else if (fn === 'cos') {
+          correct = `${fmtFracCoeff(a, k)}sin(${kStr}x) + C`;
+          distractors = [
+            `${fmtFracCoeff(-a, k)}sin(${kStr}x) + C`,
+            `${fmtCoeff(a * k)}sin(${kStr}x) + C`,
+            `${fmtFracCoeff(a, k)}cos(${kStr}x) + C`,
+            `${aStr}sin(${kStr}x) + C`
+          ];
+          ruleHtml = `<strong>Trig Integral:</strong> ∫ a·cos(kx) dx = (a/k)·sin(kx) + C.`;
+        } else if (fn === 'exp') {
+          correct = `${fmtFracCoeff(a, k)}e<sup>${kStr}x</sup> + C`;
+          distractors = [
+            `${fmtCoeff(a * k)}e<sup>${kStr}x</sup> + C`,
+            `${aStr}e<sup>${kStr}x</sup> + C`,
+            `${fmtFracCoeff(-a, k)}e<sup>${kStr}x</sup> + C`,
+            `${fmtFracCoeff(a, k + 1)}e<sup>${kStr}x</sup> + C`
+          ];
+          ruleHtml = `<strong>Exponential Integral:</strong> ∫ a·e<sup>kx</sup> dx = (a/k)·e<sup>kx</sup> + C.`;
+        } else if (fn === 'ln') {
+          correct = `${aStr}x·ln(x) − ${a < 0 ? '(' + a + ')' : a}x + C`.replace('− (−', '+ ').replace(')x', 'x');
+          const clean = `${aStr}(x·ln(x) − x) + C`;
+          correct = clean;
+          distractors = [
+            `${a < 0 ? '−' : ''}${fracHtml(Math.abs(a), 'x')} + C`,
+            `${aStr}(x·ln(x) + x) + C`,
+            `${aStr}ln(x) + C`,
+            `${fmtFracCoeff(a, 2)}(ln(x))<sup>2</sup> + C`
+          ];
+          ruleHtml = `<strong>Integration by Parts:</strong> ∫ a·ln(x) dx = a(x·ln(x) − x) + C.`;
+        } else {
+          correct = `${fmtFracCoeff(a, k)}tan(${kStr}x) + C`;
+          distractors = [
+            `${fmtCoeff(a * k)}tan(${kStr}x) + C`,
+            `${fmtFracCoeff(-a, k)}tan(${kStr}x) + C`,
+            `${fmtFracCoeff(a, k)}sec(${kStr}x) + C`,
+            `${aStr}tan(${kStr}x) + C`
+          ];
+          ruleHtml = `<strong>Standard Trig Integral:</strong> ∫ a·sec<sup>2</sup>(kx) dx = (a/k)·tan(kx) + C.`;
+        }
+      }
+
+      return {
+        op,
+        coeffDisp: a < 0 ? `−${Math.abs(a)}` : String(a),
+        paramDisp: fn === 'ln' ? '—' : String(k),
+        fnDisp: fn === 'poly' ? 'x^n' : fn === 'sec2' ? 'sec²' : fn === 'exp' ? 'e^kx' : fn === 'ln' ? 'ln(x)' : `${fn}(kx)`,
+        promptHtml,
+        correct,
+        options: ensureUniqueOptions(correct, distractors),
+        ruleHtml,
+        shortLog
+      };
+    }
+
+    /* =====================================================================
+     * 4. GAME STATE & DOM ELEMENTS
+     * ===================================================================== */
+    const PLAYER_COLORS = ['#38bdf8', '#a78bfa', '#34d399', '#fbbf24'];
+
+    const state = {
+      playerCount: 2,
+      players: [
+        { name: 'Player 1', score: 0, streak: 0, correct: 0, total: 0 },
+        { name: 'Player 2', score: 0, streak: 0, correct: 0, total: 0 },
+        { name: 'Player 3', score: 0, streak: 0, correct: 0, total: 0 },
+        { name: 'Player 4', score: 0, streak: 0, correct: 0, total: 0 }
+      ],
+      mode: 'diff',
+      diffMode: 'foundations',
+      roundsPerPlayer: 5,
+      timerSeconds: 30,
+
+      currentRound: 1,
+      activeIdx: 0,
+      currentQ: null,
+      history: [],
+      timerInterval: null,
+      timeLeft: 30,
+      rolling: false,
+      answered: false
+    };
+
+    const els = {
+      setupScreen: document.getElementById('setup-screen'),
+      gameScreen: document.getElementById('game-screen'),
+      headerSetupBtn: document.getElementById('header-setup-btn'),
+      soundToggleBtn: document.getElementById('sound-toggle-btn'),
+      soundIcon: document.getElementById('sound-icon'),
+      soundLabel: document.getElementById('sound-label'),
+
+      playerCountGroup: document.getElementById('player-count-group'),
+      playerNamesGrid: document.getElementById('player-names-grid'),
+      modeGroup: document.getElementById('mode-group'),
+      diffGroup: document.getElementById('diff-group'),
+      roundsGroup: document.getElementById('rounds-group'),
+      timerGroup: document.getElementById('timer-group'),
+      startBtn: document.getElementById('start-btn'),
+
+      hudDot: document.getElementById('hud-dot'),
+      hudPlayerName: document.getElementById('hud-player-name'),
+      hudSub: document.getElementById('hud-sub'),
+      hudStreak: document.getElementById('hud-streak'),
+      timerStatBox: document.getElementById('timer-stat-box'),
+      hudTimer: document.getElementById('hud-timer'),
+      hudScore: document.getElementById('hud-score'),
+      timerTrack: document.getElementById('timer-track'),
+      timerFill: document.getElementById('timer-fill'),
+
+      dieCoeff: document.getElementById('die-coeff'),
+      dieParam: document.getElementById('die-param'),
+      dieFn: document.getElementById('die-fn'),
+      phaseRoll: document.getElementById('phase-roll'),
+      rollBtn: document.getElementById('roll-btn'),
+
+      phaseQuestion: document.getElementById('phase-question'),
+      opTag: document.getElementById('op-tag'),
+      mathExpr: document.getElementById('math-expr'),
+      optionsGrid: document.getElementById('options-grid'),
+      feedbackBanner: document.getElementById('feedback-banner'),
+      ruleBox: document.getElementById('rule-box'),
+      postActions: document.getElementById('post-actions'),
+      showRuleBtn: document.getElementById('show-rule-btn'),
+      nextTurnBtn: document.getElementById('next-turn-btn'),
+
+      sidebarRound: document.getElementById('sidebar-round'),
+      sbList: document.getElementById('sb-list'),
+      historyLog: document.getElementById('history-log'),
+
+      transModal: document.getElementById('transition-modal'),
+      transTitle: document.getElementById('trans-title'),
+      transSub: document.getElementById('trans-sub'),
+      transReadyBtn: document.getElementById('trans-ready-btn'),
+
+      vicModal: document.getElementById('victory-modal'),
+      vicTitle: document.getElementById('vic-title'),
+      vicSub: document.getElementById('vic-sub'),
+      podiumList: document.getElementById('podium-list'),
+      playAgainBtn: document.getElementById('play-again-btn'),
+      newSetupModalBtn: document.getElementById('new-setup-modal-btn')
+    };
+
+    /* =====================================================================
+     * 5. TIMER, HUD & GAMEPLAY FLOW
+     * ===================================================================== */
+    function stopTimer() {
+      if (state.timerInterval) { clearInterval(state.timerInterval); state.timerInterval = null; }
+    }
+
+    function startTimer() {
+      stopTimer();
+      if (state.timerSeconds <= 0) {
+        els.timerTrack.classList.add('hidden');
+        els.timerStatBox.classList.add('hidden');
+        return;
+      }
+      els.timerTrack.classList.remove('hidden');
+      els.timerStatBox.classList.remove('hidden');
+      state.timeLeft = state.timerSeconds;
+      updateTimerUI();
+
+      state.timerInterval = setInterval(() => {
+        state.timeLeft -= 1;
+        updateTimerUI();
+        if (state.timeLeft <= 5 && state.timeLeft > 0) SoundFX.tick();
+        if (state.timeLeft <= 0) {
+          stopTimer();
+          handleSelectOption(null, true);
+        }
+      }, 1000);
+    }
+
+    function updateTimerUI() {
+      const pct = Math.max(0, (state.timeLeft / state.timerSeconds) * 100);
+      els.hudTimer.textContent = `${state.timeLeft}s`;
+      els.timerFill.style.width = `${pct}%`;
+      els.timerFill.classList.toggle('urgent', state.timeLeft <= 7);
+    }
+
+    function renderHUD() {
+      const p = state.players[state.activeIdx];
+      els.hudPlayerName.textContent = p.name;
+      els.hudPlayerName.style.color = PLAYER_COLORS[state.activeIdx];
+      els.hudDot.style.background = PLAYER_COLORS[state.activeIdx];
+      els.hudDot.style.boxShadow = `0 0 12px ${PLAYER_COLORS[state.activeIdx]}`;
+      els.hudSub.textContent = `Round ${state.currentRound} of ${state.roundsPerPlayer} • ${state.mode === 'diff' ? 'd/dx' : state.mode === 'int' ? '∫ dx' : 'Mixed'}`;
+      els.hudStreak.textContent = `${p.streak} 🔥`;
+      els.hudScore.textContent = String(p.score);
+      els.sidebarRound.textContent = `R${state.currentRound}/${state.roundsPerPlayer}`;
+
+      els.sbList.innerHTML = state.players.slice(0, state.playerCount).map((pl, idx) => `
+        <div class="sb-item ${idx === state.activeIdx ? 'active' : ''}">
+          <div style="min-width:0;">
+            <div class="sb-name" style="color:${PLAYER_COLORS[idx]}">${pl.name}</div>
+            <div class="sb-meta">Streak: ${pl.streak} • ${pl.correct}/${pl.total}</div>
+          </div>
+          <div class="sb-score">${pl.score}</div>
+        </div>
+      `).join('');
+    }
+
+    function addHistory(text, pts, color) {
+      state.history.unshift({ text, pts, color });
+      if (state.history.length > 18) state.history.pop();
+      els.historyLog.innerHTML = state.history.map(h => `
+        <div class="hist-item">
+          <span style="color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${h.text}</span>
+          <span style="font-family:var(--font-mono);font-weight:800;color:${h.color};">${h.pts}</span>
+        </div>
+      `).join('');
+    }
+
+    function resetTurnUI() {
+      stopTimer();
+      state.answered = false;
+      els.dieCoeff.textContent = '?';
+      els.dieParam.textContent = '?';
+      els.dieFn.textContent = '?';
+      els.phaseRoll.classList.remove('hidden');
+      els.phaseQuestion.classList.add('hidden');
+      els.feedbackBanner.classList.add('hidden');
+      els.ruleBox.classList.add('hidden');
+      els.postActions.classList.add('hidden');
+
+      if (state.timerSeconds > 0) {
+        els.timerTrack.classList.remove('hidden');
+        els.timerStatBox.classList.remove('hidden');
+        els.hudTimer.textContent = `${state.timerSeconds}s`;
+        els.timerFill.style.width = '100%';
+        els.timerFill.classList.remove('urgent');
+      } else {
+        els.timerTrack.classList.add('hidden');
+        els.timerStatBox.classList.add('hidden');
+      }
+      renderHUD();
+    }
+
+    function rollDice() {
+      if (state.rolling) return;
+      state.rolling = true;
+      els.rollBtn.disabled = true;
+
+      const q = generateProblem(state.mode, state.diffMode, state.currentRound, state.roundsPerPlayer);
+      state.currentQ = q;
+
+      [els.dieCoeff, els.dieParam, els.dieFn].forEach(d => d.classList.add('rolling'));
+      let ticks = 0;
+      const rattle = setInterval(() => {
+        SoundFX.rattle();
+        els.dieCoeff.textContent = String(pick([1, 2, 3, 4, 5, 6, -2, -3]));
+        els.dieParam.textContent = String(pick([1, 2, 3, 4, 5]));
+        els.dieFn.textContent = pick(['x^n', 'sin', 'cos', 'e^kx', 'ln', 'sec²']);
+        ticks += 1;
+        if (ticks >= 10) {
+          clearInterval(rattle);
+          [els.dieCoeff, els.dieParam, els.dieFn].forEach(d => d.classList.remove('rolling'));
+          els.dieCoeff.textContent = q.coeffDisp;
+          els.dieParam.textContent = q.paramDisp;
+          els.dieFn.textContent = q.fnDisp;
+          state.rolling = false;
+          els.rollBtn.disabled = false;
+          showQuestion();
+        }
+      }, 75);
+    }
+
+    function showQuestion() {
+      const q = state.currentQ;
+      state.answered = false;
+      els.phaseRoll.classList.add('hidden');
+      els.phaseQuestion.classList.remove('hidden');
+      els.opTag.textContent = q.op === 'diff' ? 'Differentiate (d/dx)' : 'Integrate (∫ dx)';
+      els.opTag.className = `op-tag ${q.op === 'diff' ? 'op-diff' : 'op-int'}`;
+      els.mathExpr.innerHTML = q.promptHtml;
+
+      els.optionsGrid.innerHTML = q.options.map((opt, idx) => `
+        <button type="button" class="opt-btn" data-idx="${idx}">
+          <span class="opt-key">${idx + 1}</span>
+          <span>${opt}</span>
+        </button>
+      `).join('');
+
+      els.optionsGrid.querySelectorAll('.opt-btn').forEach(btn => {
+        btn.addEventListener('click', () => handleSelectOption(Number(btn.getAttribute('data-idx')), false));
+      });
+
+      startTimer();
+    }
+
+    function handleSelectOption(selectedIdx, timedOut = false) {
+      if (state.answered) return;
+      state.answered = true;
+      stopTimer();
+
+      const q = state.currentQ;
+      const p = state.players[state.activeIdx];
+      p.total += 1;
+
+      const btns = els.optionsGrid.querySelectorAll('.opt-btn');
+      const correctIdx = q.options.indexOf(q.correct);
+      const isOk = !timedOut && selectedIdx === correctIdx;
+
+      btns.forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === correctIdx) btn.classList.add('correct');
+        else if (idx === selectedIdx && !isOk) btn.classList.add('wrong');
+        else btn.classList.add('dim');
+      });
+
+      if (isOk) {
+        p.correct += 1;
+        p.streak += 1;
+        const speedBonus = state.timerSeconds > 0 ? Math.max(0, state.timeLeft) : 10;
+        const streakBonus = p.streak >= 3 ? 25 : p.streak === 2 ? 10 : 0;
+        const earned = 100 + speedBonus + streakBonus;
+        p.score += earned;
+        SoundFX.correct();
+        Confetti.launch(85);
+        els.feedbackBanner.className = 'feedback-banner fb-ok';
+        els.feedbackBanner.textContent = `✓ Correct! +${earned} pts (100 base + ${speedBonus} speed${streakBonus ? ` + ${streakBonus} streak` : ''})`;
+        addHistory(`${p.name}: ${q.shortLog}`, `+${earned}`, '#34d399');
+      } else {
+        p.streak = 0;
+        SoundFX.wrong();
+        els.feedbackBanner.className = 'feedback-banner fb-bad';
+        els.feedbackBanner.textContent = timedOut
+          ? "⏰ Time's up! Review the highlighted correct answer."
+          : '✕ Not quite! Review the highlighted correct answer.';
+        addHistory(`${p.name}: ${q.shortLog}`, '+0', '#fb7185');
+      }
+
+      els.feedbackBanner.classList.remove('hidden');
+      els.ruleBox.innerHTML = q.ruleHtml;
+      els.showRuleBtn.classList.remove('hidden');
+      els.postActions.classList.remove('hidden');
+      renderHUD();
+    }
+
+    function advanceTurn() {
+      SoundFX.click();
+      if (state.activeIdx + 1 < state.playerCount) {
+        state.activeIdx += 1;
+        showTransitionModal();
+      } else if (state.currentRound < state.roundsPerPlayer) {
+        state.currentRound += 1;
+        state.activeIdx = 0;
+        if (state.playerCount > 1) showTransitionModal();
+        else resetTurnUI();
+      } else {
+        showVictoryPodium();
+      }
+    }
+
+    function showTransitionModal() {
+      const nextP = state.players[state.activeIdx];
+      els.transTitle.textContent = `Pass to ${nextP.name}`;
+      els.transSub.textContent = `Round ${state.currentRound} of ${state.roundsPerPlayer} • Current score: ${nextP.score} pts`;
+      els.transModal.classList.remove('hidden');
+    }
+
+    function showVictoryPodium() {
+      stopTimer();
+      SoundFX.victory();
+      Confetti.launch(175);
+
+      const ranking = state.players
+        .slice(0, state.playerCount)
+        .map((p, idx) => ({ ...p, idx }))
+        .sort((a, b) => (b.score - a.score) || (b.correct - a.correct));
+
+      els.vicTitle.textContent = `${ranking[0].name} Wins!`;
+      els.vicSub.textContent = `${state.roundsPerPlayer} rounds completed`;
+      els.podiumList.innerHTML = ranking.map((p, i) => {
+        const acc = p.total > 0 ? Math.round((p.correct / p.total) * 100) : 0;
+        return `
+          <div class="podium-row ${i === 0 ? 'first' : ''}">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span style="font-size:1.35rem;">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '✨'}</span>
+              <div>
+                <div style="font-weight:800;color:${PLAYER_COLORS[p.idx]};">${p.name}</div>
+                <div style="font-size:0.72rem;color:#94a3b8;">Accuracy: ${acc}% (${p.correct}/${p.total})</div>
+              </div>
+            </div>
+            <div style="font-size:1.15rem;font-weight:800;color:#34d399;">${p.score} pts</div>
+          </div>`;
+      }).join('');
+      els.vicModal.classList.remove('hidden');
+    }
+
+    /* =====================================================================
+     * 6. SETUP & EVENT LISTENERS
+     * ===================================================================== */
+    function renderNameInputs() {
+      els.playerNamesGrid.innerHTML = '';
+      for (let i = 0; i < state.playerCount; i++) {
+        const card = document.createElement('div');
+        card.className = 'name-card';
+        card.innerHTML = `
+          <label style="color:${PLAYER_COLORS[i]}">Player ${i + 1}</label>
+          <input type="text" maxlength="16" value="${state.players[i].name}" placeholder="Player ${i + 1}" />
+        `;
+        card.querySelector('input').addEventListener('input', e => { state.players[i].name = e.target.value; });
+        els.playerNamesGrid.appendChild(card);
+      }
+    }
+
+    function wirePills(container, attr, cb) {
+      container.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          SoundFX.click();
+          container.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          cb(btn.getAttribute(attr));
+        });
+      });
+    }
+
+    wirePills(els.playerCountGroup, 'data-count', val => {
+      state.playerCount = Number(val);
+      renderNameInputs();
+    });
+    wirePills(els.modeGroup, 'data-mode', val => { state.mode = val; });
+    wirePills(els.diffGroup, 'data-diff', val => { state.diffMode = val; });
+    wirePills(els.roundsGroup, 'data-rounds', val => { state.roundsPerPlayer = Number(val); });
+    wirePills(els.timerGroup, 'data-timer', val => { state.timerSeconds = Number(val); });
+
+    els.soundToggleBtn.addEventListener('click', () => {
+      const on = SoundFX.toggle();
+      els.soundIcon.textContent = on ? '🔊' : '🔇';
+      els.soundLabel.textContent = on ? 'Sound On' : 'Muted';
+    });
+
+    function startMatch() {
+      SoundFX.click();
+      for (let i = 0; i < state.playerCount; i++) {
+        state.players[i].name = state.players[i].name.trim() || `Player ${i + 1}`;
+        state.players[i].score = 0;
+        state.players[i].streak = 0;
+        state.players[i].correct = 0;
+        state.players[i].total = 0;
+      }
+      state.currentRound = 1;
+      state.activeIdx = 0;
+      state.history = [];
+      els.historyLog.innerHTML = `<div style="font-size:0.76rem;color:#64748b;text-align:center;padding:12px 0;">Completed rolls will appear here.</div>`;
+      els.setupScreen.classList.add('hidden');
+      els.vicModal.classList.add('hidden');
+      els.transModal.classList.add('hidden');
+      els.gameScreen.classList.remove('hidden');
+      els.headerSetupBtn.classList.remove('hidden');
+      resetTurnUI();
+    }
+
+    els.startBtn.addEventListener('click', startMatch);
+    els.playAgainBtn.addEventListener('click', startMatch);
+
+    function returnToSetup() {
+      stopTimer(); SoundFX.click();
+      els.vicModal.classList.add('hidden');
+      els.transModal.classList.add('hidden');
+      els.gameScreen.classList.add('hidden');
+      els.headerSetupBtn.classList.add('hidden');
+      els.setupScreen.classList.remove('hidden');
+    }
+    els.headerSetupBtn.addEventListener('click', returnToSetup);
+    els.newSetupModalBtn.addEventListener('click', returnToSetup);
+
+    els.rollBtn.addEventListener('click', rollDice);
+    els.showRuleBtn.addEventListener('click', () => {
+      SoundFX.click();
+      els.ruleBox.classList.remove('hidden');
+      els.showRuleBtn.classList.add('hidden');
+    });
+    els.nextTurnBtn.addEventListener('click', advanceTurn);
+    els.transReadyBtn.addEventListener('click', () => {
+      SoundFX.click();
+      els.transModal.classList.add('hidden');
+      resetTurnUI();
+    });
+
+    // Keyboard shortcuts 1–4 for fast selection
+    window.addEventListener('keydown', e => {
+      if (els.gameScreen.classList.contains('hidden') || els.phaseQuestion.classList.contains('hidden')) return;
+      if (['1', '2', '3', '4'].includes(e.key) && !state.answered) {
+        handleSelectOption(Number(e.key) - 1, false);
+      } else if (e.key === 'Enter' && state.answered) {
+        advanceTurn();
+      }
+    });
+
+    // Initial render
+    renderNameInputs();
+  </script>
+<script src="https://cvms12.github.io/cobrowser/cb-mirror.js?v=20270101b"></script>
+</body>
+</html>

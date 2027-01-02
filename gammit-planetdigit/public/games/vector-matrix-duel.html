@@ -1,0 +1,2079 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Vector & Matrix Duel — Gammit Math World</title>
+  <style>
+    /* =====================================================================
+     * 1. DESIGN TOKENS & RESET (Gammit, Zero External Dependencies)
+     * ===================================================================== */
+    :root {
+      --bg-deep: #040814;
+      --bg-mid: #0b1938;
+      --sky: #38bdf8;
+      --cyan: #22d3ee;
+      --indigo: #818cf8;
+      --violet: #a78bfa;
+      --emerald: #10b981;
+      --emerald-glow: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --glass-bg: rgba(11, 24, 52, 0.72);
+      --glass-card: rgba(15, 31, 66, 0.68);
+      --glass-border: rgba(125, 211, 252, 0.24);
+      --glass-highlight: rgba(255, 255, 255, 0.09);
+      --text-main: #f0f9ff;
+      --text-muted: #94a3b8;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      font-family: var(--font-sans);
+      color: var(--text-main);
+      background:
+        radial-gradient(circle at 14% 16%, rgba(56, 189, 248, 0.20) 0%, transparent 45%),
+        radial-gradient(circle at 86% 18%, rgba(129, 140, 248, 0.22) 0%, transparent 42%),
+        radial-gradient(circle at 50% 88%, rgba(34, 211, 238, 0.14) 0%, transparent 48%),
+        linear-gradient(155deg, #040814 0%, #0b1938 52%, #061026 100%);
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    #starfield-canvas,
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    #starfield-canvas { z-index: 0; }
+    #confetti-canvas { z-index: 90; }
+
+    .hidden { display: none !important; }
+
+    /* =====================================================================
+     * 2. HEADER & GLASSMORPHIC SURFACES
+     * ===================================================================== */
+    .app-header {
+      position: relative;
+      z-index: 20;
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 12px 16px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #22d3ee, #6366f1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 16px;
+      font-family: var(--font-mono);
+      color: #040814;
+      box-shadow: 0 0 22px rgba(34, 211, 238, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.06rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .brand-sub {
+      margin: 2px 0 0;
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: rgba(125, 211, 252, 0.85);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .main-wrap {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 6px 14px 36px;
+    }
+
+    .glass-panel {
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      border-radius: 22px;
+      box-shadow:
+        0 18px 50px rgba(2, 6, 23, 0.56),
+        inset 0 1px 0 var(--glass-highlight);
+    }
+
+    /* Buttons */
+    .btn {
+      font-family: inherit;
+      font-weight: 700;
+      border: none;
+      border-radius: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.14s ease, box-shadow 0.16s ease, filter 0.14s ease, background 0.16s ease;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.96); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #38bdf8, #3b82f6);
+      color: #ffffff;
+      border: 1px solid rgba(186, 230, 253, 0.48);
+      box-shadow: 0 8px 24px rgba(14, 165, 233, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    }
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.07);
+      box-shadow: 0 12px 30px rgba(56, 189, 248, 0.48);
+    }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, #10b981, #06b6d4);
+      color: #ffffff;
+      border: 1px solid rgba(110, 231, 183, 0.55);
+      box-shadow: 0 8px 22px rgba(16, 185, 129, 0.32);
+    }
+    .btn-emerald:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.06);
+    }
+
+    .btn-secondary {
+      background: rgba(24, 48, 92, 0.62);
+      color: #e0f2fe;
+      border: 1px solid rgba(125, 211, 252, 0.28);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: rgba(125, 211, 252, 0.6);
+      transform: translateY(-1px);
+    }
+
+    .btn-sm { padding: 7px 12px; font-size: 0.78rem; border-radius: 11px; }
+    .btn-lg { padding: 14px 24px; font-size: 1.04rem; width: 100%; border-radius: 16px; }
+
+    /* =====================================================================
+     * 3. SETUP SCREEN
+     * ===================================================================== */
+    .setup-card {
+      max-width: 820px;
+      margin: 12px auto 0;
+      padding: 26px 22px;
+    }
+    @media (min-width: 640px) {
+      .setup-card { padding: 34px 36px; }
+    }
+
+    .setup-hero {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      margin-bottom: 10px;
+    }
+    .badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22d3ee;
+      box-shadow: 0 0 8px #22d3ee;
+    }
+
+    .setup-hero h2 {
+      margin: 0;
+      font-size: clamp(1.7rem, 4vw, 2.3rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+    }
+
+    .gradient-text {
+      background: linear-gradient(90deg, #38bdf8, #a5f3fc, #a78bfa);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .setup-hero p {
+      margin: 8px auto 0;
+      color: #cbd5e1;
+      font-size: 0.92rem;
+      max-width: 580px;
+      line-height: 1.45;
+    }
+
+    .setup-section { margin-bottom: 18px; }
+
+    .field-label-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: rgba(186, 230, 253, 0.92);
+      margin-bottom: 8px;
+    }
+
+    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; }
+    .pill-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+    @media (max-width: 540px) {
+      .pill-grid-2, .pill-grid-3 { grid-template-columns: 1fr; }
+    }
+
+    .pill-btn {
+      background: rgba(15, 31, 66, 0.68);
+      color: #e0f2fe;
+      border: 1px solid rgba(125, 211, 252, 0.22);
+      border-radius: 13px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      text-align: center;
+    }
+    .pill-btn:hover {
+      border-color: rgba(125, 211, 252, 0.58);
+      background: rgba(30, 58, 118, 0.75);
+    }
+    .pill-btn.active {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.36), rgba(99, 102, 241, 0.34));
+      border-color: #22d3ee;
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.28), inset 0 0 12px rgba(34, 211, 238, 0.15);
+      color: #ffffff;
+    }
+    .pill-sub {
+      display: block;
+      font-size: 0.68rem;
+      font-weight: 500;
+      color: #94a3b8;
+      margin-top: 3px;
+      line-height: 1.25;
+    }
+
+    .names-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+    }
+
+    .name-card {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(10, 22, 48, 0.72);
+      border: 1px solid rgba(125, 211, 252, 0.22);
+    }
+    .name-card label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 6px;
+    }
+    .key-badge {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.18);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #e0f2fe;
+    }
+    .name-card input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(125, 211, 252, 0.28);
+      background: rgba(4, 10, 24, 0.75);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      outline: none;
+    }
+    .name-card input:focus {
+      border-color: #22d3ee;
+      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.2);
+    }
+
+    /* =====================================================================
+     * 4. SCOREBOARD & GAME STAGE
+     * ===================================================================== */
+    .scoreboard-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .player-card {
+      padding: 11px 14px;
+      border-radius: 17px;
+      background: var(--glass-card);
+      border: 1.5px solid rgba(125, 211, 252, 0.18);
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .player-card.active {
+      border-color: #22d3ee;
+      box-shadow: 0 0 22px rgba(34, 211, 238, 0.30), inset 0 0 12px rgba(34, 211, 238, 0.12);
+      transform: translateY(-2px);
+    }
+    .pc-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .pc-name {
+      font-weight: 800;
+      font-size: 0.9rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .pc-turn {
+      font-size: 0.6rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(34, 211, 238, 0.2);
+      color: #67e8f9;
+      border: 1px solid rgba(34, 211, 238, 0.45);
+    }
+    .pc-bottom {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+    .pc-score {
+      font-family: var(--font-mono);
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: #34d399;
+    }
+    .pc-streak {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #fbbf24;
+    }
+
+    .stage-panel {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 20px 18px 26px;
+    }
+    @media (min-width: 640px) {
+      .stage-panel { padding: 24px 30px 30px; }
+    }
+
+    .stage-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .meta-tag {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      color: #7dd3fc;
+    }
+    .meta-tag.vec { background: rgba(34, 211, 238, 0.16); border-color: rgba(34, 211, 238, 0.45); color: #67e8f9; }
+    .meta-tag.mat { background: rgba(167, 139, 250, 0.18); border-color: rgba(167, 139, 250, 0.45); color: #ddd6fe; }
+
+    .timer-pill {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: #22d3ee;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(5, 12, 28, 0.82);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+    }
+    .timer-pill.urgent {
+      color: #fda4af;
+      border-color: #fb7185;
+      animation: urgentPulse 0.6s ease-in-out infinite alternate;
+    }
+    @keyframes urgentPulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.06); }
+    }
+
+    .timer-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(4, 10, 24, 0.88);
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+    .timer-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #22d3ee, #38bdf8);
+      transition: width 0.3s linear;
+    }
+    .timer-fill.urgent {
+      background: linear-gradient(90deg, #f43f5e, #fbbf24);
+    }
+
+    /* =====================================================================
+     * 5. HTML BRACKET FORMATTING FOR VECTORS & 2×2 MATRICES
+     * ===================================================================== */
+    .prompt-card {
+      padding: 24px 16px;
+      border-radius: 20px;
+      background: radial-gradient(circle at center, rgba(16, 38, 82, 0.88), rgba(6, 15, 34, 0.94));
+      border: 1.5px solid rgba(56, 189, 248, 0.36);
+      box-shadow: inset 0 0 32px rgba(14, 165, 233, 0.14);
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .prompt-label {
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: #94a3b8;
+      margin-bottom: 14px;
+    }
+
+    .prompt-math {
+      font-family: var(--font-mono);
+      font-size: clamp(1.3rem, 3.6vw, 1.95rem);
+      font-weight: 800;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      line-height: 1.25;
+    }
+
+    /* Bracketed 2×2 Matrix */
+    .matrix-box {
+      display: inline-grid;
+      grid-template-columns: repeat(2, minmax(2.1ch, auto));
+      gap: 6px 14px;
+      padding: 6px 11px;
+      border-left: 2.5px solid #7dd3fc;
+      border-right: 2.5px solid #7dd3fc;
+      border-radius: 7px;
+      vertical-align: middle;
+      text-align: center;
+      background: rgba(56, 189, 248, 0.06);
+      font-variant-numeric: tabular-nums;
+    }
+    .matrix-box.compact {
+      gap: 3px 10px;
+      padding: 4px 8px;
+      font-size: 0.95em;
+    }
+
+    /* Column Vector Bracket */
+    .vec-col {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 5px 10px;
+      border-left: 2.5px solid #67e8f9;
+      border-right: 2.5px solid #67e8f9;
+      border-radius: 7px;
+      vertical-align: middle;
+      background: rgba(34, 211, 238, 0.06);
+      font-variant-numeric: tabular-nums;
+    }
+    .vec-col.compact {
+      gap: 2px;
+      padding: 3px 7px;
+      font-size: 0.92em;
+    }
+
+    /* Angle Bracket Row Vector */
+    .vec-inline {
+      display: inline-flex;
+      align-items: center;
+      font-family: var(--font-mono);
+      color: #e0f2fe;
+    }
+
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 3px;
+      font-size: 0.78em;
+      line-height: 1.1;
+    }
+    .frac > span:first-child {
+      border-bottom: 2px solid currentColor;
+      padding: 0 4px 2px;
+    }
+    .frac > span:last-child {
+      padding: 2px 4px 0;
+    }
+
+    .mat-sup {
+      font-size: 0.6em;
+      color: #c4b5fd;
+      vertical-align: super;
+      margin-left: -4px;
+    }
+
+    /* Buzzer Race Panel */
+    .buzzer-panel {
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .buzzer-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .buzzer-btn {
+      padding: 15px 12px;
+      border-radius: 15px;
+      border: 1.5px solid rgba(255, 255, 255, 0.3);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 0.94rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+    .buzzer-btn:hover:not(:disabled) { transform: translateY(-2px) scale(1.02); filter: brightness(1.1); }
+    .buzzer-btn:disabled { opacity: 0.32; cursor: not-allowed; filter: grayscale(0.6); }
+
+    /* MCQ Answer Cards */
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 560px) {
+      .options-grid { grid-template-columns: 1fr; }
+    }
+
+    .opt-btn {
+      padding: 15px 14px;
+      border-radius: 15px;
+      background: rgba(15, 31, 66, 0.78);
+      border: 1.5px solid rgba(125, 211, 252, 0.28);
+      color: #f0f9ff;
+      font-family: var(--font-mono);
+      font-size: 1.08rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      position: relative;
+      min-height: 76px;
+      transition: all 0.14s ease;
+    }
+    .opt-btn:hover:not(:disabled) {
+      border-color: #22d3ee;
+      background: rgba(56, 189, 248, 0.20);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(14, 165, 233, 0.24);
+    }
+    .opt-btn:disabled { cursor: default; }
+    .opt-key {
+      position: absolute;
+      top: 7px;
+      left: 10px;
+      font-size: 0.65rem;
+      font-family: var(--font-mono);
+      color: rgba(148, 163, 184, 0.85);
+      font-weight: 700;
+    }
+    .opt-btn.correct {
+      background: rgba(16, 185, 129, 0.28) !important;
+      border-color: #34d399 !important;
+      color: #ecfdf5 !important;
+      box-shadow: 0 0 20px rgba(52, 211, 153, 0.35) !important;
+    }
+    .opt-btn.wrong {
+      background: rgba(244, 63, 94, 0.28) !important;
+      border-color: #fb7185 !important;
+      color: #ffe4e6 !important;
+    }
+    .opt-btn.dim { opacity: 0.42; }
+
+    /* Feedback & Step-by-Step Worked Solution */
+    .feedback-banner {
+      margin-top: 16px;
+      padding: 13px 16px;
+      border-radius: 14px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      text-align: center;
+      border: 1px solid transparent;
+    }
+    .fb-ok { background: rgba(16, 185, 129, 0.20); border-color: rgba(52, 211, 153, 0.52); color: #a7f3d0; }
+    .fb-bad { background: rgba(244, 63, 94, 0.20); border-color: rgba(251, 113, 133, 0.52); color: #fecdd3; }
+
+    .solution-card {
+      margin-top: 12px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: rgba(5, 12, 28, 0.84);
+      border: 1px solid rgba(125, 211, 252, 0.24);
+      text-align: left;
+    }
+    .sol-title {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #7dd3fc;
+      margin-bottom: 8px;
+    }
+    .sol-step {
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      color: #e2e8f0;
+      padding: 5px 0;
+      border-bottom: 1px dashed rgba(125, 211, 252, 0.12);
+      display: flex;
+      gap: 8px;
+      line-height: 1.45;
+    }
+    .sol-step:last-child {
+      border-bottom: none;
+      color: #34d399;
+      font-weight: 800;
+    }
+    .sol-num {
+      color: #94a3b8;
+      min-width: 22px;
+    }
+
+    .post-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    /* End Screen Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(3, 8, 22, 0.82);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 500px;
+      padding: 28px 24px;
+      text-align: center;
+      animation: popIn 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.94) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-icon {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 12px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #f59e0b, #f97316);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      box-shadow: 0 10px 28px rgba(245, 158, 11, 0.38);
+    }
+    .modal-title { margin: 0; font-size: 1.65rem; font-weight: 800; }
+    .modal-sub { margin: 6px 0 18px; font-size: 0.9rem; color: #cbd5e1; }
+    .podium-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 20px;
+      text-align: left;
+    }
+    .podium-row {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(10, 22, 48, 0.78);
+      border: 1px solid rgba(125, 211, 252, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .podium-row.first {
+      border-color: rgba(251, 191, 36, 0.65);
+      background: rgba(245, 158, 11, 0.14);
+    }
+  </style>
+<style id="gammit-theme">
+  :root {
+    --bg-deep: #0f0a24 !important;
+    --bg-mid: #1f154a !important;
+    --sky: #a78bfa !important;
+    --sky-glow: #a78bfa !important;
+    --cyan: #c084fc !important;
+    --cyan-glow: #c084fc !important;
+    --indigo: #818cf8 !important;
+    --indigo-glow: #818cf8 !important;
+    --glass-bg: rgba(24, 16, 58, 0.78) !important;
+    --glass-card: rgba(24, 16, 58, 0.78) !important;
+    --glass-border: rgba(167, 139, 250, 0.28) !important;
+  }
+  body {
+    background: radial-gradient(circle at 20% 15%, #1f154a 0%, #0f0a24 68%) !important;
+  }
+</style>
+</head>
+<body>
+  <canvas id="starfield-canvas"></canvas>
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- ==================== HEADER ==================== -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-icon">[A]</div>
+      <div>
+        <h1 class="brand-title">Vector &amp; Matrix Duel</h1>
+        <p class="brand-sub">Gammit Math World</p>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button id="header-exit-btn" class="btn btn-secondary btn-sm hidden" type="button">New Setup</button>
+      <button id="sound-toggle-btn" class="btn btn-secondary btn-sm" type="button" title="Toggle Sound">
+        <span id="sound-icon">🔊</span>
+        <span id="sound-label">Sound On</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <!-- ==================== 1. SETUP SCREEN ==================== -->
+    <section id="setup-screen" class="glass-panel setup-card">
+      <div class="setup-hero">
+        <span class="badge-pill"><span class="badge-dot"></span> Gammit Math World &bull; Live Interactive Sync</span>
+        <h2>Battle with <span class="gradient-text">Vectors &amp; Matrices</span></h2>
+        <p>Solve dot products, magnitudes, determinants, transposes, 2×2 multiplications, and inverses with crisp bracket formatting and worked step-by-step solutions!</p>
+      </div>
+
+      <!-- Player Count & Names -->
+      <div class="setup-section">
+        <div class="field-label-row">
+          <span class="field-label" style="margin:0;">Local Players (1–4)</span>
+          <div id="player-count-group" class="pill-row">
+            <button type="button" class="pill-btn" data-count="1">1P</button>
+            <button type="button" class="pill-btn active" data-count="2">2P</button>
+            <button type="button" class="pill-btn" data-count="3">3P</button>
+            <button type="button" class="pill-btn" data-count="4">4P</button>
+          </div>
+        </div>
+        <div id="player-names-grid" class="names-grid"></div>
+      </div>
+
+      <!-- Play Mode -->
+      <div class="setup-section">
+        <span class="field-label">Game Mode</span>
+        <div id="mode-group" class="pill-grid-2">
+          <button type="button" class="pill-btn active" data-mode="turn">
+            Turn-Based
+            <span class="pill-sub">Rotate turns with speed &amp; streak bonuses</span>
+          </button>
+          <button type="button" class="pill-btn" data-mode="buzzer">
+            ⚡ Buzzer Race
+            <span class="pill-sub">Buzz in first using A, L, S, K keys or tap!</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Topic Selector -->
+      <div class="setup-section">
+        <span class="field-label">Topic Selector</span>
+        <div id="topic-group" class="pill-grid-3">
+          <button type="button" class="pill-btn" data-topic="vectors">
+            Vectors Only
+            <span class="pill-sub">Add/Sub, Dot, Mag, Unit</span>
+          </button>
+          <button type="button" class="pill-btn" data-topic="matrices">
+            Matrices Only
+            <span class="pill-sub">Det, Mult, Inverse, Trace</span>
+          </button>
+          <button type="button" class="pill-btn active" data-topic="mixed">
+            Mixed Duel
+            <span class="pill-sub">Vectors &amp; 2×2 Matrices</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Difficulty -->
+      <div class="setup-section">
+        <span class="field-label">Difficulty</span>
+        <div id="diff-group" class="pill-grid-3">
+          <button type="button" class="pill-btn active" data-diff="standard">
+            Standard
+            <span class="pill-sub">2D ops, Trace, Transpose, Det</span>
+          </button>
+          <button type="button" class="pill-btn" data-diff="advanced">
+            Advanced
+            <span class="pill-sub">3D Dot, Mag, 2×2 Multiply</span>
+          </button>
+          <button type="button" class="pill-btn" data-diff="hard">
+            Hard
+            <span class="pill-sub">Inverses, Unit Vec, Parallel</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Rounds & Timer -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;" class="setup-section">
+        <div>
+          <span class="field-label">Number of Rounds</span>
+          <div id="rounds-group" class="pill-grid-3">
+            <button type="button" class="pill-btn active" data-rounds="5">5</button>
+            <button type="button" class="pill-btn" data-rounds="8">8</button>
+            <button type="button" class="pill-btn" data-rounds="12">12</button>
+          </div>
+        </div>
+        <div>
+          <span class="field-label">Turn Timer</span>
+          <div id="timer-group" class="pill-grid-3">
+            <button type="button" class="pill-btn" data-timer="15">15s</button>
+            <button type="button" class="pill-btn active" data-timer="20">20s</button>
+            <button type="button" class="pill-btn" data-timer="30">30s</button>
+          </div>
+        </div>
+      </div>
+
+      <button id="start-btn" class="btn btn-primary btn-lg" type="button">
+        Launch Vector &amp; Matrix Duel →
+      </button>
+    </section>
+
+    <!-- ==================== 2. GAMEPLAY SCREEN ==================== -->
+    <section id="game-screen" class="hidden">
+      <div id="scoreboard-strip" class="scoreboard-strip"></div>
+
+      <div class="glass-panel stage-panel">
+        <div class="stage-meta">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span id="round-tag" class="meta-tag">Round 1 / 5</span>
+            <span id="topic-tag" class="meta-tag vec">Vector</span>
+            <span id="subtopic-tag" class="meta-tag">Dot Product</span>
+          </div>
+          <div id="timer-pill" class="timer-pill">20s</div>
+        </div>
+
+        <div id="timer-track" class="timer-track">
+          <div id="timer-fill" class="timer-fill"></div>
+        </div>
+
+        <div class="prompt-card">
+          <div id="prompt-label" class="prompt-label">Compute the dot product</div>
+          <div id="prompt-math" class="prompt-math"></div>
+        </div>
+
+        <!-- Buzzer Panel (Buzzer Race mode) -->
+        <div id="buzzer-panel" class="buzzer-panel hidden">
+          <p style="font-size:0.86rem;color:#cbd5e1;margin:0;">Tap your buzzer or press your key first to claim the question!</p>
+          <div id="buzzer-grid" class="buzzer-grid"></div>
+        </div>
+
+        <!-- 4 Multiple Choice Answer Cards -->
+        <div id="options-panel">
+          <div id="options-grid" class="options-grid"></div>
+        </div>
+
+        <div id="feedback-banner" class="feedback-banner hidden"></div>
+
+        <div id="solution-card" class="solution-card hidden">
+          <div class="sol-title">Step-by-Step Worked Solution</div>
+          <div id="solution-steps"></div>
+        </div>
+
+        <div id="post-actions" class="post-actions hidden">
+          <button id="next-btn" class="btn btn-emerald" type="button" style="padding:12px 28px;font-size:0.96rem;">
+            Next Question →
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== 3. END SCREEN / WINNER PODIUM ==================== -->
+  <div id="victory-modal" class="modal-backdrop hidden">
+    <div class="glass-panel modal-card">
+      <div class="modal-icon">🏆</div>
+      <h3 id="vic-title" class="modal-title">Player 1 Wins!</h3>
+      <p id="vic-sub" class="modal-sub">Final Vector &amp; Matrix Duel Standings</p>
+      <div id="podium-list" class="podium-list"></div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button id="play-again-btn" class="btn btn-primary btn-lg" type="button">Play Again</button>
+        <button id="new-setup-modal-btn" class="btn btn-secondary btn-lg" type="button">New Setup</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+
+/* Gammit Co-Browser Deterministic PRNG */
+(function(){
+  try {
+    var p = new URLSearchParams(window.location.search);
+    var s = parseInt(p.get('cbseed'), 10);
+    if (!isNaN(s) && s > 0) {
+      var a = (s >>> 0) || 1337;
+      Math.random = function() {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        var t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+  } catch(e) {}
+})();
+
+    /* =====================================================================
+     * 1. STARFIELD & CONFETTI CANVASES
+     * ===================================================================== */
+    (() => {
+      const canvas = document.getElementById('starfield-canvas');
+      const ctx = canvas.getContext('2d');
+      let stars = [];
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const n = Math.min(130, Math.floor((canvas.width * canvas.height) / 11000));
+        stars = Array.from({ length: n }, () => ({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: Math.random() * 1.5 + 0.4,
+          speed: Math.random() * 0.22 + 0.05,
+          alpha: Math.random() * 0.55 + 0.25,
+          tw: Math.random() * 0.02 + 0.005
+        }));
+      }
+      window.addEventListener('resize', resize);
+      resize();
+      function tick() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (const s of stars) {
+          s.y -= s.speed;
+          if (s.y < -4) { s.y = canvas.height + 4; s.x = Math.random() * canvas.width; }
+          s.alpha += s.tw;
+          if (s.alpha > 0.9 || s.alpha < 0.2) s.tw *= -1;
+          ctx.fillStyle = `rgba(186, 230, 253, ${s.alpha.toFixed(2)})`;
+          ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+        }
+        requestAnimationFrame(tick);
+      }
+      tick();
+    })();
+
+    const Confetti = (() => {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      let parts = [], raf = null;
+      function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+      window.addEventListener('resize', resize);
+      resize();
+      function launch(count = 140) {
+        parts = [];
+        const colors = ['#22d3ee', '#38bdf8', '#a78bfa', '#34d399', '#fbbf24', '#f472b6'];
+        for (let i = 0; i < count; i++) {
+          parts.push({
+            x: canvas.width * (0.18 + Math.random() * 0.64),
+            y: canvas.height * 0.22 + Math.random() * 30,
+            vx: (Math.random() - 0.5) * 12,
+            vy: -Math.random() * 10 - 4,
+            s: Math.random() * 7 + 4,
+            c: colors[i % colors.length],
+            r: Math.random() * Math.PI * 2,
+            vr: (Math.random() - 0.5) * 0.26,
+            g: 0.24, life: 1
+          });
+        }
+        if (raf) cancelAnimationFrame(raf);
+        loop();
+      }
+      function loop() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let alive = 0;
+        for (const p of parts) {
+          if (p.life <= 0) continue;
+          alive++;
+          p.vy += p.g; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life -= 0.0085;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.translate(p.x, p.y); ctx.rotate(p.r);
+          ctx.fillStyle = p.c;
+          ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2);
+          ctx.restore();
+        }
+        if (alive > 0) raf = requestAnimationFrame(loop);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      return { launch };
+    })();
+
+    /* =====================================================================
+     * 2. SYNTHESIZED WEB AUDIO API SOUND ENGINE
+     * ===================================================================== */
+    const SoundFX = (() => {
+      let ctx = null, enabled = true;
+      function ensure() {
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) ctx = new AC();
+        }
+        if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+        return ctx;
+      }
+      function tone(freq, dur, type = 'sine', offset = 0, vol = 0.11) {
+        if (!enabled) return;
+        const c = ensure();
+        if (!c) return;
+        const now = c.currentTime + offset;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type; osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(vol, now + 0.014);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(gain); gain.connect(c.destination);
+        osc.start(now); osc.stop(now + dur + 0.02);
+      }
+      return {
+        isEnabled: () => enabled,
+        toggle() { enabled = !enabled; if (enabled) this.click(); return enabled; },
+        click()  { tone(560, 0.055, 'sine', 0, 0.07); },
+        buzz()   { tone(440, 0.08, 'square', 0, 0.07); tone(660, 0.14, 'triangle', 0.06, 0.10); },
+        tick()   { tone(920, 0.04, 'sine', 0, 0.04); },
+        correct(){ [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.22, 'triangle', i * 0.065, 0.12)); },
+        wrong()  { tone(210, 0.16, 'sawtooth', 0, 0.08); tone(155, 0.24, 'sawtooth', 0.1, 0.07); },
+        victory(){ [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => tone(f, 0.42, 'triangle', i * 0.09, 0.14)); }
+      };
+    })();
+
+    /* =====================================================================
+     * 3. MATH FORMATTING & PROCEDURAL HELPERS
+     * ===================================================================== */
+    const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+    const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+    const shuffle = arr => {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    };
+
+    const fmtNum = n => (n < 0 ? `−${Math.abs(n)}` : String(n));
+    const matHtml = (m, compact = false) =>
+      `<span class="matrix-box ${compact ? 'compact' : ''}"><span>${fmtNum(m[0])}</span><span>${fmtNum(m[1])}</span><span>${fmtNum(m[2])}</span><span>${fmtNum(m[3])}</span></span>`;
+    const vecColHtml = (v, compact = false) =>
+      `<span class="vec-col ${compact ? 'compact' : ''}">${v.map(x => `<span>${fmtNum(x)}</span>`).join('')}</span>`;
+    const vecKey = v => v.join(',');
+    const matKey = m => m.join(',');
+    const fracHtml = (n, d) => `<span class="frac"><span>${n}</span><span>${d}</span></span>`;
+
+    function buildUniqueOptions(correctItem, candidateItems, fallbackGen) {
+      const seen = new Set([correctItem.key]);
+      const out = [correctItem];
+      for (const c of candidateItems) {
+        if (out.length >= 4) break;
+        if (c && !seen.has(c.key)) { seen.add(c.key); out.push(c); }
+      }
+      let guard = 0;
+      while (out.length < 4 && guard++ < 40) {
+        const f = fallbackGen(guard);
+        if (f && !seen.has(f.key)) { seen.add(f.key); out.push(f); }
+      }
+      return shuffle(out);
+    }
+
+    /* =====================================================================
+     * 4. VECTOR PROBLEM GENERATORS
+     * ===================================================================== */
+    function genVecAddSub(is3D) {
+      const dims = is3D ? 3 : 2;
+      const op = Math.random() < 0.5 ? '+' : '−';
+      const u = Array.from({ length: dims }, () => randInt(-5, 6));
+      const v = Array.from({ length: dims }, () => randInt(-5, 6));
+      const res = u.map((val, i) => (op === '+' ? val + v[i] : val - v[i]));
+
+      const correct = { key: vecKey(res), html: vecColHtml(res, true) };
+      const cands = [
+        // Opposite operation mistake
+        { key: vecKey(u.map((val, i) => (op === '+' ? val - v[i] : val + v[i]))), html: vecColHtml(u.map((val, i) => (op === '+' ? val - v[i] : val + v[i])), true) },
+        // Sign flip on result
+        { key: vecKey(res.map(x => -x)), html: vecColHtml(res.map(x => -x), true) },
+        // Off by 1 on first component
+        { key: vecKey([res[0] + 1, ...res.slice(1)]), html: vecColHtml([res[0] + 1, ...res.slice(1)], true) },
+        // Sign flip on last component
+        { key: vecKey([...res.slice(0, -1), -res[dims - 1]]), html: vecColHtml([...res.slice(0, -1), -res[dims - 1]], true) }
+      ];
+      const opts = buildUniqueOptions(correct, cands, g => {
+        const fv = [...res];
+        fv[g % dims] += (g % 2 === 0 ? 2 : -1);
+        return { key: vecKey(fv), html: vecColHtml(fv, true) };
+      });
+
+      return {
+        category: 'Vector',
+        subtopic: `${dims}D ${op === '+' ? 'Addition' : 'Subtraction'}`,
+        label: `Evaluate the ${dims}D vector ${op === '+' ? 'sum' : 'difference'}`,
+        promptHtml: `${vecColHtml(u)} <span>${op}</span> ${vecColHtml(v)}`,
+        correctKey: correct.key,
+        options: opts,
+        steps: [
+          `Combine corresponding components:`,
+          ...u.map((val, i) => `${['x', 'y', 'z'][i]}: ${val} ${op} (${v[i]}) = ${res[i]}`),
+          `Result: ⟨ ${res.join(', ')} ⟩`
+        ]
+      };
+    }
+
+    function genVecScalar() {
+      const k = pick([-3, -2, 2, 3, 4]);
+      const is3D = Math.random() < 0.35;
+      const v = Array.from({ length: is3D ? 3 : 2 }, () => randInt(-4, 5));
+      const res = v.map(x => k * x);
+
+      const correct = { key: vecKey(res), html: vecColHtml(res, true) };
+      const cands = [
+        // Sign error on k
+        { key: vecKey(v.map(x => -k * x)), html: vecColHtml(v.map(x => -k * x), true) },
+        // Forgot to multiply second component
+        { key: vecKey([res[0], v[1], ...res.slice(2)]), html: vecColHtml([res[0], v[1], ...res.slice(2)], true) },
+        // Added k instead of multiplying
+        { key: vecKey(v.map(x => x + k)), html: vecColHtml(v.map(x => x + k), true) }
+      ];
+      const opts = buildUniqueOptions(correct, cands, g => {
+        const fv = res.map((x, i) => (i === g % res.length ? x + k : x));
+        return { key: vecKey(fv), html: vecColHtml(fv, true) };
+      });
+
+      return {
+        category: 'Vector',
+        subtopic: 'Scalar Multiplication',
+        label: 'Multiply the vector by the scalar',
+        promptHtml: `<span>${fmtNum(k)}</span> ${vecColHtml(v)}`,
+        correctKey: correct.key,
+        options: opts,
+        steps: [
+          `Multiply each component by scalar ${k}:`,
+          ...v.map((x, i) => `${['x', 'y', 'z'][i]}: ${k} × (${x}) = ${res[i]}`),
+          `Result: ⟨ ${res.join(', ')} ⟩`
+        ]
+      };
+    }
+
+    function genDotProduct(is3D) {
+      const dims = is3D ? 3 : 2;
+      const u = Array.from({ length: dims }, () => randInt(-4, 5));
+      const v = Array.from({ length: dims }, () => randInt(-4, 5));
+      const prods = u.map((x, i) => x * v[i]);
+      const sum = prods.reduce((a, b) => a + b, 0);
+
+      const correct = { key: String(sum), html: fmtNum(sum) };
+      const cands = [
+        // Sign flip
+        { key: String(-sum), html: fmtNum(-sum) },
+        // Subtracted instead of added (2D)
+        { key: String(prods[0] - prods[1]), html: fmtNum(prods[0] - prods[1]) },
+        // Added components instead of multiplying
+        { key: String(u.reduce((a, b) => a + b, 0) + v.reduce((a, b) => a + b, 0)), html: fmtNum(u.reduce((a, b) => a + b, 0) + v.reduce((a, b) => a + b, 0)) },
+        { key: String(sum + 2), html: fmtNum(sum + 2) }
+      ];
+      const opts = buildUniqueOptions(correct, cands, g => {
+        const val = sum + (g % 2 === 0 ? g + 1 : -(g + 1));
+        return { key: String(val), html: fmtNum(val) };
+      });
+
+      return {
+        category: 'Vector',
+        subtopic: `${dims}D Dot Product`,
+        label: 'Compute the dot product u · v',
+        promptHtml: `${vecColHtml(u)} <span>·</span> ${vecColHtml(v)}`,
+        correctKey: correct.key,
+        options: opts,
+        steps: [
+          `Multiply corresponding components and add:`,
+          prods.map((p, i) => `(${u[i]})(${v[i]}) = ${p}`).join(' ,  '),
+          `Sum: ${prods.join(' + ')} = ${sum}`
+        ]
+      };
+    }
+
+    function genMagnitude() {
+      const bank = [
+        { v: [3, 4], mag2: 25, ans: '5' },
+        { v: [-6, 8], mag2: 100, ans: '10' },
+        { v: [5, -12], mag2: 169, ans: '13' },
+        { v: [2, 3], mag2: 13, ans: '√13' },
+        { v: [-1, 4], mag2: 17, ans: '√17' },
+        { v: [3, -3], mag2: 18, ans: '3√2' },
+        { v: [2, -2, 1], mag2: 9, ans: '3' },
+        { v: [1, 2, 2], mag2: 9, ans: '3' },
+        { v: [2, 3, -6], mag2: 49, ans: '7' }
+      ];
+      const item = pick(bank);
+      const sumAbs = item.v.reduce((a, b) => a + Math.abs(b), 0);
+      const correct = { key: item.ans, html: item.ans };
+      const cands = [
+        { key: String(item.mag2), html: String(item.mag2) },
+        { key: String(sumAbs), html: String(sumAbs) },
+        { key: `√${item.mag2}`, html: `√${item.mag2}` },
+        { key: `√${Math.max(2, item.mag2 - 2)}`, html: `√${Math.max(2, item.mag2 - 2)}` }
+      ];
+      const opts = buildUniqueOptions(correct, cands, g => ({
+        key: `√${item.mag2 + g * 2}`, html: `√${item.mag2 + g * 2}`
+      }));
+
+      return {
+        category: 'Vector',
+        subtopic: 'Vector Magnitude',
+        label: 'Find the magnitude ||v||',
+        promptHtml: `<span>||</span> ${vecColHtml(item.v)} <span>||</span>`,
+        correctKey: correct.key,
+        options: opts,
+        steps: [
+          `Formula: ||v|| = √(${item.v.map((_, i) => `${['x','y','z'][i]}²`).join(' + ')})`,
+          `Sum of squares: ${item.v.map(x => `(${x})²`).join(' + ')} = ${item.mag2}`,
+          `Take square root: √${item.mag2} = ${item.ans}`
+        ]
+      };
+    }
+
+    function genUnitVector() {
+      const bank = [
+        { v: [3, 4], m: 5 },
+        { v: [-3, 4], m: 5 },
+        { v: [6, 8], m: 10 },
+        { v: [5, -12], m: 13 },
+        { v: [8, -15], m: 17 }
+      ];
+      const item = pick(bank);
+      const [x, y] = item.v;
+      const m = item.m;
+      const unitHtml = (a, b, d) => `<span class="vec-col compact"><span>${fracHtml(fmtNum(a), d)}</span><span>${fracHtml(fmtNum(b), d)}</span></span>`;
+
+      const correct = { key: `${x}/${m},${y}/${m}`, html: unitHtml(x, y, m) };
+      const cands = [
+        { key: `${x}/${m*m},${y}/${m*m}`, html: unitHtml(x, y, m * m) },
+        { key: `${-x}/${m},${-y}/${m}`, html: unitHtml(-x, -y, m) },
+        { key: `${y}/${m},${x}/${m}`, html: unitHtml(y, x, m) }
+      ];
+      const opts = buildUniqueOptions(correct, cands, g => ({
+        key: `${x+g}/${m},${y}/${m}`, html: unitHtml(x + g, y, m)
+      }));
+
+      return {
+        category: 'Vector',
+        subtopic: 'Unit Vector',
+        label: 'Find the unit vector û = v / ||v||',
+        promptHtml: `<span>v =</span> ${vecColHtml(item.v)}`,
+        correctKey: correct.key,
+        options: opts,
+        steps: [
+          `Find magnitude: ||v|| = √(${x}² + ${y}²) = √${m * m} = ${m}`,
+          `Divide each component by ${m}:`,
+          `û = ⟨ ${x}/${m}, ${y}/${m} ⟩`
+        ]
+      };
+    }
+
+    function genParallelOrtho() {
+      const type = pick(['orthogonal', 'parallel', 'neither']);
+      let u, v;
+      if (type === 'orthogonal') {
+        const a = randInt(1, 4), b = randInt(1, 4);
+        const s = pick([1, -1]);
+        u = [a, b]; v = [-s * b, s * a];
+      } else if (type === 'parallel') {
+        const k = pick([-3, -2, 2, 3]);
+        u = [randInt(1, 4), randInt(-3, 3) || 2];
+        v = [k * u[0], k * u[1]];
+      } else {
+        u = [2, 3]; v = [4, 1];
+      }
+      const dot = u[0] * v[0] + u[1] * v[1];
+      const cross = u[0] * v[1] - u[1] * v[0];
+      const ansText = type === 'orthogonal' ? 'Orthogonal (⊥)' : type === 'parallel' ? 'Parallel (∥)' : 'Neither';
+
+      const options = shuffle([
+        { key: 'Orthogonal (⊥)', html: 'Orthogonal (⊥)' },
+        { key: 'Parallel (∥)', html: 'Parallel (∥)' },
+        { key: 'Neither', html: 'Neither' },
+        { key: 'Equal Vectors', html: 'Equal Vectors' }
+      ]);
+
+      return {
+        category: 'Vector',
+        subtopic: 'Vector Relationship',
+        label: 'Are u and v orthogonal, parallel, or neither?',
+        promptHtml: `<span>u =</span> ${vecColHtml(u)} <span style="margin:0 6px;">,</span> <span>v =</span> ${vecColHtml(v)}`,
+        correctKey: ansText,
+        options,
+        steps: [
+          `Check dot product: u · v = (${u[0]})(${v[0]}) + (${u[1]})(${v[1]}) = ${dot}`,
+          `Check 2D cross/ratio: (${u[0]})(${v[1]}) − (${u[1]})(${v[0]}) = ${cross}`,
+          type === 'orthogonal' ? `Since u · v = 0, they are Orthogonal (⊥).`
+            : type === 'parallel' ? `Since one is a scalar multiple of the other, they are Parallel (∥).`
+            : `u · v ≠ 0 and they are not scalar multiples → Neither.`
+        ]
+      };
+    }
+
+    /* =====================================================================
+     * 5. 2×2 MATRIX PROBLEM GENERATORS
+     * ===================================================================== */
+    function genMatAddSub() {
+      const op = Math.random() < 0.5 ? '+' : '−';
+      const A = Array.from({ length: 4 }, () => randInt(-5, 6));
+      const B = Array.from({ length: 4 }, () => randInt(-5, 6));
+      const R = A.map((x, i) => (op === '+' ? x + B[i] : x - B[i]));
+
+      const correct = { key: matKey(R), html: matHtml(R, true) };
+      const cands = [
+        { key: matKey(A.map((x, i) => (op === '+' ? x - B[i] : x + B[i]))), html: matHtml(A.map((x, i) => (op === '+' ? x - B[i] : x + B[i])), true) },
+        { key: matKey(R.map(x => -x)), html: matHtml(R.map(x => -x), true) },
+        { key: matKey([R[0], R[2], R[1], R[3]]), html: matHtml([R[0], R[2], R[1], R[3]], true) }
+      ];
+      const opts = buildUniqueOptions(correct, cands, g => {
+        const fm = [...R]; fm[g % 4] += 1;
+        return { key: matKey(fm), html: matHtml(fm, true) };
+      });
+
+      return {
+        category: 'Matrix',
+        subtopic: `2×2 ${op === '+' ? 'Addition' : 'Subtraction'}`,
+        label: `Evaluate the 2×2 matrix ${op === '+' ? 'sum' : 'difference'}`,
+        promptHtml: `${matHtml(A)} <span>${op}</span> ${matHtml(B)}`,
+        correctKey: correct.key,
+        options: opts,
+        steps: [
+          `Add/subtract corresponding entries:`,
+          `Top row: [${A[0]} ${op} (${B[0]}) = ${R[0]},  ${A[1]} ${op} (${B[1]}) = ${R[1]}]`,
+          `Bottom row: [${A[2]} ${op} (${B[2]}) = ${R[2]},  ${A[3]} ${op} (${B[3]}) = ${R[3]}]`
+        ]
+      };
+    }
+
+    function genMatScalar() {
+      const k = pick([-3, -2, 2, 3, 4]);
+      const A = Array.from({ length: 4 }, () => randInt(-4, 5));
+      const R = A.map(x => k * x);
+      const correct = { key: matKey(R), html: matHtml(R, true) };
+      const cands = [
+        { key: matKey(A.map(x => -k * x)), html: matHtml(A.map(x => -k * x), true) },
+        { key: matKey([R[0], A[1], A[2], R[3]]), html: matHtml([R[0], A[1], A[2], R[3]], true) },
+        { key: matKey(A.map(x => x + k)), html: matHtml(A.map(x => x + k), true) }
+      ];
+      const opts = buildUniqueOptions(correct, cands, g => {
+        const fm = [...R]; fm[g % 4] += k;
+        return { key: matKey(fm), html: matHtml(fm, true) };
+      });
+
+      return {
+        category: 'Matrix',
+        subtopic: 'Scalar Multiplication',
+        label: 'Multiply every entry by the scalar',
+        promptHtml: `<span>${fmtNum(k)}</span> ${matHtml(A)}`,
+        correctKey: correct.key,
+        options: opts,
+        steps: [
+          `Multiply all 4 entries by ${k}:`,
+          `Top row: [${R[0]}, ${R[1]}]  |  Bottom row: [${R[2]}, ${R[3]}]`
+        ]
+      };
+    }
+
+    function genMatTranspose() {
+      const A = [randInt(-5, 6), randInt(-5, 6), randInt(-5, 6), randInt(-5, 6)];
+      if (A[1] === A[2]) A[1] += 2;
+      const T = [A[0], A[2], A[1], A[3]];
+      const correct = { key: matKey(T), html: matHtml(T, true) };
+      const cands = [
+        { key: matKey(A), html: matHtml(A, true) },
+        { key: matKey([A[3], A[1], A[2], A[0]]), html: matHtml([A[3], A[1], A[2], A[0]], true) },
+        { key: matKey([A[0], -A[2], -A[1], A[3]]), html: matHtml([A[0], -A[2], -A[1], A[3]], true) }
+      ];
+      const opts = buildUniqueOptions(correct, cands, g => ({
+        key: matKey([T[0] + g, T[1], T[2], T[3]]), html: matHtml([T[0] + g, T[1], T[2], T[3]], true)
+      }));
+
+      return {
+        category: 'Matrix',
+        subtopic: 'Transpose',
+        label: 'Find the transpose Aᵀ (swap rows & columns)',
+        promptHtml: `${matHtml(A)}<span class="mat-sup">T</span>`,
+        correctKey: correct.key,
+        options: opts,
+        steps: [
+          `Swap the off-diagonal entries (b and c):`,
+          `Row 1 becomes Column 1: [${A[0]}, ${A[1]}] → Column [${A[0]}, ${A[2]}]`,
+          `Result Aᵀ: [[${T[0]}, ${T[1]}], [${T[2]}, ${T[3]}]]`
+        ]
+      };
+    }
+
+    function genMatTrace() {
+      const A = Array.from({ length: 4 }, () => randInt(-6, 8));
+      const tr = A[0] + A[3];
+      const correct = { key: String(tr), html: fmtNum(tr) };
+      const cands = [
+        { key: String(A[1] + A[2]), html: fmtNum(A[1] + A[2]) },
+        { key: String(A[0] * A[3] - A[1] * A[2]), html: fmtNum(A[0] * A[3] - A[1] * A[2]) },
+        { key: String(A[0] - A[3]), html: fmtNum(A[0] - A[3]) },
+        { key: String(tr + 2), html: fmtNum(tr + 2) }
+      ];
+      const opts = buildUniqueOptions(correct, cands, g => ({
+        key: String(tr + (g % 2 === 0 ? g : -g)), html: fmtNum(tr + (g % 2 === 0 ? g : -g))
+      }));
+
+      return {
+        category: 'Matrix',
+        subtopic: 'Matrix Trace',
+        label: 'Find the trace tr(A) (sum of main diagonal)',
+        promptHtml: `<span>tr</span> ${matHtml(A)}`,
+        correctKey: correct.key,
+        options: opts,
+        steps: [
+          `Trace is the sum of the main diagonal entries (a + d):`,
+          `tr(A) = (${A[0]}) + (${A[3]}) = ${tr}`
+        ]
+      };
+    }
+
+    function genMatDet() {
+      const a = randInt(-5, 6), b = randInt(-5, 6), c = randInt(-5, 6), d = randInt(-5, 6);
+      const det = a * d - b * c;
+      const adPlusBc = a * d + b * c;
+      const correct = { key: String(det), html: fmtNum(det) };
+      const cands = [
+        { key: String(adPlusBc), html: fmtNum(adPlusBc) }, // Classic ad+bc error!
+        { key: String(-det), html: fmtNum(-det) },         // bc - ad error
+        { key: String(a + d - b - c), html: fmtNum(a + d - b - c) },
+        { key: String(det + 2), html: fmtNum(det + 2) }
+      ];
+      const opts = buildUniqueOptions(correct, cands, g => ({
+        key: String(det + g * 2), html: fmtNum(det + g * 2)
+      }));
+
+      return {
+        category: 'Matrix',
+        subtopic: '2×2 Determinant',
+        label: 'Compute det(A) = ad − bc',
+        promptHtml: `<span>det</span> ${matHtml([a, b, c, d])}`,
+        correctKey: correct.key,
+        options: opts,
+        steps: [
+          `Formula: det(A) = ad − bc`,
+          `ad = (${a})(${d}) = ${a * d}  |  bc = (${b})(${c}) = ${b * c}`,
+          `det(A) = ${a * d} − (${b * c}) = ${det}`
+        ]
+      };
+    }
+
+    function genMatMultiply() {
+      const A = Array.from({ length: 4 }, () => randInt(-3, 4));
+      const B = Array.from({ length: 4 }, () => randInt(-3, 4));
+      const mul = (X, Y) => [
+        X[0]*Y[0] + X[1]*Y[2], X[0]*Y[1] + X[1]*Y[3],
+        X[2]*Y[0] + X[3]*Y[2], X[2]*Y[1] + X[3]*Y[3]
+      ];
+      const AB = mul(A, B);
+      const BA = mul(B, A);
+      const elem = A.map((x, i) => x * B[i]); // Common elementwise mistake!
+
+      const correct = { key: matKey(AB), html: matHtml(AB, true) };
+      const cands = [
+        { key: matKey(BA), html: matHtml(BA, true) },
+        { key: matKey(elem), html: matHtml(elem, true) },
+        { key: matKey([AB[0], AB[2], AB[1], AB[3]]), html: matHtml([AB[0], AB[2], AB[1], AB[3]], true) }
+      ];
+      const opts = buildUniqueOptions(correct, cands, g => {
+        const fm = [...AB]; fm[g % 4] += 1;
+        return { key: matKey(fm), html: matHtml(fm, true) };
+      });
+
+      return {
+        category: 'Matrix',
+        subtopic: '2×2 Multiplication',
+        label: 'Multiply the matrices (row × column)',
+        promptHtml: `${matHtml(A)} <span>×</span> ${matHtml(B)}`,
+        correctKey: correct.key,
+        options: opts,
+        steps: [
+          `c₁₁ = (${A[0]})(${B[0]}) + (${A[1]})(${B[2]}) = ${AB[0]}`,
+          `c₁₂ = (${A[0]})(${B[1]}) + (${A[1]})(${B[3]}) = ${AB[1]}`,
+          `c₂₁ = (${A[2]})(${B[0]}) + (${A[3]})(${B[2]}) = ${AB[2]}`,
+          `c₂₂ = (${A[2]})(${B[1]}) + (${A[3]})(${B[3]}) = ${AB[3]}`
+        ]
+      };
+    }
+
+    function genMatInverse() {
+      // Curated invertible matrices with det = ±1 for clean integer inverses
+      const bank = [
+        { A: [3, 2, 1, 1], det: 1 },
+        { A: [2, 1, 3, 2], det: 1 },
+        { A: [4, 3, 1, 1], det: 1 },
+        { A: [1, 2, 1, 1], det: -1 },
+        { A: [2, 3, 1, 1], det: -1 },
+        { A: [5, 2, 2, 1], det: 1 },
+        { A: [1, 1, 2, 1], det: -1 },
+        { A: [3, 1, 2, 1], det: 1 }
+      ];
+      const { A, det } = pick(bank);
+      const [a, b, c, d] = A;
+      const inv = [d * det, -b * det, -c * det, a * det];
+      const noDetFlip = [d, -b, -c, a];
+      const badSign = [d * det, b * det, c * det, a * det];
+
+      const correct = { key: matKey(inv), html: matHtml(inv, true) };
+      const cands = [
+        { key: matKey(noDetFlip), html: matHtml(noDetFlip, true) },
+        { key: matKey(badSign), html: matHtml(badSign, true) },
+        { key: matKey([a, -b, -c, d]), html: matHtml([a, -b, -c, d], true) }
+      ];
+      const opts = buildUniqueOptions(correct, cands, g => {
+        const fm = [...inv]; fm[g % 4] += 1;
+        return { key: matKey(fm), html: matHtml(fm, true) };
+      });
+
+      return {
+        category: 'Matrix',
+        subtopic: '2×2 Inverse',
+        label: 'Find the inverse matrix A⁻¹',
+        promptHtml: `${matHtml(A)}<span class="mat-sup">−1</span>`,
+        correctKey: correct.key,
+        options: opts,
+        steps: [
+          `1. Determinant: ad − bc = (${a})(${d}) − (${b})(${c}) = ${det}`,
+          `2. Swap a & d, negate b & c: [[${d}, ${-b}], [${-c}, ${a}]]`,
+          `3. Divide by det = ${det} → [[${inv[0]}, ${inv[1]}], [${inv[2]}, ${inv[3]}]]`
+        ]
+      };
+    }
+
+    function generateDuelQuestion() {
+      const cat = state.topic === 'vectors' ? 'vec'
+        : state.topic === 'matrices' ? 'mat'
+        : Math.random() < 0.5 ? 'vec' : 'mat';
+
+      if (cat === 'vec') {
+        if (state.difficulty === 'standard') return pick([() => genVecAddSub(false), genVecScalar, () => genDotProduct(false)])();
+        if (state.difficulty === 'advanced') return pick([() => genVecAddSub(true), () => genDotProduct(true), genMagnitude])();
+        return pick([genMagnitude, genUnitVector, genParallelOrtho, () => genDotProduct(true)])();
+      } else {
+        if (state.difficulty === 'standard') return pick([genMatAddSub, genMatScalar, genMatTranspose, genMatTrace, genMatDet])();
+        if (state.difficulty === 'advanced') return pick([genMatDet, genMatMultiply, genMatTranspose, genMatTrace])();
+        return pick([genMatInverse, genMatMultiply, genMatDet])();
+      }
+    }
+
+    /* =====================================================================
+     * 6. GAME STATE & DOM REFERENCES
+     * ===================================================================== */
+    const PLAYER_COLORS = ['#38bdf8', '#a78bfa', '#34d399', '#fbbf24'];
+    const BUZZ_KEYS = ['A', 'L', 'S', 'K'];
+
+    const state = {
+      playerCount: 2,
+      players: [
+        { name: 'Player 1', score: 0, streak: 0, bestStreak: 0, correct: 0, total: 0 },
+        { name: 'Player 2', score: 0, streak: 0, bestStreak: 0, correct: 0, total: 0 },
+        { name: 'Player 3', score: 0, streak: 0, bestStreak: 0, correct: 0, total: 0 },
+        { name: 'Player 4', score: 0, streak: 0, bestStreak: 0, correct: 0, total: 0 }
+      ],
+      mode: 'turn',
+      topic: 'mixed',
+      difficulty: 'standard',
+      totalRounds: 5,
+      timerSec: 20,
+
+      currentRound: 1,
+      activeIdx: 0,
+      buzzerWaiting: false,
+      currentQ: null,
+      answered: false,
+      timeLeft: 20,
+      timerInterval: null
+    };
+
+    const els = {
+      setupScreen: document.getElementById('setup-screen'),
+      gameScreen: document.getElementById('game-screen'),
+      headerExitBtn: document.getElementById('header-exit-btn'),
+      soundToggleBtn: document.getElementById('sound-toggle-btn'),
+      soundIcon: document.getElementById('sound-icon'),
+      soundLabel: document.getElementById('sound-label'),
+
+      playerCountGroup: document.getElementById('player-count-group'),
+      playerNamesGrid: document.getElementById('player-names-grid'),
+      modeGroup: document.getElementById('mode-group'),
+      topicGroup: document.getElementById('topic-group'),
+      diffGroup: document.getElementById('diff-group'),
+      roundsGroup: document.getElementById('rounds-group'),
+      timerGroup: document.getElementById('timer-group'),
+      startBtn: document.getElementById('start-btn'),
+
+      scoreboardStrip: document.getElementById('scoreboard-strip'),
+      roundTag: document.getElementById('round-tag'),
+      topicTag: document.getElementById('topic-tag'),
+      subtopicTag: document.getElementById('subtopic-tag'),
+      timerPill: document.getElementById('timer-pill'),
+      timerTrack: document.getElementById('timer-track'),
+      timerFill: document.getElementById('timer-fill'),
+      promptLabel: document.getElementById('prompt-label'),
+      promptMath: document.getElementById('prompt-math'),
+
+      buzzerPanel: document.getElementById('buzzer-panel'),
+      buzzerGrid: document.getElementById('buzzer-grid'),
+      optionsPanel: document.getElementById('options-panel'),
+      optionsGrid: document.getElementById('options-grid'),
+      feedbackBanner: document.getElementById('feedback-banner'),
+      solutionCard: document.getElementById('solution-card'),
+      solutionSteps: document.getElementById('solution-steps'),
+      postActions: document.getElementById('post-actions'),
+      nextBtn: document.getElementById('next-btn'),
+
+      vicModal: document.getElementById('victory-modal'),
+      vicTitle: document.getElementById('vic-title'),
+      vicSub: document.getElementById('vic-sub'),
+      podiumList: document.getElementById('podium-list'),
+      playAgainBtn: document.getElementById('play-again-btn'),
+      newSetupModalBtn: document.getElementById('new-setup-modal-btn')
+    };
+
+    /* =====================================================================
+     * 7. TIMER, SCOREBOARD & GAME FLOW
+     * ===================================================================== */
+    function stopTimer() {
+      if (state.timerInterval) { clearInterval(state.timerInterval); state.timerInterval = null; }
+    }
+
+    function startTimer() {
+      stopTimer();
+      state.timeLeft = state.timerSec;
+      els.timerPill.classList.remove('hidden');
+      els.timerTrack.classList.remove('hidden');
+      updateTimerUI();
+
+      state.timerInterval = setInterval(() => {
+        if (state.answered) return;
+        state.timeLeft -= 1;
+        updateTimerUI();
+        if (state.timeLeft <= 5 && state.timeLeft > 0) SoundFX.tick();
+        if (state.timeLeft <= 0) {
+          stopTimer();
+          handleSelectOption(null, true);
+        }
+      }, 1000);
+    }
+
+    function updateTimerUI() {
+      const pct = Math.max(0, (state.timeLeft / state.timerSec) * 100);
+      els.timerPill.textContent = `${state.timeLeft}s`;
+      els.timerFill.style.width = `${pct}%`;
+      const urgent = state.timeLeft <= 5;
+      els.timerPill.classList.toggle('urgent', urgent);
+      els.timerFill.classList.toggle('urgent', urgent);
+    }
+
+    function renderScoreboard() {
+      els.scoreboardStrip.innerHTML = state.players.slice(0, state.playerCount).map((p, idx) => {
+        const active = !state.buzzerWaiting && idx === state.activeIdx;
+        return `
+          <div class="player-card ${active ? 'active' : ''}">
+            <div class="pc-top">
+              <span class="pc-name" style="color:${PLAYER_COLORS[idx]}">${p.name}</span>
+              ${active ? '<span class="pc-turn">Active</span>' : state.mode === 'buzzer' ? `<span class="key-badge">${BUZZ_KEYS[idx]}</span>` : ''}
+            </div>
+            <div class="pc-bottom">
+              <span class="pc-score">${p.score}</span>
+              <span class="pc-streak">${p.streak} 🔥</span>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function loadQuestion() {
+      stopTimer();
+      state.answered = false;
+      state.currentQ = generateDuelQuestion();
+      const q = state.currentQ;
+
+      els.roundTag.textContent = `Round ${state.currentRound} / ${state.totalRounds}`;
+      els.topicTag.textContent = q.category;
+      els.topicTag.className = `meta-tag ${q.category === 'Vector' ? 'vec' : 'mat'}`;
+      els.subtopicTag.textContent = q.subtopic;
+      els.promptLabel.textContent = q.label;
+      els.promptMath.innerHTML = q.promptHtml;
+
+      els.feedbackBanner.classList.add('hidden');
+      els.solutionCard.classList.add('hidden');
+      els.postActions.classList.add('hidden');
+
+      els.optionsGrid.innerHTML = q.options.map((opt, idx) => `
+        <button type="button" class="opt-btn" data-key="${opt.key}">
+          <span class="opt-key">${idx + 1}</span>
+          <span>${opt.html}</span>
+        </button>
+      `).join('');
+
+      els.optionsGrid.querySelectorAll('.opt-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (!state.answered && !state.buzzerWaiting) {
+            handleSelectOption(btn.getAttribute('data-key'), false);
+          }
+        });
+      });
+
+      if (state.mode === 'buzzer' && state.playerCount > 1) {
+        state.buzzerWaiting = true;
+        els.buzzerPanel.classList.remove('hidden');
+        els.optionsPanel.classList.add('hidden');
+        els.timerPill.classList.add('hidden');
+        els.timerTrack.classList.add('hidden');
+        renderBuzzerButtons();
+      } else {
+        state.buzzerWaiting = false;
+        els.buzzerPanel.classList.add('hidden');
+        els.optionsPanel.classList.remove('hidden');
+        startTimer();
+      }
+      renderScoreboard();
+    }
+
+    function renderBuzzerButtons() {
+      els.buzzerGrid.innerHTML = state.players.slice(0, state.playerCount).map((p, idx) => `
+        <button type="button" class="buzzer-btn" data-pidx="${idx}"
+          style="background:linear-gradient(135deg, ${PLAYER_COLORS[idx]}cc, #1e293b);">
+          <span>${p.name}</span>
+          <span class="key-badge">Key: ${BUZZ_KEYS[idx]}</span>
+        </button>
+      `).join('');
+      els.buzzerGrid.querySelectorAll('.buzzer-btn').forEach(btn => {
+        btn.addEventListener('click', () => triggerBuzz(Number(btn.getAttribute('data-pidx'))));
+      });
+    }
+
+    function triggerBuzz(idx) {
+      if (!state.buzzerWaiting || state.answered) return;
+      SoundFX.buzz();
+      state.buzzerWaiting = false;
+      state.activeIdx = idx;
+      els.buzzerPanel.classList.add('hidden');
+      els.optionsPanel.classList.remove('hidden');
+      renderScoreboard();
+      startTimer();
+    }
+
+    function handleSelectOption(selectedKey, timedOut = false) {
+      if (state.answered) return;
+      state.answered = true;
+      stopTimer();
+
+      const q = state.currentQ;
+      const p = state.players[state.activeIdx];
+      p.total += 1;
+
+      const isOk = !timedOut && selectedKey === q.correctKey;
+
+      els.optionsGrid.querySelectorAll('.opt-btn').forEach(btn => {
+        btn.disabled = true;
+        const k = btn.getAttribute('data-key');
+        if (k === q.correctKey) btn.classList.add('correct');
+        else if (k === selectedKey && !isOk) btn.classList.add('wrong');
+        else btn.classList.add('dim');
+      });
+
+      if (isOk) {
+        p.correct += 1;
+        p.streak += 1;
+        if (p.streak > p.bestStreak) p.bestStreak = p.streak;
+        const speedBonus = Math.max(0, state.timeLeft * 3);
+        const streakBonus = p.streak >= 3 ? 30 : p.streak === 2 ? 15 : 0;
+        const earned = 100 + speedBonus + streakBonus;
+        p.score += earned;
+        SoundFX.correct();
+        if (p.streak >= 3) Confetti.launch(95);
+        els.feedbackBanner.className = 'feedback-banner fb-ok';
+        els.feedbackBanner.textContent = `✓ Correct! +${earned} pts (100 base + ${speedBonus} speed${streakBonus ? ` + ${streakBonus} streak` : ''})`;
+      } else {
+        p.streak = 0;
+        SoundFX.wrong();
+        els.feedbackBanner.className = 'feedback-banner fb-bad';
+        els.feedbackBanner.textContent = timedOut ? "⏰ Time's up! Review the worked solution below." : '✕ Not quite! Review the highlighted answer and worked solution below.';
+      }
+
+      els.feedbackBanner.classList.remove('hidden');
+      els.solutionSteps.innerHTML = q.steps.map((st, i) => `
+        <div class="sol-step"><span class="sol-num">${i + 1}.</span><span>${st}</span></div>
+      `).join('');
+      els.solutionCard.classList.remove('hidden');
+      els.postActions.classList.remove('hidden');
+      renderScoreboard();
+    }
+
+    function advanceNext() {
+      SoundFX.click();
+      if (state.mode === 'turn') {
+        if (state.activeIdx + 1 < state.playerCount) {
+          state.activeIdx += 1;
+          loadQuestion();
+        } else if (state.currentRound < state.totalRounds) {
+          state.currentRound += 1;
+          state.activeIdx = 0;
+          loadQuestion();
+        } else {
+          showVictoryPodium();
+        }
+      } else {
+        if (state.currentRound < state.totalRounds) {
+          state.currentRound += 1;
+          loadQuestion();
+        } else {
+          showVictoryPodium();
+        }
+      }
+    }
+
+    function showVictoryPodium() {
+      stopTimer();
+      SoundFX.victory();
+      Confetti.launch(175);
+
+      const ranking = state.players
+        .slice(0, state.playerCount)
+        .map((p, idx) => ({ ...p, idx }))
+        .sort((a, b) => (b.score - a.score) || (b.correct - a.correct));
+
+      els.vicTitle.textContent = `${ranking[0].name} Wins!`;
+      els.vicSub.textContent = `${state.totalRounds} rounds • ${state.topic.toUpperCase()} • ${state.difficulty.toUpperCase()}`;
+      els.podiumList.innerHTML = ranking.map((p, i) => {
+        const acc = p.total > 0 ? Math.round((p.correct / p.total) * 100) : 0;
+        return `
+          <div class="podium-row ${i === 0 ? 'first' : ''}">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span style="font-size:1.35rem;">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '✨'}</span>
+              <div>
+                <div style="font-weight:800;color:${PLAYER_COLORS[p.idx]};">${p.name}</div>
+                <div style="font-size:0.72rem;color:#94a3b8;">Accuracy: ${acc}% • Best Streak: ${p.bestStreak}🔥</div>
+              </div>
+            </div>
+            <div style="font-family:var(--font-mono);font-size:1.15rem;font-weight:900;color:#34d399;">${p.score}</div>
+          </div>`;
+      }).join('');
+      els.vicModal.classList.remove('hidden');
+    }
+
+    /* =====================================================================
+     * 8. SETUP & EVENT LISTENERS
+     * ===================================================================== */
+    function renderNameInputs() {
+      els.playerNamesGrid.innerHTML = '';
+      for (let i = 0; i < state.playerCount; i++) {
+        const card = document.createElement('div');
+        card.className = 'name-card';
+        card.innerHTML = `
+          <label style="color:${PLAYER_COLORS[i]}">
+            <span>Player ${i + 1}</span>
+            ${state.mode === 'buzzer' ? `<span class="key-badge">Key: ${BUZZ_KEYS[i]}</span>` : ''}
+          </label>
+          <input type="text" maxlength="16" value="${state.players[i].name}" placeholder="Player ${i + 1}" />
+        `;
+        card.querySelector('input').addEventListener('input', e => { state.players[i].name = e.target.value; });
+        els.playerNamesGrid.appendChild(card);
+      }
+    }
+
+    function wirePills(container, attr, cb) {
+      container.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          SoundFX.click();
+          container.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          cb(btn.getAttribute(attr));
+        });
+      });
+    }
+
+    wirePills(els.playerCountGroup, 'data-count', val => { state.playerCount = Number(val); renderNameInputs(); });
+    wirePills(els.modeGroup, 'data-mode', val => { state.mode = val; renderNameInputs(); });
+    wirePills(els.topicGroup, 'data-topic', val => { state.topic = val; });
+    wirePills(els.diffGroup, 'data-diff', val => { state.difficulty = val; });
+    wirePills(els.roundsGroup, 'data-rounds', val => { state.totalRounds = Number(val); });
+    wirePills(els.timerGroup, 'data-timer', val => { state.timerSec = Number(val); });
+
+    els.soundToggleBtn.addEventListener('click', () => {
+      const on = SoundFX.toggle();
+      els.soundIcon.textContent = on ? '🔊' : '🔇';
+      els.soundLabel.textContent = on ? 'Sound On' : 'Muted';
+    });
+
+    function startMatch() {
+      SoundFX.click();
+      for (let i = 0; i < state.playerCount; i++) {
+        state.players[i].name = state.players[i].name.trim() || `Player ${i + 1}`;
+        state.players[i].score = 0;
+        state.players[i].streak = 0;
+        state.players[i].bestStreak = 0;
+        state.players[i].correct = 0;
+        state.players[i].total = 0;
+      }
+      state.currentRound = 1;
+      state.activeIdx = 0;
+      els.setupScreen.classList.add('hidden');
+      els.vicModal.classList.add('hidden');
+      els.gameScreen.classList.remove('hidden');
+      els.headerExitBtn.classList.remove('hidden');
+      loadQuestion();
+    }
+
+    els.startBtn.addEventListener('click', startMatch);
+    els.playAgainBtn.addEventListener('click', startMatch);
+
+    function returnToSetup() {
+      stopTimer(); SoundFX.click();
+      els.vicModal.classList.add('hidden');
+      els.gameScreen.classList.add('hidden');
+      els.headerExitBtn.classList.add('hidden');
+      els.setupScreen.classList.remove('hidden');
+    }
+    els.headerExitBtn.addEventListener('click', returnToSetup);
+    els.newSetupModalBtn.addEventListener('click', returnToSetup);
+    els.nextBtn.addEventListener('click', advanceNext);
+
+    // Keyboard shortcuts: Buzzer (A/L/S/K), MCQ (1–4), Next (Enter/Space)
+    window.addEventListener('keydown', e => {
+      if (els.gameScreen.classList.contains('hidden')) return;
+      if (state.buzzerWaiting) {
+        const keyIdx = BUZZ_KEYS.indexOf(e.key.toUpperCase());
+        if (keyIdx !== -1 && keyIdx < state.playerCount) {
+          e.preventDefault();
+          triggerBuzz(keyIdx);
+        }
+      } else if (!state.answered && ['1', '2', '3', '4'].includes(e.key)) {
+        const idx = Number(e.key) - 1;
+        const opt = state.currentQ.options[idx];
+        if (opt) handleSelectOption(opt.key, false);
+      } else if (state.answered && (e.key === 'Enter' || e.code === 'Space')) {
+        e.preventDefault();
+        advanceNext();
+      }
+    });
+
+    // Initial render
+    renderNameInputs();
+  </script>
+<script src="https://cvms12.github.io/cobrowser/cb-mirror.js?v=20270101b"></script>
+</body>
+</html>

@@ -1,0 +1,1698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Order of Operations Blitz — Gammit Math World</title>
+  <style>
+    /* =====================================================================
+     * 1. DESIGN TOKENS & RESET (Gammit, Zero External Dependencies)
+     * ===================================================================== */
+    :root {
+      --bg-deep: #040814;
+      --bg-mid: #0b1938;
+      --sky: #38bdf8;
+      --cyan: #22d3ee;
+      --indigo: #818cf8;
+      --violet: #a78bfa;
+      --emerald: #10b981;
+      --emerald-glow: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --glass-bg: rgba(11, 24, 52, 0.72);
+      --glass-card: rgba(15, 31, 66, 0.68);
+      --glass-border: rgba(125, 211, 252, 0.24);
+      --glass-highlight: rgba(255, 255, 255, 0.09);
+      --text-main: #f0f9ff;
+      --text-muted: #94a3b8;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      font-family: var(--font-sans);
+      color: var(--text-main);
+      background:
+        radial-gradient(circle at 14% 16%, rgba(56, 189, 248, 0.20) 0%, transparent 45%),
+        radial-gradient(circle at 86% 18%, rgba(129, 140, 248, 0.22) 0%, transparent 42%),
+        radial-gradient(circle at 50% 88%, rgba(34, 211, 238, 0.14) 0%, transparent 48%),
+        linear-gradient(155deg, #040814 0%, #0b1938 52%, #061026 100%);
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    #starfield-canvas,
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    #starfield-canvas { z-index: 0; }
+    #confetti-canvas { z-index: 90; }
+
+    .hidden { display: none !important; }
+
+    /* =====================================================================
+     * 2. HEADER & GLASSMORPHIC SURFACES
+     * ===================================================================== */
+    .app-header {
+      position: relative;
+      z-index: 20;
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 12px 16px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #22d3ee, #6366f1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 16px;
+      font-family: var(--font-mono);
+      color: #040814;
+      box-shadow: 0 0 22px rgba(34, 211, 238, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .brand-sub {
+      margin: 2px 0 0;
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: rgba(125, 211, 252, 0.85);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .main-wrap {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 6px 14px 36px;
+    }
+
+    .glass-panel {
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      border-radius: 22px;
+      box-shadow:
+        0 18px 50px rgba(2, 6, 23, 0.56),
+        inset 0 1px 0 var(--glass-highlight);
+    }
+
+    /* Buttons */
+    .btn {
+      font-family: inherit;
+      font-weight: 700;
+      border: none;
+      border-radius: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.14s ease, box-shadow 0.16s ease, filter 0.14s ease, background 0.16s ease;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.96); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #38bdf8, #3b82f6);
+      color: #ffffff;
+      border: 1px solid rgba(186, 230, 253, 0.48);
+      box-shadow: 0 8px 24px rgba(14, 165, 233, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    }
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.07);
+      box-shadow: 0 12px 30px rgba(56, 189, 248, 0.48);
+    }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, #10b981, #06b6d4);
+      color: #ffffff;
+      border: 1px solid rgba(110, 231, 183, 0.55);
+      box-shadow: 0 8px 22px rgba(16, 185, 129, 0.32);
+    }
+    .btn-emerald:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.06);
+    }
+
+    .btn-secondary {
+      background: rgba(24, 48, 92, 0.62);
+      color: #e0f2fe;
+      border: 1px solid rgba(125, 211, 252, 0.28);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: rgba(125, 211, 252, 0.6);
+      transform: translateY(-1px);
+    }
+
+    .btn-sm { padding: 7px 12px; font-size: 0.78rem; border-radius: 11px; }
+    .btn-lg { padding: 14px 24px; font-size: 1.04rem; width: 100%; border-radius: 16px; }
+
+    /* =====================================================================
+     * 3. SETUP SCREEN
+     * ===================================================================== */
+    .setup-card {
+      max-width: 780px;
+      margin: 12px auto 0;
+      padding: 26px 22px;
+    }
+    @media (min-width: 640px) {
+      .setup-card { padding: 34px 36px; }
+    }
+
+    .setup-hero {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      margin-bottom: 10px;
+    }
+    .badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22d3ee;
+      box-shadow: 0 0 8px #22d3ee;
+    }
+
+    .setup-hero h2 {
+      margin: 0;
+      font-size: clamp(1.7rem, 4vw, 2.3rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+    }
+
+    .gradient-text {
+      background: linear-gradient(90deg, #38bdf8, #a5f3fc, #a78bfa);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .setup-hero p {
+      margin: 8px auto 0;
+      color: #cbd5e1;
+      font-size: 0.92rem;
+      max-width: 560px;
+      line-height: 1.45;
+    }
+
+    .setup-section { margin-bottom: 18px; }
+
+    .field-label-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: rgba(186, 230, 253, 0.92);
+      margin-bottom: 8px;
+    }
+
+    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; }
+    .pill-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .pill-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+
+    @media (max-width: 540px) {
+      .pill-grid-2, .pill-grid-3 { grid-template-columns: 1fr; }
+      .pill-grid-4 { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .pill-btn {
+      background: rgba(15, 31, 66, 0.68);
+      color: #e0f2fe;
+      border: 1px solid rgba(125, 211, 252, 0.22);
+      border-radius: 13px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      text-align: center;
+    }
+    .pill-btn:hover {
+      border-color: rgba(125, 211, 252, 0.58);
+      background: rgba(30, 58, 118, 0.75);
+    }
+    .pill-btn.active {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.36), rgba(99, 102, 241, 0.34));
+      border-color: #22d3ee;
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.28), inset 0 0 12px rgba(34, 211, 238, 0.15);
+      color: #ffffff;
+    }
+    .pill-sub {
+      display: block;
+      font-size: 0.68rem;
+      font-weight: 500;
+      color: #94a3b8;
+      margin-top: 3px;
+      line-height: 1.25;
+    }
+
+    .names-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+    }
+
+    .name-card {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(10, 22, 48, 0.72);
+      border: 1px solid rgba(125, 211, 252, 0.22);
+    }
+    .name-card label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 6px;
+    }
+    .key-badge {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.18);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #e0f2fe;
+    }
+    .name-card input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(125, 211, 252, 0.28);
+      background: rgba(4, 10, 24, 0.75);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      outline: none;
+    }
+    .name-card input:focus {
+      border-color: #22d3ee;
+      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.2);
+    }
+
+    /* =====================================================================
+     * 4. SCOREBOARD & ARENA
+     * ===================================================================== */
+    .scoreboard-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .player-card {
+      padding: 11px 14px;
+      border-radius: 17px;
+      background: var(--glass-card);
+      border: 1.5px solid rgba(125, 211, 252, 0.18);
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .player-card.active {
+      border-color: #22d3ee;
+      box-shadow: 0 0 22px rgba(34, 211, 238, 0.30), inset 0 0 12px rgba(34, 211, 238, 0.12);
+      transform: translateY(-2px);
+    }
+
+    .pc-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .pc-name {
+      font-weight: 800;
+      font-size: 0.9rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .pc-turn {
+      font-size: 0.6rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(34, 211, 238, 0.2);
+      color: #67e8f9;
+      border: 1px solid rgba(34, 211, 238, 0.45);
+    }
+    .pc-bottom {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+    .pc-score {
+      font-family: var(--font-mono);
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: #34d399;
+    }
+    .pc-streak {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #fbbf24;
+    }
+
+    .stage-panel {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 20px 18px 26px;
+    }
+    @media (min-width: 640px) {
+      .stage-panel { padding: 24px 30px 30px; }
+    }
+
+    .stage-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .meta-tag {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      color: #7dd3fc;
+    }
+    .meta-tag.tricky { background: rgba(251, 191, 36, 0.16); border-color: rgba(251, 191, 36, 0.45); color: #fde68a; }
+    .meta-tag.ultra { background: rgba(244, 63, 94, 0.18); border-color: rgba(251, 113, 133, 0.48); color: #fecdd3; }
+
+    .timer-pill {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: #22d3ee;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(5, 12, 28, 0.82);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+    }
+    .timer-pill.urgent {
+      color: #fda4af;
+      border-color: #fb7185;
+      animation: urgentPulse 0.6s ease-in-out infinite alternate;
+    }
+    @keyframes urgentPulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.06); }
+    }
+
+    .timer-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(4, 10, 24, 0.88);
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+    .timer-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #22d3ee, #38bdf8);
+      transition: width 0.35s linear;
+    }
+    .timer-fill.urgent {
+      background: linear-gradient(90deg, #f43f5e, #fbbf24);
+    }
+
+    /* Mathematical Expression Card */
+    .expr-card {
+      padding: 28px 18px;
+      border-radius: 20px;
+      background: radial-gradient(circle at center, rgba(16, 38, 82, 0.88), rgba(6, 15, 34, 0.94));
+      border: 1.5px solid rgba(56, 189, 248, 0.36);
+      box-shadow: inset 0 0 32px rgba(14, 165, 233, 0.14);
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .expr-prompt {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: #94a3b8;
+      margin-bottom: 10px;
+    }
+
+    .math-expr {
+      font-family: var(--font-mono);
+      font-size: clamp(1.65rem, 5vw, 2.75rem);
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .math-expr sup {
+      font-size: 0.58em;
+      color: #c4b5fd;
+      vertical-align: super;
+      line-height: 0;
+    }
+    .math-expr sup sup {
+      font-size: 0.72em;
+      color: #67e8f9;
+    }
+
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 6px;
+      font-size: 0.78em;
+      line-height: 1.25;
+    }
+    .frac-num {
+      border-bottom: 2.5px solid #7dd3fc;
+      padding: 0 8px 4px;
+    }
+    .frac-den {
+      padding: 4px 8px 0;
+    }
+
+    .brk-1 { color: #7dd3fc; }
+    .brk-2 { color: #c4b5fd; }
+    .brk-3 { color: #fde68a; }
+
+    /* Buzzer Race Panel */
+    .buzzer-panel {
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .buzzer-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .buzzer-btn {
+      padding: 16px 12px;
+      border-radius: 16px;
+      border: 1.5px solid rgba(255, 255, 255, 0.3);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 0.96rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 10px 24px rgba(2, 6, 23, 0.42);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+    .buzzer-btn:hover:not(:disabled) { transform: translateY(-2px) scale(1.02); filter: brightness(1.1); }
+    .buzzer-btn:active:not(:disabled) { transform: scale(0.96); }
+    .buzzer-btn:disabled { opacity: 0.32; cursor: not-allowed; filter: grayscale(0.6); }
+
+    /* Answer Mode Toggle */
+    .answer-mode-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .input-toggle {
+      display: inline-flex;
+      background: rgba(5, 12, 28, 0.78);
+      border: 1px solid rgba(125, 211, 252, 0.22);
+      border-radius: 11px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .it-btn {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .it-btn.active {
+      background: rgba(56, 189, 248, 0.25);
+      color: #ffffff;
+    }
+
+    /* Typed Answer Form */
+    .typed-form {
+      display: flex;
+      gap: 10px;
+      max-width: 440px;
+      margin: 0 auto;
+    }
+    .math-input {
+      flex: 1;
+      min-width: 140px;
+      padding: 13px 16px;
+      border-radius: 14px;
+      border: 1.5px solid rgba(125, 211, 252, 0.35);
+      background: rgba(3, 8, 22, 0.88);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 1.2rem;
+      font-weight: 800;
+      text-align: center;
+      outline: none;
+    }
+    .math-input:focus {
+      border-color: #22d3ee;
+      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.22);
+    }
+
+    /* MCQ Grid */
+    .mcq-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 480px) {
+      .mcq-grid { grid-template-columns: 1fr; }
+    }
+    .mcq-btn {
+      padding: 15px 14px;
+      border-radius: 14px;
+      background: rgba(15, 31, 66, 0.78);
+      border: 1.5px solid rgba(125, 211, 252, 0.26);
+      color: #f0f9ff;
+      font-family: var(--font-mono);
+      font-size: 1.2rem;
+      font-weight: 800;
+      cursor: pointer;
+      position: relative;
+      transition: all 0.14s ease;
+    }
+    .mcq-btn:hover:not(:disabled) {
+      border-color: #22d3ee;
+      background: rgba(56, 189, 248, 0.20);
+      transform: translateY(-2px);
+    }
+    .mcq-btn.correct {
+      background: rgba(16, 185, 129, 0.28) !important;
+      border-color: #34d399 !important;
+      color: #ecfdf5 !important;
+    }
+    .mcq-btn.wrong {
+      background: rgba(244, 63, 94, 0.28) !important;
+      border-color: #fb7185 !important;
+      color: #ffe4e6 !important;
+    }
+    .mcq-btn.dim { opacity: 0.4; }
+
+    /* Feedback & Step-by-Step Worked Solution */
+    .feedback-banner {
+      margin-top: 16px;
+      padding: 13px 16px;
+      border-radius: 14px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      text-align: center;
+      border: 1px solid transparent;
+    }
+    .fb-ok { background: rgba(16, 185, 129, 0.20); border-color: rgba(52, 211, 153, 0.52); color: #a7f3d0; }
+    .fb-bad { background: rgba(244, 63, 94, 0.20); border-color: rgba(251, 113, 133, 0.52); color: #fecdd3; }
+
+    .solution-card {
+      margin-top: 12px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: rgba(5, 12, 28, 0.82);
+      border: 1px solid rgba(125, 211, 252, 0.24);
+      text-align: left;
+    }
+    .sol-title {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #7dd3fc;
+      margin-bottom: 8px;
+    }
+    .sol-step {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      color: #e2e8f0;
+      padding: 4px 0;
+      border-bottom: 1px dashed rgba(125, 211, 252, 0.12);
+      display: flex;
+      gap: 8px;
+    }
+    .sol-step:last-child {
+      border-bottom: none;
+      color: #34d399;
+      font-weight: 800;
+    }
+    .sol-num {
+      color: #94a3b8;
+      min-width: 22px;
+    }
+
+    .post-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(3, 8, 22, 0.82);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 480px;
+      padding: 28px 24px;
+      text-align: center;
+      animation: popIn 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.94) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-icon {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 12px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #f59e0b, #f97316);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      box-shadow: 0 10px 28px rgba(245, 158, 11, 0.38);
+    }
+    .modal-title { margin: 0; font-size: 1.65rem; font-weight: 800; }
+    .modal-sub { margin: 6px 0 18px; font-size: 0.9rem; color: #cbd5e1; }
+    .podium-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 20px;
+      text-align: left;
+    }
+    .podium-row {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(10, 22, 48, 0.78);
+      border: 1px solid rgba(125, 211, 252, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .podium-row.first {
+      border-color: rgba(251, 191, 36, 0.65);
+      background: rgba(245, 158, 11, 0.14);
+    }
+  </style>
+<style id="gammit-theme">
+  :root {
+    --bg-deep: #1b1006 !important;
+    --bg-mid: #38200b !important;
+    --sky: #fbbf24 !important;
+    --sky-glow: #fbbf24 !important;
+    --cyan: #fb923c !important;
+    --cyan-glow: #fb923c !important;
+    --indigo: #f59e0b !important;
+    --indigo-glow: #f59e0b !important;
+    --glass-bg: rgba(40, 24, 10, 0.78) !important;
+    --glass-card: rgba(40, 24, 10, 0.78) !important;
+    --glass-border: rgba(251, 191, 36, 0.28) !important;
+  }
+  body {
+    background: radial-gradient(circle at 20% 15%, #38200b 0%, #1b1006 68%) !important;
+  }
+</style>
+</head>
+<body>
+  <canvas id="starfield-canvas"></canvas>
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- ==================== HEADER ==================== -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-icon">( )</div>
+      <div>
+        <h1 class="brand-title">Order of Operations Blitz</h1>
+        <p class="brand-sub">Order of Operations</p>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button id="header-setup-btn" class="btn btn-secondary btn-sm hidden" type="button">New Setup</button>
+      <button id="sound-toggle-btn" class="btn btn-secondary btn-sm" type="button" title="Toggle Sound">
+        <span id="sound-icon">🔊</span>
+        <span id="sound-label">Sound On</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <!-- ==================== 1. SETUP SCREEN ==================== -->
+    <section id="setup-screen" class="glass-panel setup-card">
+      <div class="setup-hero">
+        <span class="badge-pill"><span class="badge-dot"></span> Gammit Math World &bull; 48 Curated Problems</span>
+        <h2>Outsmart Every <span class="gradient-text">PEMDAS Trap</span></h2>
+        <p>Battle through left-to-right traps, negative bases, absolute values, stacked exponents, and nested fraction bars with instant step-by-step worked solutions!</p>
+      </div>
+
+      <div class="setup-section">
+        <div class="field-label-row">
+          <span class="field-label" style="margin:0;">Local Players (1–4)</span>
+          <div id="player-count-group" class="pill-row">
+            <button type="button" class="pill-btn" data-count="1">1P</button>
+            <button type="button" class="pill-btn active" data-count="2">2P</button>
+            <button type="button" class="pill-btn" data-count="3">3P</button>
+            <button type="button" class="pill-btn" data-count="4">4P</button>
+          </div>
+        </div>
+        <div id="player-names-grid" class="names-grid"></div>
+      </div>
+
+      <div class="setup-section">
+        <span class="field-label">Play Mode</span>
+        <div id="mode-group" class="pill-grid-2">
+          <button type="button" class="pill-btn active" data-mode="turn">
+            Turn-Based Showdown
+            <span class="pill-sub">Each player gets their own unique expression per round</span>
+          </button>
+          <button type="button" class="pill-btn" data-mode="buzzer">
+            ⚡ Buzzer Race
+            <span class="pill-sub">Buzz in first using keys A, L, S, K or click!</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="setup-section">
+        <span class="field-label">Difficulty Tier</span>
+        <div id="diff-group" class="pill-grid-3">
+          <button type="button" class="pill-btn active" data-diff="standard">
+            Standard
+            <span class="pill-sub">Parentheses, powers, left-to-right ×/÷</span>
+          </button>
+          <button type="button" class="pill-btn" data-diff="tricky">
+            Tricky
+            <span class="pill-sub">(−2)² vs −2², brackets, |abs|</span>
+          </button>
+          <button type="button" class="pill-btn" data-diff="ultra">
+            Ultra-Tricky
+            <span class="pill-sub">Stacked exponents, fractions, 0-powers</span>
+          </button>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;" class="setup-section">
+        <div>
+          <span class="field-label">Rounds</span>
+          <div id="rounds-group" class="pill-grid-3">
+            <button type="button" class="pill-btn active" data-rounds="5">5</button>
+            <button type="button" class="pill-btn" data-rounds="8">8</button>
+            <button type="button" class="pill-btn" data-rounds="10">10</button>
+          </div>
+        </div>
+        <div>
+          <span class="field-label">Timer per Question</span>
+          <div id="timer-group" class="pill-grid-4">
+            <button type="button" class="pill-btn" data-timer="15">15s</button>
+            <button type="button" class="pill-btn active" data-timer="30">30s</button>
+            <button type="button" class="pill-btn" data-timer="45">45s</button>
+            <button type="button" class="pill-btn" data-timer="0">Off</button>
+          </div>
+        </div>
+      </div>
+
+      <button id="start-btn" class="btn btn-primary btn-lg" type="button">
+        Launch Order of Operations →
+      </button>
+    </section>
+
+    <!-- ==================== 2. GAME ARENA SCREEN ==================== -->
+    <section id="game-screen" class="hidden">
+      <div id="scoreboard-strip" class="scoreboard-strip"></div>
+
+      <div class="glass-panel stage-panel">
+        <div class="stage-meta">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span id="round-tag" class="meta-tag">Round 1 / 5</span>
+            <span id="diff-tag" class="meta-tag">Standard</span>
+          </div>
+          <div id="timer-pill" class="timer-pill">30s</div>
+        </div>
+
+        <div id="timer-track" class="timer-track">
+          <div id="timer-fill" class="timer-fill"></div>
+        </div>
+
+        <div class="expr-card">
+          <div id="expr-prompt" class="expr-prompt">Evaluate the expression</div>
+          <div id="math-expr" class="math-expr"></div>
+        </div>
+
+        <!-- Buzzer Panel (only visible in Buzzer Race before buzz) -->
+        <div id="buzzer-panel" class="buzzer-panel hidden">
+          <p style="font-size:0.86rem;color:#cbd5e1;margin:0;">First player to buzz locks in their chance to answer!</p>
+          <div id="buzzer-grid" class="buzzer-grid"></div>
+        </div>
+
+        <!-- Answer Panel -->
+        <div id="answer-panel">
+          <div class="answer-mode-bar">
+            <span id="answering-label" style="font-size:0.88rem;font-weight:800;color:#38bdf8;">Player 1 answering</span>
+            <div class="input-toggle">
+              <button id="toggle-typed-btn" type="button" class="it-btn active">Typed Answer</button>
+              <button id="toggle-mcq-btn" type="button" class="it-btn">4-Option MCQ</button>
+            </div>
+          </div>
+
+          <form id="typed-form" class="typed-form">
+            <input id="answer-input" class="math-input" type="text" autocomplete="off" placeholder="e.g. 12 or -13/9" />
+            <button type="submit" class="btn btn-primary" style="padding:13px 22px;">Submit</button>
+          </form>
+
+          <div id="mcq-grid" class="mcq-grid hidden"></div>
+        </div>
+
+        <div id="feedback-banner" class="feedback-banner hidden"></div>
+
+        <div id="solution-card" class="solution-card hidden">
+          <div class="sol-title">Step-by-Step Worked Solution</div>
+          <div id="solution-steps"></div>
+        </div>
+
+        <div id="post-actions" class="post-actions hidden">
+          <button id="next-btn" class="btn btn-emerald" type="button" style="padding:12px 28px;font-size:0.96rem;">
+            Next Question →
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== 3. WINNER PODIUM MODAL ==================== -->
+  <div id="victory-modal" class="modal-backdrop hidden">
+    <div class="glass-panel modal-card">
+      <div class="modal-icon">🏆</div>
+      <h3 id="vic-title" class="modal-title">Player 1 Wins!</h3>
+      <p id="vic-sub" class="modal-sub">Final Order of Operations Standings</p>
+      <div id="podium-list" class="podium-list"></div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button id="play-again-btn" class="btn btn-primary btn-lg" type="button">Play Again</button>
+        <button id="new-setup-modal-btn" class="btn btn-secondary btn-lg" type="button">Back to Setup</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+
+/* Gammit Co-Browser Deterministic PRNG */
+(function(){
+  try {
+    var p = new URLSearchParams(window.location.search);
+    var s = parseInt(p.get('cbseed'), 10);
+    if (!isNaN(s) && s > 0) {
+      var a = (s >>> 0) || 1337;
+      Math.random = function() {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        var t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+  } catch(e) {}
+})();
+
+    /* =====================================================================
+     * 1. STARFIELD & CONFETTI CANVASES
+     * ===================================================================== */
+    (() => {
+      const canvas = document.getElementById('starfield-canvas');
+      const ctx = canvas.getContext('2d');
+      let stars = [];
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const n = Math.min(130, Math.floor((canvas.width * canvas.height) / 11000));
+        stars = Array.from({ length: n }, () => ({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: Math.random() * 1.5 + 0.4,
+          speed: Math.random() * 0.22 + 0.05,
+          alpha: Math.random() * 0.55 + 0.25,
+          tw: Math.random() * 0.02 + 0.005
+        }));
+      }
+      window.addEventListener('resize', resize);
+      resize();
+      function tick() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (const s of stars) {
+          s.y -= s.speed;
+          if (s.y < -4) { s.y = canvas.height + 4; s.x = Math.random() * canvas.width; }
+          s.alpha += s.tw;
+          if (s.alpha > 0.9 || s.alpha < 0.2) s.tw *= -1;
+          ctx.fillStyle = `rgba(186, 230, 253, ${s.alpha.toFixed(2)})`;
+          ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+        }
+        requestAnimationFrame(tick);
+      }
+      tick();
+    })();
+
+    const Confetti = (() => {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      let parts = [], raf = null;
+      function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+      window.addEventListener('resize', resize);
+      resize();
+      function launch(count = 140) {
+        parts = [];
+        const colors = ['#22d3ee', '#38bdf8', '#a78bfa', '#34d399', '#fbbf24', '#f472b6'];
+        for (let i = 0; i < count; i++) {
+          parts.push({
+            x: canvas.width * (0.18 + Math.random() * 0.64),
+            y: canvas.height * 0.22 + Math.random() * 30,
+            vx: (Math.random() - 0.5) * 12,
+            vy: -Math.random() * 10 - 4,
+            s: Math.random() * 7 + 4,
+            c: colors[i % colors.length],
+            r: Math.random() * Math.PI * 2,
+            vr: (Math.random() - 0.5) * 0.26,
+            g: 0.24, life: 1
+          });
+        }
+        if (raf) cancelAnimationFrame(raf);
+        loop();
+      }
+      function loop() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let alive = 0;
+        for (const p of parts) {
+          if (p.life <= 0) continue;
+          alive++;
+          p.vy += p.g; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life -= 0.0085;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.translate(p.x, p.y); ctx.rotate(p.r);
+          ctx.fillStyle = p.c;
+          ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2);
+          ctx.restore();
+        }
+        if (alive > 0) raf = requestAnimationFrame(loop);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      return { launch };
+    })();
+
+    /* =====================================================================
+     * 2. WEB AUDIO API SYNTHESIZER
+     * ===================================================================== */
+    const SoundFX = (() => {
+      let ctx = null, enabled = true;
+      function ensure() {
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) ctx = new AC();
+        }
+        if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+        return ctx;
+      }
+      function tone(freq, dur, type = 'sine', offset = 0, vol = 0.11) {
+        if (!enabled) return;
+        const c = ensure();
+        if (!c) return;
+        const now = c.currentTime + offset;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type; osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(vol, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(gain); gain.connect(c.destination);
+        osc.start(now); osc.stop(now + dur + 0.02);
+      }
+      return {
+        isEnabled: () => enabled,
+        toggle() { enabled = !enabled; if (enabled) this.click(); return enabled; },
+        click()  { tone(560, 0.055, 'sine', 0, 0.07); },
+        buzz()   { tone(440, 0.08, 'square', 0, 0.07); tone(660, 0.14, 'triangle', 0.06, 0.10); },
+        tick()   { tone(920, 0.04, 'sine', 0, 0.04); },
+        correct(){ [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.24, 'triangle', i * 0.07, 0.12)); },
+        wrong()  { tone(210, 0.16, 'sawtooth', 0, 0.08); tone(155, 0.24, 'sawtooth', 0.1, 0.07); },
+        victory(){ [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => tone(f, 0.42, 'triangle', i * 0.09, 0.14)); }
+      };
+    })();
+
+    /* =====================================================================
+     * 3. 48 MATHEMATICALLY VERIFIED PEMDAS PROBLEMS (Zero eval())
+     * ===================================================================== */
+    const frac = (n, d) => `<span class="frac"><span class="frac-num">${n}</span><span class="frac-den">${d}</span></span>`;
+
+    const BANK = {
+      standard: [
+        { expr: '18 ÷ 3 × 2', ans: '12', val: 12, opts: ['12', '3', '9', '6'], steps: ['Division & multiplication go left-to-right: 18 ÷ 3 = 6', '6 × 2 = 12'] },
+        { expr: '24 ÷ 6 × 2 + 5', ans: '13', val: 13, opts: ['13', '7', '17', '3'], steps: ['24 ÷ 6 = 4', '4 × 2 = 8', '8 + 5 = 13'] },
+        { expr: '8 + 2 × 5', ans: '18', val: 18, opts: ['18', '50', '15', '26'], steps: ['Multiply first: 2 × 5 = 10', '8 + 10 = 18'] },
+        { expr: '(8 + 2) × 5 − 4', ans: '46', val: 46, opts: ['46', '14', '54', '36'], steps: ['Parentheses first: 8 + 2 = 10', '10 × 5 = 50', '50 − 4 = 46'] },
+        { expr: '3 + 4 × 2<sup>2</sup>', ans: '19', val: 19, opts: ['19', '28', '67', '15'], steps: ['Exponent first: 2² = 4', 'Multiply: 4 × 4 = 16', '3 + 16 = 19'] },
+        { expr: '30 − 12 ÷ 3 × 2', ans: '22', val: 22, opts: ['22', '28', '12', '26'], steps: ['Left-to-right: 12 ÷ 3 = 4', '4 × 2 = 8', '30 − 8 = 22'] },
+        { expr: '5 × (6 − 2)<sup>2</sup> ÷ 4', ans: '20', val: 20, opts: ['20', '10', '40', '5'], steps: ['Parentheses: 6 − 2 = 4', 'Exponent: 4² = 16', '5 × 16 = 80', '80 ÷ 4 = 20'] },
+        { expr: '48 ÷ (4 + 2) × 3', ans: '24', val: 24, opts: ['24', '2.67', '18', '36'], steps: ['Parentheses: 4 + 2 = 6', 'Left-to-right: 48 ÷ 6 = 8', '8 × 3 = 24'] },
+        { expr: '2<sup>3</sup> + 3<sup>2</sup> − 4', ans: '13', val: 13, opts: ['13', '11', '17', '8'], steps: ['Exponents: 2³ = 8 and 3² = 9', '8 + 9 − 4 = 13'] },
+        { expr: '100 ÷ 10 ÷ 2 × 5', ans: '25', val: 25, opts: ['25', '1', '10', '100'], steps: ['Left-to-right: 100 ÷ 10 = 10', '10 ÷ 2 = 5', '5 × 5 = 25'] },
+        { expr: '7 × 2 − (3 + 5) ÷ 2', ans: '10', val: 10, opts: ['10', '3', '12', '6'], steps: ['Parentheses: 3 + 5 = 8', 'Multiply & Divide: 14 − 4', '14 − 4 = 10'] },
+        { expr: '4 × (3 + 2<sup>3</sup>) − 6', ans: '38', val: 38, opts: ['38', '30', '42', '26'], steps: ['Inside parentheses: 2³ = 8 → 3 + 8 = 11', '4 × 11 = 44', '44 − 6 = 38'] },
+        { expr: '36 ÷ 4 × (5 − 2)', ans: '27', val: 27, opts: ['27', '3', '18', '12'], steps: ['Parentheses: 5 − 2 = 3', '36 ÷ 4 = 9', '9 × 3 = 27'] },
+        { expr: '9 + 6 ÷ 2 × 3 − 1', ans: '17', val: 17, opts: ['17', '9', '11', '21'], steps: ['6 ÷ 2 = 3', '3 × 3 = 9', '9 + 9 − 1 = 17'] },
+        { expr: '(2 + 3)<sup>2</sup> − 4 × 5', ans: '5', val: 5, opts: ['5', '1', '45', '-9'], steps: ['Parentheses: 2 + 3 = 5', 'Exponent: 5² = 25', 'Multiply: 4 × 5 = 20', '25 − 20 = 5'] },
+        { expr: '16 − 4 × 3 + 8 ÷ 2', ans: '8', val: 8, opts: ['8', '40', '22', '0'], steps: ['4 × 3 = 12 and 8 ÷ 2 = 4', 'Left-to-right: 16 − 12 = 4', '4 + 4 = 8'] }
+      ],
+      tricky: [
+        { expr: '−3<sup>2</sup> + (−3)<sup>2</sup>', ans: '0', val: 0, opts: ['0', '18', '-18', '6'], steps: ['−3² = −(3²) = −9', '(−3)² = (−3)×(−3) = 9', '−9 + 9 = 0'] },
+        { expr: '−2<sup>2</sup> + (−2)<sup>3</sup>', ans: '-12', val: -12, opts: ['-12', '-4', '12', '4'], steps: ['−2² = −4', '(−2)³ = −8', '−4 + (−8) = −12'] },
+        { expr: '−4<sup>2</sup> ÷ (−2)<sup>2</sup> + 7', ans: '3', val: 3, opts: ['3', '11', '-3', '5'], steps: ['−4² = −16, (−2)² = 4', '−16 ÷ 4 = −4', '−4 + 7 = 3'] },
+        { expr: '|3 − 9| × 2 − 5', ans: '7', val: 7, opts: ['7', '-17', '1', '12'], steps: ['Absolute value: |−6| = 6', '6 × 2 = 12', '12 − 5 = 7'] },
+        { expr: '−|−5 + 2|<sup>2</sup> + 10', ans: '1', val: 1, opts: ['1', '19', '-1', '16'], steps: ['|−5 + 2| = |−3| = 3', '−(3²) = −9', '−9 + 10 = 1'] },
+        { expr: '<span class="brk-1">[</span>2 + 3<span class="brk-2">(</span>4 − 6<span class="brk-2">)</span><span class="brk-1">]</span><sup>2</sup>', ans: '16', val: 16, opts: ['16', '100', '-16', '4'], steps: ['Inner: 4 − 6 = −2', 'Multiply: 3 × (−2) = −6', 'Bracket: 2 + (−6) = −4', '(−4)² = 16'] },
+        { expr: '10 − 2<span class="brk-1">[</span>5 − <span class="brk-2">(</span>3 − 7<span class="brk-2">)</span><span class="brk-1">]</span>', ans: '-8', val: -8, opts: ['-8', '8', '12', '-4'], steps: ['Inner: 3 − 7 = −4', 'Bracket: 5 − (−4) = 9', '10 − 2(9) = 10 − 18 = −8'] },
+        { expr: '(−5)<sup>2</sup> − 5<sup>2</sup> + |−8|', ans: '8', val: 8, opts: ['8', '-42', '58', '0'], steps: ['(−5)² = 25, 5² = 25, |−8| = 8', '25 − 25 + 8 = 8'] },
+        { expr: '−1<sup>4</sup> + (−1)<sup>4</sup> − (−1)<sup>3</sup>', ans: '1', val: 1, opts: ['1', '-1', '3', '-3'], steps: ['−1⁴ = −1, (−1)⁴ = 1, (−1)³ = −1', '−1 + 1 − (−1) = 1'] },
+        { expr: '2 × |4 − 10| ÷ (−3)', ans: '-4', val: -4, opts: ['-4', '4', '-12', '6'], steps: ['|4 − 10| = |−6| = 6', '2 × 6 = 12', '12 ÷ (−3) = −4'] },
+        { expr: '12 ÷ <span class="brk-1">[</span>−2 + 4<span class="brk-2">(</span>1 − 2<span class="brk-2">)</span><span class="brk-1">]</span>', ans: '-2', val: -2, opts: ['-2', '2', '-6', '6'], steps: ['Inner: 1 − 2 = −1', '4 × (−1) = −4', 'Bracket: −2 − 4 = −6', '12 ÷ (−6) = −2'] },
+        { expr: '(−3)<sup>3</sup> ÷ 9 + 6', ans: '3', val: 3, opts: ['3', '9', '-3', '0'], steps: ['(−3)³ = −27', '−27 ÷ 9 = −3', '−3 + 6 = 3'] },
+        { expr: '−3 × (2 − 5)<sup>2</sup> + 20', ans: '-7', val: -7, opts: ['-7', '47', '7', '-29'], steps: ['2 − 5 = −3', '(−3)² = 9', '−3 × 9 = −27', '−27 + 20 = −7'] },
+        { expr: '|−4 − 3| − |2 − 9|', ans: '0', val: 0, opts: ['0', '14', '-14', '6'], steps: ['|−7| = 7 and |−7| = 7', '7 − 7 = 0'] },
+        { expr: '−(−2)<sup>3</sup> − 2<sup>3</sup>', ans: '0', val: 0, opts: ['0', '-16', '16', '8'], steps: ['(−2)³ = −8', '−(−8) = 8', '8 − 8 = 0'] },
+        { expr: '4 − <span class="brk-1">[</span>3 − 2<span class="brk-2">(</span>−1 − 3<span class="brk-2">)</span><span class="brk-1">]</span>', ans: '-7', val: -7, opts: ['-7', '1', '-1', '9'], steps: ['Inner: −1 − 3 = −4', '−2 × (−4) = +8', 'Bracket: 3 + 8 = 11', '4 − 11 = −7'] }
+      ],
+      ultra: [
+        { expr: '2<sup>3<sup>2</sup></sup> ÷ 2<sup>6</sup>', ans: '8', val: 8, opts: ['8', '1', '4', '16'], steps: ['Right-associative tower: 3² = 9', '2⁹ ÷ 2⁶ = 2³', '2³ = 8'] },
+        { expr: `${frac('2<sup>4</sup> − 4<sup>2</sup>', '5')} + 7<sup>0</sup>`, ans: '1', val: 1, opts: ['1', '0', '2', '7'], steps: ['Numerator: 16 − 16 = 0 → 0/5 = 0', 'Zero exponent: 7⁰ = 1', '0 + 1 = 1'] },
+        { expr: '−5<sup>0</sup> + (−5)<sup>0</sup>', ans: '0', val: 0, opts: ['0', '2', '-2', '1'], steps: ['−5⁰ = −(5⁰) = −1', '(−5)⁰ = 1', '−1 + 1 = 0'] },
+        { expr: frac('−3<sup>2</sup> + (−2)<sup>2</sup>', '2<sup>2</sup> + 1'), ans: '-1', val: -1, opts: ['-1', '1', '-13/5', '5'], steps: ['Num: −9 + 4 = −5', 'Den: 4 + 1 = 5', '−5 ÷ 5 = −1'] },
+        { expr: '<span class="brk-3">{</span>2<span class="brk-1">[</span>3 − <span class="brk-2">(</span>1 − 4<span class="brk-2">)</span><sup>2</sup><span class="brk-1">]</span><span class="brk-3">}</span> ÷ 4', ans: '-3', val: -3, opts: ['-3', '3', '-6', '6'], steps: ['Inner: 1 − 4 = −3 → (−3)² = 9', 'Bracket: 3 − 9 = −6', 'Braces: 2 × (−6) = −12', '−12 ÷ 4 = −3'] },
+        { expr: frac('3<sup>2</sup> × 2 − 5', '3<sup>2</sup>'), ans: '13/9', val: 13/9, opts: ['13/9', '-13/9', '1', '7/9'], steps: ['Num: 9 × 2 − 5 = 18 − 5 = 13', 'Den: 3² = 9', 'Exact fraction: 13/9'] },
+        { expr: '2<sup>2<sup>3</sup></sup> ÷ 4<sup>3</sup>', ans: '4', val: 4, opts: ['4', '1', '2', '8'], steps: ['Tower: 2³ = 8 → 2⁸ = 256', '4³ = (2²)³ = 2⁶ = 64', '256 ÷ 64 = 4'] },
+        { expr: `${frac('10 − |−4 × 3|', '2')} − (−1)<sup>0</sup>`, ans: '-2', val: -2, opts: ['-2', '0', '10', '-1'], steps: ['|−12| = 12 → 10 − 12 = −2', '−2 ÷ 2 = −1', '(−1)⁰ = 1 → −1 − 1 = −2'] },
+        { expr: '−3<sup>0</sup> × 2<sup>3</sup> + (−2)<sup>2</sup>', ans: '-4', val: -4, opts: ['-4', '12', '4', '-12'], steps: ['−3⁰ = −1, 2³ = 8, (−2)² = 4', '−1 × 8 = −8', '−8 + 4 = −4'] },
+        { expr: frac('5<sup>2</sup> − 3<sup>2</sup>', '(−2)<sup>3</sup>'), ans: '-2', val: -2, opts: ['-2', '2', '-4', '1'], steps: ['Num: 25 − 9 = 16', 'Den: (−2)³ = −8', '16 ÷ (−8) = −2'] },
+        { expr: '3<sup>1<sup>5</sup></sup> + 2<sup>3<sup>1</sup></sup>', ans: '11', val: 11, opts: ['11', '9', '17', '7'], steps: ['1⁵ = 1 → 3¹ = 3', '3¹ = 3 → 2³ = 8', '3 + 8 = 11'] },
+        { expr: frac('−4<sup>2</sup> + 3', '3<sup>2</sup>'), ans: '-13/9', val: -13/9, opts: ['-13/9', '19/9', '-19/9', '13/9'], steps: ['−4² = −16', 'Num: −16 + 3 = −13', 'Den: 9 → −13/9'] },
+        { expr: '<span class="brk-3">{</span>12 − <span class="brk-1">[</span>4 + 2<span class="brk-2">(</span>3 − 5<span class="brk-2">)</span><span class="brk-1">]</span><sup>2</sup><span class="brk-3">}</span> + 3<sup>0</sup>', ans: '13', val: 13, opts: ['13', '12', '-13', '1'], steps: ['3 − 5 = −2 → 2(−2) = −4', '4 + (−4) = 0 → 0² = 0', '12 − 0 + 1 = 13'] },
+        { expr: frac('2<sup>3</sup> + (−2)<sup>3</sup>', '9') + ' + 4<sup>2</sup>', ans: '16', val: 16, opts: ['16', '0', '18', '14'], steps: ['2³ = 8, (−2)³ = −8 → sum is 0', '0/9 = 0', '0 + 16 = 16'] },
+        { expr: '−2 × <span class="brk-1">[</span>−3<sup>2</sup> + (−3)<sup>2</sup><span class="brk-1">]</span> + 9<sup>0</sup>', ans: '1', val: 1, opts: ['1', '0', '-1', '-35'], steps: ['−3² + (−3)² = −9 + 9 = 0', '−2 × 0 = 0', '0 + 1 = 1'] },
+        { expr: frac('4 × 2<sup>2</sup> − 10', '2<sup>2</sup> − 1'), ans: '2', val: 2, opts: ['2', '6', '3', '-2'], steps: ['Num: 4 × 4 − 10 = 6', 'Den: 4 − 1 = 3', '6 ÷ 3 = 2'] }
+      ]
+    };
+
+    function parseAnswerVal(raw) {
+      const s = String(raw || '').trim().replace(/−/g, '-').replace(/\s+/g, '');
+      if (!s) return NaN;
+      if (s.includes('/')) {
+        const parts = s.split('/');
+        if (parts.length !== 2) return NaN;
+        const n = Number(parts[0]), d = Number(parts[1]);
+        if (!Number.isFinite(n) || !Number.isFinite(d) || d === 0) return NaN;
+        return n / d;
+      }
+      const v = Number(s);
+      return Number.isFinite(v) ? v : NaN;
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    /* =====================================================================
+     * 4. GAME STATE & DOM REFERENCES
+     * ===================================================================== */
+    const PLAYER_COLORS = ['#38bdf8', '#a78bfa', '#34d399', '#fbbf24'];
+    const BUZZ_KEYS = ['A', 'L', 'S', 'K'];
+
+    const state = {
+      playerCount: 2,
+      players: [
+        { name: 'Player 1', score: 0, streak: 0, bestStreak: 0, correct: 0, total: 0 },
+        { name: 'Player 2', score: 0, streak: 0, bestStreak: 0, correct: 0, total: 0 },
+        { name: 'Player 3', score: 0, streak: 0, bestStreak: 0, correct: 0, total: 0 },
+        { name: 'Player 4', score: 0, streak: 0, bestStreak: 0, correct: 0, total: 0 }
+      ],
+      mode: 'turn',        // 'turn' | 'buzzer'
+      difficulty: 'standard',
+      totalRounds: 5,
+      timerSec: 30,
+      answerMode: 'typed', // 'typed' | 'mcq'
+
+      deck: [],
+      currentRound: 1,
+      activeIdx: 0,
+      buzzerWaiting: false,
+      lockedOut: new Set(),
+      currentQ: null,
+      answered: false,
+      timeLeft: 30,
+      timerInterval: null
+    };
+
+    const els = {
+      setupScreen: document.getElementById('setup-screen'),
+      gameScreen: document.getElementById('game-screen'),
+      headerSetupBtn: document.getElementById('header-setup-btn'),
+      soundToggleBtn: document.getElementById('sound-toggle-btn'),
+      soundIcon: document.getElementById('sound-icon'),
+      soundLabel: document.getElementById('sound-label'),
+
+      playerCountGroup: document.getElementById('player-count-group'),
+      playerNamesGrid: document.getElementById('player-names-grid'),
+      modeGroup: document.getElementById('mode-group'),
+      diffGroup: document.getElementById('diff-group'),
+      roundsGroup: document.getElementById('rounds-group'),
+      timerGroup: document.getElementById('timer-group'),
+      startBtn: document.getElementById('start-btn'),
+
+      scoreboardStrip: document.getElementById('scoreboard-strip'),
+      roundTag: document.getElementById('round-tag'),
+      diffTag: document.getElementById('diff-tag'),
+      timerPill: document.getElementById('timer-pill'),
+      timerTrack: document.getElementById('timer-track'),
+      timerFill: document.getElementById('timer-fill'),
+      mathExpr: document.getElementById('math-expr'),
+
+      buzzerPanel: document.getElementById('buzzer-panel'),
+      buzzerGrid: document.getElementById('buzzer-grid'),
+      answerPanel: document.getElementById('answer-panel'),
+      answeringLabel: document.getElementById('answering-label'),
+      toggleTypedBtn: document.getElementById('toggle-typed-btn'),
+      toggleMcqBtn: document.getElementById('toggle-mcq-btn'),
+      typedForm: document.getElementById('typed-form'),
+      answerInput: document.getElementById('answer-input'),
+      mcqGrid: document.getElementById('mcq-grid'),
+
+      feedbackBanner: document.getElementById('feedback-banner'),
+      solutionCard: document.getElementById('solution-card'),
+      solutionSteps: document.getElementById('solution-steps'),
+      postActions: document.getElementById('post-actions'),
+      nextBtn: document.getElementById('next-btn'),
+
+      vicModal: document.getElementById('victory-modal'),
+      vicTitle: document.getElementById('vic-title'),
+      vicSub: document.getElementById('vic-sub'),
+      podiumList: document.getElementById('podium-list'),
+      playAgainBtn: document.getElementById('play-again-btn'),
+      newSetupModalBtn: document.getElementById('new-setup-modal-btn')
+    };
+
+    /* =====================================================================
+     * 5. TIMER, SCOREBOARD & QUESTION LOADING
+     * ===================================================================== */
+    function stopTimer() {
+      if (state.timerInterval) { clearInterval(state.timerInterval); state.timerInterval = null; }
+    }
+
+    function startTimer() {
+      stopTimer();
+      if (state.timerSec <= 0) {
+        els.timerPill.classList.add('hidden');
+        els.timerTrack.classList.add('hidden');
+        return;
+      }
+      els.timerPill.classList.remove('hidden');
+      els.timerTrack.classList.remove('hidden');
+      state.timeLeft = state.timerSec;
+      updateTimerUI();
+
+      state.timerInterval = setInterval(() => {
+        if (state.answered) return;
+        state.timeLeft -= 1;
+        updateTimerUI();
+        if (state.timeLeft <= 5 && state.timeLeft > 0) SoundFX.tick();
+        if (state.timeLeft <= 0) {
+          stopTimer();
+          handleEvaluate(null, true);
+        }
+      }, 1000);
+    }
+
+    function updateTimerUI() {
+      const pct = Math.max(0, (state.timeLeft / state.timerSec) * 100);
+      els.timerPill.textContent = `${state.timeLeft}s`;
+      els.timerFill.style.width = `${pct}%`;
+      const urgent = state.timeLeft <= 5;
+      els.timerPill.classList.toggle('urgent', urgent);
+      els.timerFill.classList.toggle('urgent', urgent);
+    }
+
+    function renderScoreboard() {
+      els.scoreboardStrip.innerHTML = state.players.slice(0, state.playerCount).map((p, idx) => {
+        const active = !state.buzzerWaiting && idx === state.activeIdx;
+        return `
+          <div class="player-card ${active ? 'active' : ''}">
+            <div class="pc-top">
+              <span class="pc-name" style="color:${PLAYER_COLORS[idx]}">${p.name}</span>
+              ${active ? '<span class="pc-turn">Active</span>' : state.mode === 'buzzer' ? `<span class="key-badge">${BUZZ_KEYS[idx]}</span>` : ''}
+            </div>
+            <div class="pc-bottom">
+              <span class="pc-score">${p.score}</span>
+              <span class="pc-streak">${p.streak} 🔥</span>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function drawQuestion() {
+      if (state.deck.length === 0) state.deck = shuffle(BANK[state.difficulty]);
+      return state.deck.pop();
+    }
+
+    function loadQuestion() {
+      stopTimer();
+      state.answered = false;
+      state.lockedOut = new Set();
+      state.currentQ = drawQuestion();
+
+      els.roundTag.textContent = `Round ${state.currentRound} / ${state.totalRounds}`;
+      els.diffTag.textContent = state.difficulty === 'ultra' ? 'Ultra-Tricky' : state.difficulty === 'tricky' ? 'Tricky' : 'Standard';
+      els.diffTag.className = `meta-tag ${state.difficulty === 'ultra' ? 'ultra' : state.difficulty === 'tricky' ? 'tricky' : ''}`;
+      els.mathExpr.innerHTML = state.currentQ.expr;
+
+      els.feedbackBanner.classList.add('hidden');
+      els.solutionCard.classList.add('hidden');
+      els.postActions.classList.add('hidden');
+      els.answerInput.value = '';
+      els.answerInput.disabled = false;
+
+      renderMcqOptions();
+      syncAnswerModeUI();
+
+      if (state.mode === 'buzzer' && state.playerCount > 1) {
+        state.buzzerWaiting = true;
+        els.buzzerPanel.classList.remove('hidden');
+        els.answerPanel.classList.add('hidden');
+        renderBuzzerButtons();
+        els.timerPill.classList.add('hidden');
+        els.timerTrack.classList.add('hidden');
+      } else {
+        state.buzzerWaiting = false;
+        els.buzzerPanel.classList.add('hidden');
+        els.answerPanel.classList.remove('hidden');
+        els.answeringLabel.textContent = `${state.players[state.activeIdx].name}'s Turn`;
+        els.answeringLabel.style.color = PLAYER_COLORS[state.activeIdx];
+        if (state.answerMode === 'typed') els.answerInput.focus();
+        startTimer();
+      }
+      renderScoreboard();
+    }
+
+    function renderBuzzerButtons() {
+      els.buzzerGrid.innerHTML = state.players.slice(0, state.playerCount).map((p, idx) => `
+        <button type="button" class="buzzer-btn" data-pidx="${idx}"
+          style="background:linear-gradient(135deg, ${PLAYER_COLORS[idx]}cc, #1e293b);"
+          ${state.lockedOut.has(idx) ? 'disabled' : ''}>
+          <span>${p.name}</span>
+          <span class="key-badge">Key: ${BUZZ_KEYS[idx]}</span>
+        </button>
+      `).join('');
+
+      els.buzzerGrid.querySelectorAll('.buzzer-btn').forEach(btn => {
+        btn.addEventListener('click', () => triggerBuzz(Number(btn.getAttribute('data-pidx'))));
+      });
+    }
+
+    function triggerBuzz(idx) {
+      if (!state.buzzerWaiting || state.lockedOut.has(idx) || state.answered) return;
+      SoundFX.buzz();
+      state.buzzerWaiting = false;
+      state.activeIdx = idx;
+      els.buzzerPanel.classList.add('hidden');
+      els.answerPanel.classList.remove('hidden');
+      els.answeringLabel.textContent = `${state.players[idx].name} buzzed in!`;
+      els.answeringLabel.style.color = PLAYER_COLORS[idx];
+      renderScoreboard();
+      if (state.answerMode === 'typed') els.answerInput.focus();
+      startTimer();
+    }
+
+    function renderMcqOptions() {
+      const opts = shuffle(state.currentQ.opts);
+      els.mcqGrid.innerHTML = opts.map(opt => `
+        <button type="button" class="mcq-btn" data-val="${opt}">${opt.replace('-', '−')}</button>
+      `).join('');
+      els.mcqGrid.querySelectorAll('.mcq-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (!state.answered) handleEvaluate(btn.getAttribute('data-val'), false, btn);
+        });
+      });
+    }
+
+    function syncAnswerModeUI() {
+      const isTyped = state.answerMode === 'typed';
+      els.toggleTypedBtn.classList.toggle('active', isTyped);
+      els.toggleMcqBtn.classList.toggle('active', !isTyped);
+      els.typedForm.classList.toggle('hidden', !isTyped);
+      els.mcqGrid.classList.toggle('hidden', isTyped);
+    }
+
+    /* =====================================================================
+     * 6. ANSWER EVALUATION & WORKED SOLUTION
+     * ===================================================================== */
+    function handleEvaluate(submittedRaw, timedOut = false, clickedBtn = null) {
+      if (state.answered || state.buzzerWaiting) return;
+      state.answered = true;
+      stopTimer();
+
+      const q = state.currentQ;
+      const p = state.players[state.activeIdx];
+      p.total += 1;
+
+      const userNum = parseAnswerVal(submittedRaw);
+      const isCorrect = !timedOut && Number.isFinite(userNum) && Math.abs(userNum - q.val) < 1e-4;
+
+      els.answerInput.disabled = true;
+      els.mcqGrid.querySelectorAll('.mcq-btn').forEach(btn => {
+        btn.disabled = true;
+        const bVal = parseAnswerVal(btn.getAttribute('data-val'));
+        if (Math.abs(bVal - q.val) < 1e-4) btn.classList.add('correct');
+        else if (btn === clickedBtn && !isCorrect) btn.classList.add('wrong');
+        else btn.classList.add('dim');
+      });
+
+      if (isCorrect) {
+        p.correct += 1;
+        p.streak += 1;
+        if (p.streak > p.bestStreak) p.bestStreak = p.streak;
+        const speedBonus = state.timerSec > 0 ? Math.max(0, state.timeLeft * 2) : 20;
+        const streakBonus = p.streak >= 3 ? 30 : p.streak === 2 ? 15 : 0;
+        const earned = 100 + speedBonus + streakBonus;
+        p.score += earned;
+        SoundFX.correct();
+        if (p.streak >= 3) Confetti.launch(90);
+        els.feedbackBanner.className = 'feedback-banner fb-ok';
+        els.feedbackBanner.textContent = `✓ Correct! +${earned} pts (100 base + ${speedBonus} speed${streakBonus ? ` + ${streakBonus} streak` : ''})`;
+      } else {
+        p.streak = 0;
+        SoundFX.wrong();
+        els.feedbackBanner.className = 'feedback-banner fb-bad';
+        els.feedbackBanner.textContent = `${timedOut ? "⏰ Time's up!" : '✕ Not quite!'} Exact answer: ${q.ans.replace('-', '−')}`;
+      }
+
+      els.feedbackBanner.classList.remove('hidden');
+      els.solutionSteps.innerHTML = q.steps.map((st, i) => `
+        <div class="sol-step">
+          <span class="sol-num">${i + 1}.</span>
+          <span>${st}</span>
+        </div>
+      `).join('');
+      els.solutionCard.classList.remove('hidden');
+      els.postActions.classList.remove('hidden');
+      renderScoreboard();
+    }
+
+    function advanceNext() {
+      SoundFX.click();
+      if (state.mode === 'turn') {
+        if (state.activeIdx + 1 < state.playerCount) {
+          state.activeIdx += 1;
+          loadQuestion();
+        } else if (state.currentRound < state.totalRounds) {
+          state.currentRound += 1;
+          state.activeIdx = 0;
+          loadQuestion();
+        } else {
+          showVictoryPodium();
+        }
+      } else {
+        // Buzzer race: 1 question per round
+        if (state.currentRound < state.totalRounds) {
+          state.currentRound += 1;
+          loadQuestion();
+        } else {
+          showVictoryPodium();
+        }
+      }
+    }
+
+    function showVictoryPodium() {
+      stopTimer();
+      SoundFX.victory();
+      Confetti.launch(175);
+
+      const ranking = state.players
+        .slice(0, state.playerCount)
+        .map((p, idx) => ({ ...p, idx }))
+        .sort((a, b) => (b.score - a.score) || (b.correct - a.correct));
+
+      els.vicTitle.textContent = `${ranking[0].name} Wins!`;
+      els.vicSub.textContent = `${state.totalRounds} rounds • ${state.difficulty.toUpperCase()} tier`;
+      els.podiumList.innerHTML = ranking.map((p, i) => {
+        const acc = p.total > 0 ? Math.round((p.correct / p.total) * 100) : 0;
+        return `
+          <div class="podium-row ${i === 0 ? 'first' : ''}">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span style="font-size:1.35rem;">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '✨'}</span>
+              <div>
+                <div style="font-weight:800;color:${PLAYER_COLORS[p.idx]};">${p.name}</div>
+                <div style="font-size:0.72rem;color:#94a3b8;">Accuracy: ${acc}% • Best Streak: ${p.bestStreak}🔥</div>
+              </div>
+            </div>
+            <div style="font-family:var(--font-mono);font-size:1.15rem;font-weight:900;color:#34d399;">${p.score}</div>
+          </div>`;
+      }).join('');
+      els.vicModal.classList.remove('hidden');
+    }
+
+    /* =====================================================================
+     * 7. SETUP & EVENT LISTENERS
+     * ===================================================================== */
+    function renderNameInputs() {
+      els.playerNamesGrid.innerHTML = '';
+      for (let i = 0; i < state.playerCount; i++) {
+        const card = document.createElement('div');
+        card.className = 'name-card';
+        card.innerHTML = `
+          <label style="color:${PLAYER_COLORS[i]}">
+            <span>Player ${i + 1}</span>
+            ${state.mode === 'buzzer' ? `<span class="key-badge">Key: ${BUZZ_KEYS[i]}</span>` : ''}
+          </label>
+          <input type="text" maxlength="16" value="${state.players[i].name}" placeholder="Player ${i + 1}" />
+        `;
+        card.querySelector('input').addEventListener('input', e => { state.players[i].name = e.target.value; });
+        els.playerNamesGrid.appendChild(card);
+      }
+    }
+
+    function wirePills(container, attr, cb) {
+      container.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          SoundFX.click();
+          container.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          cb(btn.getAttribute(attr));
+        });
+      });
+    }
+
+    wirePills(els.playerCountGroup, 'data-count', val => {
+      state.playerCount = Number(val);
+      renderNameInputs();
+    });
+    wirePills(els.modeGroup, 'data-mode', val => {
+      state.mode = val;
+      renderNameInputs();
+    });
+    wirePills(els.diffGroup, 'data-diff', val => { state.difficulty = val; });
+    wirePills(els.roundsGroup, 'data-rounds', val => { state.totalRounds = Number(val); });
+    wirePills(els.timerGroup, 'data-timer', val => { state.timerSec = Number(val); });
+
+    els.soundToggleBtn.addEventListener('click', () => {
+      const on = SoundFX.toggle();
+      els.soundIcon.textContent = on ? '🔊' : '🔇';
+      els.soundLabel.textContent = on ? 'Sound On' : 'Muted';
+    });
+
+    function startMatch() {
+      SoundFX.click();
+      for (let i = 0; i < state.playerCount; i++) {
+        state.players[i].name = state.players[i].name.trim() || `Player ${i + 1}`;
+        state.players[i].score = 0;
+        state.players[i].streak = 0;
+        state.players[i].bestStreak = 0;
+        state.players[i].correct = 0;
+        state.players[i].total = 0;
+      }
+      state.deck = shuffle(BANK[state.difficulty]);
+      state.currentRound = 1;
+      state.activeIdx = 0;
+      els.setupScreen.classList.add('hidden');
+      els.vicModal.classList.add('hidden');
+      els.gameScreen.classList.remove('hidden');
+      els.headerSetupBtn.classList.remove('hidden');
+      loadQuestion();
+    }
+
+    els.startBtn.addEventListener('click', startMatch);
+    els.playAgainBtn.addEventListener('click', startMatch);
+
+    function returnToSetup() {
+      stopTimer(); SoundFX.click();
+      els.vicModal.classList.add('hidden');
+      els.gameScreen.classList.add('hidden');
+      els.headerSetupBtn.classList.add('hidden');
+      els.setupScreen.classList.remove('hidden');
+    }
+    els.headerSetupBtn.addEventListener('click', returnToSetup);
+    els.newSetupModalBtn.addEventListener('click', returnToSetup);
+
+    els.toggleTypedBtn.addEventListener('click', () => {
+      SoundFX.click();
+      state.answerMode = 'typed';
+      syncAnswerModeUI();
+      if (!state.answered && !state.buzzerWaiting) els.answerInput.focus();
+    });
+    els.toggleMcqBtn.addEventListener('click', () => {
+      SoundFX.click();
+      state.answerMode = 'mcq';
+      syncAnswerModeUI();
+    });
+
+    els.typedForm.addEventListener('submit', e => {
+      e.preventDefault();
+      if (state.answered || state.buzzerWaiting) return;
+      if (els.answerInput.value.trim() === '') return;
+      handleEvaluate(els.answerInput.value, false);
+    });
+
+    els.nextBtn.addEventListener('click', advanceNext);
+
+    // Keyboard shortcuts: Buzzer keys (A/L/S/K) & Enter for Next Question
+    window.addEventListener('keydown', e => {
+      if (els.gameScreen.classList.contains('hidden')) return;
+      if (state.buzzerWaiting) {
+        const keyIdx = BUZZ_KEYS.indexOf(e.key.toUpperCase());
+        if (keyIdx !== -1 && keyIdx < state.playerCount) {
+          e.preventDefault();
+          triggerBuzz(keyIdx);
+        }
+      } else if (state.answered && e.key === 'Enter') {
+        e.preventDefault();
+        advanceNext();
+      }
+    });
+
+    // Initial render
+    renderNameInputs();
+  </script>
+<script src="https://cvms12.github.io/cobrowser/cb-mirror.js?v=20270101b"></script>
+</body>
+</html>

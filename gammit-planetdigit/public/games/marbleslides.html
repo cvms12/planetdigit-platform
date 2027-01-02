@@ -1,0 +1,2157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Marbleslides Graphing — Gammit Math World</title>
+  <style>
+    /* =====================================================================
+     * 1. DESIGN TOKENS & RESET (Gammit System Fonts)
+     * ===================================================================== */
+    :root {
+      --bg-deep: #050b18;
+      --bg-mid: #0c1b3a;
+      --sky-glow: #38bdf8;
+      --cyan-glow: #22d3ee;
+      --magenta-glow: #e879f9;
+      --lime-glow: #a3e635;
+      --amber-glow: #fbbf24;
+      --emerald-win: #10b981;
+      --rose-err: #fb7185;
+      --glass-bg: rgba(10, 22, 48, 0.68);
+      --glass-border: rgba(125, 211, 252, 0.24);
+      --glass-highlight: rgba(255, 255, 255, 0.08);
+      --text-main: #f0f9ff;
+      --text-muted: #94a3b8;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      font-family: var(--font-sans);
+      color: var(--text-main);
+      background:
+        radial-gradient(circle at 12% 16%, rgba(56, 189, 248, 0.20) 0%, transparent 45%),
+        radial-gradient(circle at 88% 18%, rgba(168, 85, 247, 0.18) 0%, transparent 42%),
+        radial-gradient(circle at 50% 88%, rgba(34, 211, 238, 0.14) 0%, transparent 48%),
+        linear-gradient(155deg, #050b18 0%, #0c1b3a 54%, #061024 100%);
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    #starfield-canvas,
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    #starfield-canvas { z-index: 0; }
+    #confetti-canvas { z-index: 60; }
+
+    .hidden { display: none !important; }
+
+    /* =====================================================================
+     * 2. HEADER & GLASSMORPHIC SURFACES
+     * ===================================================================== */
+    .app-header {
+      position: relative;
+      z-index: 20;
+      width: 100%;
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 12px 16px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #22d3ee, #a855f7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 16px;
+      color: #050b18;
+      box-shadow: 0 0 22px rgba(34, 211, 238, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .brand-sub {
+      margin: 2px 0 0;
+      font-size: 0.67rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: rgba(125, 211, 252, 0.85);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .main-wrap {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 6px 14px 32px;
+    }
+
+    .glass-panel {
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      border-radius: 22px;
+      box-shadow:
+        0 18px 50px rgba(2, 6, 23, 0.56),
+        inset 0 1px 0 var(--glass-highlight);
+    }
+
+    .glass-card {
+      background: rgba(12, 24, 52, 0.66);
+      border: 1px solid rgba(125, 211, 252, 0.2);
+      border-radius: 14px;
+    }
+
+    /* Buttons */
+    .btn {
+      font-family: inherit;
+      font-weight: 700;
+      border: none;
+      border-radius: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.14s ease, box-shadow 0.16s ease, filter 0.14s ease, background 0.16s ease;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.96); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.96), rgba(59, 130, 246, 0.96));
+      color: #ffffff;
+      border: 1px solid rgba(186, 230, 253, 0.48);
+      box-shadow: 0 8px 24px rgba(14, 165, 233, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    }
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.07);
+      box-shadow: 0 12px 30px rgba(56, 189, 248, 0.48);
+    }
+
+    .btn-launch {
+      background: linear-gradient(135deg, #22d3ee, #6366f1);
+      color: #ffffff;
+      border: 1px solid rgba(196, 241, 249, 0.55);
+      box-shadow: 0 10px 28px rgba(34, 211, 238, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.38);
+    }
+    .btn-launch:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+      box-shadow: 0 14px 34px rgba(99, 102, 241, 0.5);
+    }
+
+    .btn-secondary {
+      background: rgba(24, 48, 92, 0.62);
+      color: #e0f2fe;
+      border: 1px solid rgba(125, 211, 252, 0.28);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: rgba(125, 211, 252, 0.6);
+      transform: translateY(-1px);
+    }
+
+    .btn-sm { padding: 7px 12px; font-size: 0.78rem; border-radius: 11px; }
+    .btn-md { padding: 11px 16px; font-size: 0.9rem; border-radius: 13px; }
+    .btn-lg { padding: 14px 24px; font-size: 1.05rem; width: 100%; border-radius: 16px; }
+
+    /* =====================================================================
+     * 3. SETUP SCREEN
+     * ===================================================================== */
+    .setup-card {
+      max-width: 680px;
+      margin: 14px auto 0;
+      padding: 26px 22px;
+    }
+    @media (min-width: 600px) {
+      .setup-card { padding: 34px 36px; }
+    }
+
+    .setup-hero {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      margin-bottom: 12px;
+    }
+
+    .badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22d3ee;
+      box-shadow: 0 0 8px #22d3ee;
+    }
+
+    .setup-hero h2 {
+      margin: 0;
+      font-size: clamp(1.75rem, 4vw, 2.35rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+    }
+
+    .gradient-text {
+      background: linear-gradient(90deg, #22d3ee, #a5f3fc, #e879f9);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .setup-hero p {
+      margin: 8px auto 0;
+      color: #cbd5e1;
+      font-size: 0.94rem;
+      max-width: 520px;
+      line-height: 1.45;
+    }
+
+    .field-label-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: rgba(186, 230, 253, 0.92);
+      margin-bottom: 8px;
+    }
+
+    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+    .pill-btn {
+      background: rgba(15, 31, 66, 0.68);
+      color: #e0f2fe;
+      border: 1px solid rgba(125, 211, 252, 0.22);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      text-align: center;
+    }
+    .pill-btn:hover {
+      border-color: rgba(125, 211, 252, 0.58);
+      background: rgba(30, 58, 118, 0.75);
+    }
+    .pill-btn.active {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.35), rgba(168, 85, 247, 0.30));
+      border-color: #22d3ee;
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.28), inset 0 0 12px rgba(34, 211, 238, 0.15);
+      color: #ffffff;
+    }
+    .pill-sub {
+      display: block;
+      font-size: 0.68rem;
+      font-weight: 500;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+
+    .names-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .name-card {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(10, 22, 48, 0.72);
+      border: 1px solid rgba(125, 211, 252, 0.22);
+    }
+    .name-card label {
+      display: block;
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 6px;
+    }
+    .name-card input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(125, 211, 252, 0.28);
+      background: rgba(4, 10, 24, 0.75);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      outline: none;
+    }
+    .name-card input:focus {
+      border-color: #22d3ee;
+      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.2);
+    }
+    .setup-section { margin-bottom: 18px; }
+
+    /* =====================================================================
+     * 4. GAME ARENA LAYOUT
+     * ===================================================================== */
+    .hud-bar {
+      padding: 11px 16px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .hud-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .hud-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #22d3ee;
+      box-shadow: 0 0 10px #22d3ee;
+      flex-shrink: 0;
+    }
+
+    .hud-level {
+      font-size: 0.98rem;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hud-sub {
+      font-size: 0.72rem;
+      color: #7dd3fc;
+      font-weight: 600;
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stat-box {
+      background: rgba(5, 12, 28, 0.78);
+      border: 1px solid rgba(125, 211, 252, 0.24);
+      border-radius: 12px;
+      padding: 5px 11px;
+      text-align: center;
+      min-width: 64px;
+    }
+    .stat-label {
+      display: block;
+      font-size: 0.58rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #94a3b8;
+    }
+    .stat-val {
+      display: block;
+      font-size: 0.98rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: #e0f2fe;
+    }
+
+    .arena-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+    @media (min-width: 900px) {
+      .arena-grid {
+        grid-template-columns: 1fr 350px;
+      }
+    }
+
+    /* Coordinate Plane Canvas Card */
+    .canvas-panel {
+      padding: 10px;
+      position: relative;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 20 / 14;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #040a18;
+      border: 1.5px solid rgba(56, 189, 248, 0.28);
+      box-shadow: inset 0 0 36px rgba(2, 6, 23, 0.75);
+    }
+
+    #graph-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+    }
+
+    .coord-pill {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      padding: 4px 9px;
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: rgba(5, 11, 24, 0.82);
+      border: 1px solid rgba(125, 211, 252, 0.32);
+      color: #7dd3fc;
+      pointer-events: none;
+    }
+
+    /* Side Equations Panel */
+    .side-panel {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .eq-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .eq-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 9px;
+      border-radius: 13px;
+      background: rgba(6, 14, 34, 0.78);
+      border: 1px solid rgba(125, 211, 252, 0.2);
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .eq-row:focus-within {
+      border-color: #38bdf8;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.24);
+    }
+    .eq-row.invalid {
+      border-color: rgba(251, 113, 133, 0.75);
+      box-shadow: 0 0 12px rgba(251, 113, 133, 0.25);
+    }
+
+    .eq-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .eq-prefix {
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      flex-shrink: 0;
+    }
+
+    .eq-input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 700;
+      padding: 2px 0;
+    }
+    .eq-input::placeholder {
+      color: #64748b;
+      font-weight: 500;
+    }
+
+    .eq-remove {
+      background: rgba(244, 63, 94, 0.16);
+      border: 1px solid rgba(251, 113, 133, 0.35);
+      color: #fda4af;
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .eq-remove:hover { background: rgba(244, 63, 94, 0.32); }
+
+    .eq-error {
+      font-size: 0.68rem;
+      color: #fda4af;
+      margin: -4px 4px 0;
+      font-weight: 600;
+    }
+
+    .hint-box {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.42);
+      color: #fef3c7;
+      font-size: 0.78rem;
+      line-height: 1.4;
+      font-family: var(--font-mono);
+    }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .syntax-help {
+      font-size: 0.7rem;
+      color: #94a3b8;
+      line-height: 1.45;
+      padding: 8px 10px;
+      border-radius: 11px;
+      background: rgba(5, 12, 28, 0.55);
+      border: 1px solid rgba(125, 211, 252, 0.12);
+    }
+    .syntax-help code {
+      font-family: var(--font-mono);
+      color: #7dd3fc;
+      background: rgba(56, 189, 248, 0.12);
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+
+    /* =====================================================================
+     * 5. OVERLAYS / MODALS
+     * ===================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(3, 8, 22, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 450px;
+      padding: 28px 24px;
+      text-align: center;
+      animation: popIn 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.92) translateY(12px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .modal-icon {
+      width: 62px;
+      height: 62px;
+      margin: 0 auto 14px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #22d3ee, #6366f1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.9rem;
+      box-shadow: 0 10px 26px rgba(34, 211, 238, 0.35);
+    }
+
+    .modal-title { margin: 0; font-size: 1.6rem; font-weight: 800; }
+    .modal-sub { margin: 6px 0 18px; font-size: 0.92rem; color: #cbd5e1; line-height: 1.45; }
+
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .podium-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 20px;
+      text-align: left;
+    }
+
+    .podium-row {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(10, 22, 48, 0.78);
+      border: 1px solid rgba(125, 211, 252, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .podium-row.first {
+      border-color: rgba(251, 191, 36, 0.65);
+      background: rgba(245, 158, 11, 0.14);
+    }
+  </style>
+<style id="gammit-theme">
+  :root {
+    --bg-deep: #120c24 !important;
+    --bg-mid: #25184a !important;
+    --sky: #c084fc !important;
+    --sky-glow: #c084fc !important;
+    --cyan: #38bdf8 !important;
+    --cyan-glow: #38bdf8 !important;
+    --indigo: #f472b6 !important;
+    --indigo-glow: #f472b6 !important;
+    --glass-bg: rgba(28, 18, 56, 0.78) !important;
+    --glass-card: rgba(28, 18, 56, 0.78) !important;
+    --glass-border: rgba(192, 132, 252, 0.28) !important;
+  }
+  body {
+    background: radial-gradient(circle at 20% 15%, #25184a 0%, #120c24 68%) !important;
+  }
+</style>
+</head>
+<body>
+  <canvas id="starfield-canvas"></canvas>
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- ==================== HEADER ==================== -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-icon">f(x)</div>
+      <div>
+        <h1 class="brand-title">Marbleslides</h1>
+        <p class="brand-sub">Gammit Math World</p>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button id="header-setup-btn" class="btn btn-secondary btn-sm hidden" type="button">New Setup</button>
+      <button id="sound-toggle-btn" class="btn btn-secondary btn-sm" type="button" title="Toggle Sound">
+        <span id="sound-icon">🔊</span>
+        <span id="sound-label">Sound On</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <!-- ==================== 1. SETUP SCREEN ==================== -->
+    <section id="setup-screen" class="glass-panel setup-card">
+      <div class="setup-hero">
+        <span class="badge-pill"><span class="badge-dot"></span> Gammit Math World &bull; Live Graph Engine</span>
+        <h2>Launch Marbles on <span class="gradient-text">Live Curves</span></h2>
+        <p>Write equations like <strong>y = 0.5x + 1</strong>, <strong>y = -0.2x^2 + 3</strong>, or <strong>y = sin(x) {x &gt; -4}</strong> to guide glowing marbles through every golden star!</p>
+      </div>
+
+      <div class="setup-section">
+        <div class="field-label-row">
+          <span class="field-label" style="margin:0;">Local Players</span>
+          <div id="player-count-group" class="pill-row">
+            <button type="button" class="pill-btn" data-count="1">1P</button>
+            <button type="button" class="pill-btn active" data-count="2">2P</button>
+            <button type="button" class="pill-btn" data-count="3">3P</button>
+            <button type="button" class="pill-btn" data-count="4">4P</button>
+          </div>
+        </div>
+        <div id="player-names-grid" class="names-grid"></div>
+      </div>
+
+      <div class="setup-section">
+        <span class="field-label">Starting Track</span>
+        <div id="track-group" class="pill-grid-3">
+          <button type="button" class="pill-btn active" data-track="all">
+            All 8 Levels
+            <span class="pill-sub">Full cosmic tour</span>
+          </button>
+          <button type="button" class="pill-btn" data-track="basics">
+            Linear &amp; Quad
+            <span class="pill-sub">Levels 1–4</span>
+          </button>
+          <button type="button" class="pill-btn" data-track="advanced">
+            Trig &amp; Advanced
+            <span class="pill-sub">Levels 5–8</span>
+          </button>
+        </div>
+      </div>
+
+      <button id="launch-arena-btn" class="btn btn-launch btn-lg" type="button">
+        Launch Arena →
+      </button>
+    </section>
+
+    <!-- ==================== 2. GAME ARENA SCREEN ==================== -->
+    <section id="game-screen" class="hidden">
+      <!-- HUD -->
+      <div class="glass-panel hud-bar">
+        <div class="hud-left">
+          <span class="hud-dot" id="hud-dot"></span>
+          <div style="min-width:0;">
+            <div id="hud-level-title" class="hud-level">Level 1: Linear Slide</div>
+            <div id="hud-player-turn" class="hud-sub">Player 1's Turn</div>
+          </div>
+        </div>
+
+        <div class="hud-stats">
+          <div class="stat-box">
+            <span class="stat-label">Stars</span>
+            <span id="hud-stars" class="stat-val" style="color:#fbbf24;">0/3</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Eqs</span>
+            <span id="hud-eq-count" class="stat-val" style="color:#22d3ee;">1</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Score</span>
+            <span id="hud-score" class="stat-val" style="color:#34d399;">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Split: Canvas (Left) & Equation Builder (Right) -->
+      <div class="arena-grid">
+        <div class="glass-panel canvas-panel">
+          <div class="canvas-wrap" id="canvas-wrap">
+            <canvas id="graph-canvas"></canvas>
+            <div id="coord-pill" class="coord-pill">(0.0, 0.0)</div>
+          </div>
+        </div>
+
+        <aside class="glass-panel side-panel">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <span class="field-label" style="margin:0;">Equations</span>
+            <button id="add-eq-btn" class="btn btn-secondary btn-sm" type="button">+ Add Equation</button>
+          </div>
+
+          <div id="eq-list" class="eq-list"></div>
+
+          <div id="hint-box" class="hint-box hidden"></div>
+
+          <button id="launch-marbles-btn" class="btn btn-launch btn-lg" type="button">
+            🚀 Launch Marbles!
+          </button>
+
+          <div class="action-row">
+            <button id="reset-marbles-btn" class="btn btn-secondary btn-md" type="button">
+              ↺ Reset Marbles
+            </button>
+            <button id="hint-btn" class="btn btn-secondary btn-md" type="button">
+              💡 Hint (−50)
+            </button>
+          </div>
+
+          <button id="skip-turn-btn" class="btn btn-secondary btn-sm" type="button" style="width:100%;">
+            Skip Turn →
+          </button>
+
+          <div class="syntax-help">
+            <strong>Supported:</strong> <code>x</code>, <code>+ - * / ^</code>, <code>sin()</code>, <code>cos()</code>, <code>tan()</code>, <code>abs()</code>, <code>sqrt()</code>, <code>exp()</code>, <code>log()</code>.<br>
+            <strong>Domains:</strong> Add <code>{x &gt; -4}</code> or <code>{-2 &lt; x &lt; 5}</code> after any equation.
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== 3. TURN TRANSITION MODAL ==================== -->
+  <div id="transition-modal" class="modal-backdrop hidden">
+    <div class="glass-panel modal-card">
+      <div class="modal-icon">🎮</div>
+      <h3 id="trans-title" class="modal-title">Pass the Device</h3>
+      <p id="trans-sub" class="modal-sub">Hand the screen to Player 2 for their turn!</p>
+      <button id="trans-start-btn" class="btn btn-primary btn-lg" type="button">
+        Start Turn →
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 4. LEVEL CLEAR MODAL ==================== -->
+  <div id="clear-modal" class="modal-backdrop hidden">
+    <div class="glass-panel modal-card">
+      <div class="modal-icon" style="background:linear-gradient(135deg,#10b981,#22d3ee);">⭐</div>
+      <h3 id="clear-title" class="modal-title">All Stars Collected!</h3>
+      <p id="clear-sub" class="modal-sub">Awesome graphing!</p>
+
+      <div class="summary-stats">
+        <div class="glass-card" style="padding:10px;">
+          <span class="stat-label">Points</span>
+          <span id="clear-pts" class="stat-val" style="color:#34d399;font-size:1.25rem;">+0</span>
+        </div>
+        <div class="glass-card" style="padding:10px;">
+          <span class="stat-label">Equations</span>
+          <span id="clear-eqs" class="stat-val" style="color:#22d3ee;font-size:1.25rem;">1</span>
+        </div>
+        <div class="glass-card" style="padding:10px;">
+          <span class="stat-label">Time</span>
+          <span id="clear-time" class="stat-val" style="color:#fbbf24;font-size:1.25rem;">0s</span>
+        </div>
+      </div>
+
+      <button id="clear-next-btn" class="btn btn-primary btn-lg" type="button">
+        Continue →
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 5. FINAL WINNER PODIUM MODAL ==================== -->
+  <div id="victory-modal" class="modal-backdrop hidden">
+    <div class="glass-panel modal-card">
+      <div class="modal-icon" style="background:linear-gradient(135deg,#f59e0b,#f97316);">🏆</div>
+      <h3 id="vic-title" class="modal-title">Player 1 Wins!</h3>
+      <p id="vic-sub" class="modal-sub">Final Match Standings</p>
+
+      <div id="podium-list" class="podium-list"></div>
+
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button id="play-again-btn" class="btn btn-launch btn-lg" type="button">
+          Play Again
+        </button>
+        <button id="new-setup-modal-btn" class="btn btn-secondary btn-lg" type="button">
+          Change Setup / Players
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+
+/* Gammit Co-Browser Deterministic PRNG */
+(function(){
+  try {
+    var p = new URLSearchParams(window.location.search);
+    var s = parseInt(p.get('cbseed'), 10);
+    if (!isNaN(s) && s > 0) {
+      var a = (s >>> 0) || 1337;
+      Math.random = function() {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        var t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+  } catch(e) {}
+})();
+
+    /* =====================================================================
+     * 1. ANIMATED STARFIELD CANVAS
+     * ===================================================================== */
+    (() => {
+      const canvas = document.getElementById('starfield-canvas');
+      const ctx = canvas.getContext('2d');
+      let stars = [];
+
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const count = Math.min(130, Math.floor((canvas.width * canvas.height) / 11000));
+        stars = Array.from({ length: count }, () => ({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: Math.random() * 1.5 + 0.4,
+          speed: Math.random() * 0.22 + 0.05,
+          alpha: Math.random() * 0.55 + 0.25,
+          twinkle: Math.random() * 0.02 + 0.005
+        }));
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      function tick() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (const s of stars) {
+          s.y -= s.speed;
+          if (s.y < -4) { s.y = canvas.height + 4; s.x = Math.random() * canvas.width; }
+          s.alpha += s.twinkle;
+          if (s.alpha > 0.9 || s.alpha < 0.2) s.twinkle *= -1;
+          ctx.fillStyle = `rgba(186, 230, 253, ${s.alpha.toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        requestAnimationFrame(tick);
+      }
+      tick();
+    })();
+
+    /* =====================================================================
+     * 2. CONFETTI CELEBRATION CANVAS
+     * ===================================================================== */
+    const Confetti = (() => {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      let parts = [];
+      let raf = null;
+
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      function launch(count = 140) {
+        parts = [];
+        const colors = ['#22d3ee', '#38bdf8', '#e879f9', '#a3e635', '#fbbf24', '#10b981', '#f472b6'];
+        for (let i = 0; i < count; i++) {
+          parts.push({
+            x: canvas.width * (0.18 + Math.random() * 0.64),
+            y: canvas.height * 0.24 + Math.random() * 30,
+            vx: (Math.random() - 0.5) * 12,
+            vy: -Math.random() * 10 - 4,
+            s: Math.random() * 7 + 4,
+            c: colors[Math.floor(Math.random() * colors.length)],
+            r: Math.random() * Math.PI * 2,
+            vr: (Math.random() - 0.5) * 0.26,
+            g: 0.24,
+            life: 1
+          });
+        }
+        if (raf) cancelAnimationFrame(raf);
+        loop();
+      }
+
+      function loop() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let alive = 0;
+        for (const p of parts) {
+          if (p.life <= 0) continue;
+          alive++;
+          p.vy += p.g;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.r += p.vr;
+          p.life -= 0.0085;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.r);
+          ctx.fillStyle = p.c;
+          ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2);
+          ctx.restore();
+        }
+        if (alive > 0) raf = requestAnimationFrame(loop);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+
+      return { launch };
+    })();
+
+    /* =====================================================================
+     * 3. WEB AUDIO API SYNTHESIZER (Zero External Audio)
+     * ===================================================================== */
+    const SoundFX = (() => {
+      let ctx = null;
+      let enabled = true;
+      let lastBounceTime = 0;
+
+      function ensure() {
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) ctx = new AC();
+        }
+        if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+        return ctx;
+      }
+
+      function tone(freq, dur, type = 'sine', offset = 0, vol = 0.11) {
+        if (!enabled) return;
+        const c = ensure();
+        if (!c) return;
+        const now = c.currentTime + offset;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(vol, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+      }
+
+      return {
+        isEnabled: () => enabled,
+        toggle() {
+          enabled = !enabled;
+          if (enabled) this.click();
+          return enabled;
+        },
+        click()  { tone(560, 0.055, 'sine', 0, 0.07); },
+        launch() {
+          tone(280, 0.16, 'triangle', 0, 0.10);
+          tone(460, 0.18, 'sine', 0.06, 0.09);
+        },
+        bounce() {
+          const now = performance.now();
+          if (now - lastBounceTime < 90) return;
+          lastBounceTime = now;
+          tone(220 + Math.random() * 60, 0.045, 'sine', 0, 0.032);
+        },
+        star(idx = 0) {
+          const freqs = [587.33, 739.99, 880, 1174.66, 1318.5];
+          const f = freqs[Math.min(idx, freqs.length - 1)];
+          tone(f, 0.22, 'triangle', 0, 0.13);
+          tone(f * 1.5, 0.26, 'sine', 0.05, 0.09);
+        },
+        error() {
+          tone(185, 0.16, 'sawtooth', 0, 0.08);
+          tone(140, 0.22, 'sawtooth', 0.1, 0.07);
+        },
+        clear() {
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.34, 'triangle', i * 0.08, 0.13));
+        },
+        victory() {
+          [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => tone(f, 0.42, 'triangle', i * 0.09, 0.14));
+        }
+      };
+    })();
+
+    /* =====================================================================
+     * 4. SAFE RECURSIVE-DESCENT MATH PARSER (NO eval(), NO new Function())
+     * Supports: x, numbers, + - * / ^, (), implicit *, unary -,
+     * functions: sin, cos, tan, abs, sqrt, exp, log
+     * domain restrictions: {x > -4}, {-2 < x < 5}, {x <= 3}, etc.
+     * ===================================================================== */
+    function parseDomainCondition(condStr) {
+      const cleaned = condStr.replace(/\s+/g, '').toLowerCase();
+      if (!cleaned) return () => true;
+
+      // Compound: num op1 x op2 num (e.g. -2<x<=5)
+      const compoundMatch = cleaned.match(/^([+-]?\d*\.?\d+)(<=|>=|<|>)x(<=|>=|<|>)([+-]?\d*\.?\d+)$/);
+      if (compoundMatch) {
+        const a = parseFloat(compoundMatch[1]);
+        const op1 = compoundMatch[2];
+        const op2 = compoundMatch[3];
+        const b = parseFloat(compoundMatch[4]);
+        const cmp = (l, op, r) => op === '<' ? l < r : op === '<=' ? l <= r : op === '>' ? l > r : l >= r;
+        return x => cmp(a, op1, x) && cmp(x, op2, b);
+      }
+
+      // Simple: x op num
+      const leftMatch = cleaned.match(/^x(<=|>=|<|>)([+-]?\d*\.?\d+)$/);
+      if (leftMatch) {
+        const op = leftMatch[1];
+        const val = parseFloat(leftMatch[2]);
+        return x => op === '<' ? x < val : op === '<=' ? x <= val : op === '>' ? x > val : x >= val;
+      }
+
+      // Reverse simple: num op x
+      const rightMatch = cleaned.match(/^([+-]?\d*\.?\d+)(<=|>=|<|>)x$/);
+      if (rightMatch) {
+        const val = parseFloat(rightMatch[1]);
+        const op = rightMatch[2];
+        return x => op === '<' ? val < x : op === '<=' ? val <= x : op === '>' ? val > x : val >= x;
+      }
+
+      return null; // Invalid domain
+    }
+
+    function compileEquation(rawInput) {
+      const trimmed = String(rawInput || '').trim();
+      if (!trimmed) return { ok: false, empty: true };
+
+      // Extract optional {domain}
+      let exprPart = trimmed;
+      let domainFn = () => true;
+      const braceStart = trimmed.indexOf('{');
+      if (braceStart !== -1) {
+        const braceEnd = trimmed.indexOf('}', braceStart);
+        if (braceEnd === -1) return { ok: false, error: 'Missing closing "}" in domain' };
+        const condStr = trimmed.slice(braceStart + 1, braceEnd);
+        domainFn = parseDomainCondition(condStr);
+        if (!domainFn) return { ok: false, error: 'Invalid domain. Try {x > -3} or {-2 < x < 5}' };
+        exprPart = (trimmed.slice(0, braceStart) + trimmed.slice(braceEnd + 1)).trim();
+      }
+
+      // Strip leading "y="
+      exprPart = exprPart
+        .toLowerCase()
+        .replace(/×/g, '*')
+        .replace(/÷/g, '/')
+        .replace(/−/g, '-')
+        .replace(/²/g, '^2')
+        .replace(/³/g, '^3')
+        .replace(/^y\s*=/, '')
+        .trim();
+
+      if (!exprPart) return { ok: false, error: 'Enter an expression after y =' };
+
+      // Tokenize
+      const rawTokens = [];
+      const FUNCS = new Set(['sin', 'cos', 'tan', 'abs', 'sqrt', 'exp', 'log']);
+      let i = 0;
+      while (i < exprPart.length) {
+        const ch = exprPart[i];
+        if (/\s/.test(ch)) { i++; continue; }
+        if (/[0-9.]/.test(ch)) {
+          let num = '';
+          while (i < exprPart.length && /[0-9.]/.test(exprPart[i])) num += exprPart[i++];
+          const val = Number(num);
+          if (!Number.isFinite(val)) return { ok: false, error: `Invalid number "${num}"` };
+          rawTokens.push({ type: 'num', value: val });
+        } else if (/[a-z]/.test(ch)) {
+          let word = '';
+          while (i < exprPart.length && /[a-z]/.test(exprPart[i])) word += exprPart[i++];
+          if (word === 'x') rawTokens.push({ type: 'var', value: 'x' });
+          else if (word === 'pi') rawTokens.push({ type: 'num', value: Math.PI });
+          else if (FUNCS.has(word)) rawTokens.push({ type: 'fn', value: word });
+          else return { ok: false, error: `Unknown symbol "${word}"` };
+        } else if ('+-*/^()'.includes(ch)) {
+          rawTokens.push({ type: 'op', value: ch });
+          i++;
+        } else {
+          return { ok: false, error: `Unsupported character "${ch}"` };
+        }
+      }
+
+      // Insert implicit multiplication (2x, 0.5(x-1), xsin(x), etc.)
+      const tokens = [];
+      for (let k = 0; k < rawTokens.length; k++) {
+        const cur = rawTokens[k];
+        if (tokens.length > 0) {
+          const prev = tokens[tokens.length - 1];
+          const prevEnds = prev.type === 'num' || prev.type === 'var' || prev.value === ')';
+          const curStarts = cur.type === 'var' || cur.type === 'fn' || cur.value === '(' || cur.type === 'num';
+          if (prevEnds && curStarts && !(prev.type === 'num' && cur.type === 'num')) {
+            tokens.push({ type: 'op', value: '*' });
+          }
+        }
+        tokens.push(cur);
+      }
+
+      function evalAt(xVal) {
+        if (!domainFn(xVal)) return NaN;
+        let pos = 0;
+        const peek = () => tokens[pos];
+        const next = () => tokens[pos++];
+
+        function parseExpr() {
+          let left = parseTerm();
+          while (peek() && (peek().value === '+' || peek().value === '-')) {
+            const op = next().value;
+            const right = parseTerm();
+            left = op === '+' ? left + right : left - right;
+          }
+          return left;
+        }
+
+        function parseTerm() {
+          let left = parseUnary();
+          while (peek() && (peek().value === '*' || peek().value === '/')) {
+            const op = next().value;
+            const right = parseUnary();
+            if (op === '/') {
+              if (Math.abs(right) < 1e-10) return NaN;
+              left /= right;
+            } else {
+              left *= right;
+            }
+          }
+          return left;
+        }
+
+        function parseUnary() {
+          if (peek() && peek().value === '+') { next(); return parseUnary(); }
+          if (peek() && peek().value === '-') { next(); return -parseUnary(); }
+          return parsePower();
+        }
+
+        function parsePower() {
+          let base = parsePrimary();
+          if (peek() && peek().value === '^') {
+            next();
+            const exp = parseUnary();
+            base = Math.pow(base, exp);
+          }
+          return base;
+        }
+
+        function parsePrimary() {
+          const t = peek();
+          if (!t) throw new Error('Incomplete expression');
+          if (t.type === 'num') { next(); return t.value; }
+          if (t.type === 'var') { next(); return xVal; }
+          if (t.type === 'fn') {
+            const fnName = next().value;
+            if (!peek() || peek().value !== '(') throw new Error(`Expected "(" after ${fnName}`);
+            next();
+            const v = parseExpr();
+            if (!peek() || peek().value !== ')') throw new Error('Missing closing ")"');
+            next();
+            if (fnName === 'sin') return Math.sin(v);
+            if (fnName === 'cos') return Math.cos(v);
+            if (fnName === 'tan') return Math.tan(v);
+            if (fnName === 'abs') return Math.abs(v);
+            if (fnName === 'sqrt') return v < 0 ? NaN : Math.sqrt(v);
+            if (fnName === 'exp') return Math.exp(v);
+            if (fnName === 'log') return v <= 0 ? NaN : Math.log(v);
+          }
+          if (t.value === '(') {
+            next();
+            const v = parseExpr();
+            if (!peek() || peek().value !== ')') throw new Error('Missing closing ")"');
+            next();
+            return v;
+          }
+          throw new Error('Unexpected syntax');
+        }
+
+        const res = parseExpr();
+        if (pos !== tokens.length) throw new Error('Unexpected trailing token');
+        return Number.isFinite(res) ? res : NaN;
+      }
+
+      // Syntax test
+      try {
+        evalAt(0);
+      } catch (e) {
+        return { ok: false, error: e.message || 'Invalid syntax' };
+      }
+
+      return { ok: true, evalAt, domainFn };
+    }
+
+    /* =====================================================================
+     * 5. 8 CURATED LEVELS
+     * ===================================================================== */
+    const LEVELS = [
+      {
+        id: 1,
+        title: 'Linear Slide',
+        launcher: { x: -7, y: 6 },
+        stars: [{ x: -4, y: 3 }, { x: 0, y: 1 }, { x: 4, y: -1 }],
+        starter: '-0.5x + 1',
+        hint: 'Try a gentle downward line: y = -0.5x + 1'
+      },
+      {
+        id: 2,
+        title: 'Double Bank',
+        launcher: { x: -7, y: 6 },
+        stars: [{ x: -3, y: 2 }, { x: 0, y: 0 }, { x: 4, y: 1 }],
+        starter: '',
+        hint: 'Try a parabola: y = 0.14x^2 - 0.3x or two lines with {x < 0} and {x >= 0}'
+      },
+      {
+        id: 3,
+        title: 'Valley Catch',
+        launcher: { x: -6, y: 6 },
+        stars: [{ x: -3, y: 0 }, { x: 0, y: -2 }, { x: 3, y: 0 }, { x: 6, y: 2 }],
+        starter: '',
+        hint: 'Try a U-shaped parabola: y = 0.22x^2 - 2'
+      },
+      {
+        id: 4,
+        title: 'V-Bounce',
+        launcher: { x: -7, y: 6 },
+        stars: [{ x: -4, y: 2 }, { x: 0, y: -2 }, { x: 4, y: 2 }],
+        starter: '',
+        hint: 'Try an absolute value V-shape: y = abs(x) - 2'
+      },
+      {
+        id: 5,
+        title: 'Hill Hop',
+        launcher: { x: -7, y: 6 },
+        stars: [{ x: -3, y: 2 }, { x: 1, y: 2.5 }, { x: 5, y: 0 }],
+        starter: '',
+        hint: 'Try a downward opening parabola: y = -0.15(x + 0.5)^2 + 3'
+      },
+      {
+        id: 6,
+        title: 'Wave Rider',
+        launcher: { x: -8, y: 5 },
+        stars: [{ x: -4, y: 1.5 }, { x: 0, y: 0 }, { x: 4, y: -1.5 }, { x: 7, y: -1.2 }],
+        starter: '',
+        hint: 'Try a gentle wave: y = -0.25x + 0.6sin(x)'
+      },
+      {
+        id: 7,
+        title: 'Split Ramp (Domain)',
+        launcher: { x: -6, y: 6 },
+        stars: [{ x: -3, y: 3 }, { x: -1, y: 1 }, { x: 2, y: -1 }, { x: 5, y: -2.5 }],
+        starter: '',
+        hint: 'Use two restricted lines! e.g. -x {x < 0} and -0.5x {x >= 0}'
+      },
+      {
+        id: 8,
+        title: 'Gammit Grand Finale',
+        launcher: { x: -8, y: 7 },
+        stars: [{ x: -5, y: 3 }, { x: -1, y: 0.5 }, { x: 3, y: -1.2 }, { x: 7, y: -2.2 }],
+        starter: '',
+        hint: 'Try a smooth sweeping curve: y = 0.05x^2 - 0.35x - 0.1'
+      }
+    ];
+
+    const CURVE_COLORS = ['#22d3ee', '#e879f9', '#a3e635', '#fbbf24'];
+    const PLAYER_COLORS = ['#38bdf8', '#a78bfa', '#34d399', '#fbbf24'];
+
+    /* =====================================================================
+     * 6. GAME STATE & DOM REFERENCES
+     * ===================================================================== */
+    const X_MIN = -10, X_MAX = 10, Y_MIN = -6, Y_MAX = 8;
+
+    const state = {
+      playerCount: 2,
+      players: [
+        { name: 'Player 1', score: 0, stars: 0, clears: 0, eqsUsed: 0 },
+        { name: 'Player 2', score: 0, stars: 0, clears: 0, eqsUsed: 0 },
+        { name: 'Player 3', score: 0, stars: 0, clears: 0, eqsUsed: 0 },
+        { name: 'Player 4', score: 0, stars: 0, clears: 0, eqsUsed: 0 }
+      ],
+      track: 'all', // 'all' | 'basics' | 'advanced'
+      levelIndices: [],
+      curTrackPos: 0,
+      activePlayerIdx: 0,
+
+      equations: [{ text: '', compiled: null, error: '' }],
+      segments: [],     // [{ x1, y1, x2, y2, nx, ny, color }]
+      marbles: [],      // [{ x, y, vx, vy, r }]
+      stars: [],        // [{ x, y, collected }]
+      particles: [],    // star burst particles
+      simRunning: false,
+      levelCleared: false,
+      hintUsed: false,
+      turnStartTime: 0,
+      rafId: null,
+      hoverCoord: null
+    };
+
+    const els = {
+      setupScreen: document.getElementById('setup-screen'),
+      gameScreen: document.getElementById('game-screen'),
+      headerSetupBtn: document.getElementById('header-setup-btn'),
+      soundToggleBtn: document.getElementById('sound-toggle-btn'),
+      soundIcon: document.getElementById('sound-icon'),
+      soundLabel: document.getElementById('sound-label'),
+
+      playerCountGroup: document.getElementById('player-count-group'),
+      playerNamesGrid: document.getElementById('player-names-grid'),
+      trackGroup: document.getElementById('track-group'),
+      launchArenaBtn: document.getElementById('launch-arena-btn'),
+
+      hudDot: document.getElementById('hud-dot'),
+      hudLevelTitle: document.getElementById('hud-level-title'),
+      hudPlayerTurn: document.getElementById('hud-player-turn'),
+      hudStars: document.getElementById('hud-stars'),
+      hudEqCount: document.getElementById('hud-eq-count'),
+      hudScore: document.getElementById('hud-score'),
+
+      canvasWrap: document.getElementById('canvas-wrap'),
+      graphCanvas: document.getElementById('graph-canvas'),
+      coordPill: document.getElementById('coord-pill'),
+
+      eqList: document.getElementById('eq-list'),
+      addEqBtn: document.getElementById('add-eq-btn'),
+      hintBox: document.getElementById('hint-box'),
+      launchMarblesBtn: document.getElementById('launch-marbles-btn'),
+      resetMarblesBtn: document.getElementById('reset-marbles-btn'),
+      hintBtn: document.getElementById('hint-btn'),
+      skipTurnBtn: document.getElementById('skip-turn-btn'),
+
+      transModal: document.getElementById('transition-modal'),
+      transTitle: document.getElementById('trans-title'),
+      transSub: document.getElementById('trans-sub'),
+      transStartBtn: document.getElementById('trans-start-btn'),
+
+      clearModal: document.getElementById('clear-modal'),
+      clearTitle: document.getElementById('clear-title'),
+      clearSub: document.getElementById('clear-sub'),
+      clearPts: document.getElementById('clear-pts'),
+      clearEqs: document.getElementById('clear-eqs'),
+      clearTime: document.getElementById('clear-time'),
+      clearNextBtn: document.getElementById('clear-next-btn'),
+
+      vicModal: document.getElementById('victory-modal'),
+      vicTitle: document.getElementById('vic-title'),
+      vicSub: document.getElementById('vic-sub'),
+      podiumList: document.getElementById('podium-list'),
+      playAgainBtn: document.getElementById('play-again-btn'),
+      newSetupModalBtn: document.getElementById('new-setup-modal-btn')
+    };
+
+    const gCtx = els.graphCanvas.getContext('2d');
+
+    /* =====================================================================
+     * 7. COORDINATE MAPPING & CANVAS RENDERING
+     * ===================================================================== */
+    function resizeGraphCanvas() {
+      const rect = els.canvasWrap.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      els.graphCanvas.width = Math.max(300, Math.floor(rect.width * dpr));
+      els.graphCanvas.height = Math.max(210, Math.floor(rect.height * dpr));
+      gCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawScene();
+    }
+    window.addEventListener('resize', resizeGraphCanvas);
+
+    function worldToScreen(wx, wy) {
+      const rect = els.canvasWrap.getBoundingClientRect();
+      const w = rect.width || 640;
+      const h = rect.height || 448;
+      const sx = ((wx - X_MIN) / (X_MAX - X_MIN)) * w;
+      const sy = h - ((wy - Y_MIN) / (Y_MAX - Y_MIN)) * h;
+      return { x: sx, y: sy };
+    }
+
+    function screenToWorld(sx, sy) {
+      const rect = els.canvasWrap.getBoundingClientRect();
+      const w = rect.width || 640;
+      const h = rect.height || 448;
+      const wx = X_MIN + (sx / w) * (X_MAX - X_MIN);
+      const wy = Y_MIN + ((h - sy) / h) * (Y_MAX - Y_MIN);
+      return { x: wx, y: wy };
+    }
+
+    function rebuildCurveSegments() {
+      state.segments = [];
+      const steps = 260;
+      const dx = (X_MAX - X_MIN) / steps;
+
+      state.equations.forEach((eq, idx) => {
+        if (!eq.compiled || !eq.compiled.ok) return;
+        const color = CURVE_COLORS[idx % CURVE_COLORS.length];
+        let prev = null;
+
+        for (let i = 0; i <= steps; i++) {
+          const x = X_MIN + i * dx;
+          let y = NaN;
+          try { y = eq.compiled.evalAt(x); } catch { y = NaN; }
+
+          if (Number.isFinite(y) && y >= Y_MIN - 4 && y <= Y_MAX + 4) {
+            if (prev && Math.abs(y - prev.y) < 3.5) {
+              const sdx = x - prev.x;
+              const sdy = y - prev.y;
+              const len = Math.hypot(sdx, sdy);
+              if (len > 1e-6) {
+                // Upward normal
+                let nx = -sdy / len;
+                let ny = sdx / len;
+                if (ny < 0) { nx = -nx; ny = -ny; }
+                state.segments.push({ x1: prev.x, y1: prev.y, x2: x, y2: y, nx, ny, color });
+              }
+            }
+            prev = { x, y };
+          } else {
+            prev = null;
+          }
+        }
+      });
+    }
+
+    function drawStarShape(ctx, cx, cy, outerR, innerR, color) {
+      ctx.save();
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 === 0 ? outerR : innerR;
+        const ang = (Math.PI / 5) * i - Math.PI / 2;
+        const x = cx + Math.cos(ang) * r;
+        const y = cy + Math.sin(ang) * r;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.shadowColor = '#fbbf24';
+      ctx.shadowBlur = 16;
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#fef3c7';
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawScene() {
+      const rect = els.canvasWrap.getBoundingClientRect();
+      const w = rect.width || 640;
+      const h = rect.height || 448;
+      gCtx.clearRect(0, 0, w, h);
+
+      // Minor grid lines
+      gCtx.strokeStyle = 'rgba(125, 211, 252, 0.09)';
+      gCtx.lineWidth = 1;
+      for (let x = X_MIN; x <= X_MAX; x++) {
+        const p = worldToScreen(x, 0);
+        gCtx.beginPath(); gCtx.moveTo(p.x, 0); gCtx.lineTo(p.x, h); gCtx.stroke();
+      }
+      for (let y = Y_MIN; y <= Y_MAX; y++) {
+        const p = worldToScreen(0, y);
+        gCtx.beginPath(); gCtx.moveTo(0, p.y); gCtx.lineTo(w, p.y); gCtx.stroke();
+      }
+
+      // Axes
+      const origin = worldToScreen(0, 0);
+      gCtx.strokeStyle = 'rgba(125, 211, 252, 0.45)';
+      gCtx.lineWidth = 1.8;
+      gCtx.beginPath(); gCtx.moveTo(0, origin.y); gCtx.lineTo(w, origin.y); gCtx.stroke();
+      gCtx.beginPath(); gCtx.moveTo(origin.x, 0); gCtx.lineTo(origin.x, h); gCtx.stroke();
+
+      // Axis Labels
+      gCtx.fillStyle = 'rgba(148, 163, 184, 0.85)';
+      gCtx.font = '600 10px ui-monospace, monospace';
+      gCtx.textAlign = 'center';
+      for (let x = -8; x <= 8; x += 2) {
+        if (x === 0) continue;
+        const p = worldToScreen(x, 0);
+        gCtx.fillText(String(x), p.x, Math.min(h - 6, origin.y + 13));
+      }
+      gCtx.textAlign = 'right';
+      for (let y = -4; y <= 6; y += 2) {
+        if (y === 0) continue;
+        const p = worldToScreen(0, y);
+        gCtx.fillText(String(y), Math.max(20, origin.x - 6), p.y + 3);
+      }
+
+      // Draw Equation Curves
+      gCtx.lineCap = 'round';
+      state.segments.forEach(seg => {
+        const p1 = worldToScreen(seg.x1, seg.y1);
+        const p2 = worldToScreen(seg.x2, seg.y2);
+        gCtx.strokeStyle = seg.color;
+        gCtx.shadowColor = seg.color;
+        gCtx.shadowBlur = 10;
+        gCtx.lineWidth = 3;
+        gCtx.beginPath();
+        gCtx.moveTo(p1.x, p1.y);
+        gCtx.lineTo(p2.x, p2.y);
+        gCtx.stroke();
+      });
+      gCtx.shadowBlur = 0;
+
+      const lvl = getCurrentLevel();
+      if (!lvl) return;
+
+      // Launcher Orb
+      const lp = worldToScreen(lvl.launcher.x, lvl.launcher.y);
+      gCtx.save();
+      gCtx.beginPath();
+      gCtx.arc(lp.x, lp.y, 13, 0, Math.PI * 2);
+      gCtx.fillStyle = 'rgba(168, 85, 247, 0.25)';
+      gCtx.fill();
+      gCtx.beginPath();
+      gCtx.arc(lp.x, lp.y, 8, 0, Math.PI * 2);
+      const lg = gCtx.createRadialGradient(lp.x - 2, lp.y - 2, 1, lp.x, lp.y, 8);
+      lg.addColorStop(0, '#f0f9ff');
+      lg.addColorStop(0.5, '#22d3ee');
+      lg.addColorStop(1, '#9333ea');
+      gCtx.fillStyle = lg;
+      gCtx.shadowColor = '#e879f9';
+      gCtx.shadowBlur = 16;
+      gCtx.fill();
+      gCtx.restore();
+
+      // Golden Stars
+      const t = performance.now() / 500;
+      state.stars.forEach((st, i) => {
+        if (st.collected) return;
+        const sp = worldToScreen(st.x, st.y);
+        const pulse = 1 + Math.sin(t + i) * 0.08;
+        drawStarShape(gCtx, sp.x, sp.y, 12 * pulse, 5.5 * pulse, '#fbbf24');
+      });
+
+      // Burst Particles
+      state.particles.forEach(pt => {
+        const pp = worldToScreen(pt.x, pt.y);
+        gCtx.save();
+        gCtx.globalAlpha = Math.max(0, pt.life);
+        gCtx.fillStyle = pt.color;
+        gCtx.beginPath();
+        gCtx.arc(pp.x, pp.y, pt.size, 0, Math.PI * 2);
+        gCtx.fill();
+        gCtx.restore();
+      });
+
+      // Physics Marbles
+      state.marbles.forEach(m => {
+        const mp = worldToScreen(m.x, m.y);
+        gCtx.save();
+        const mg = gCtx.createRadialGradient(mp.x - 2, mp.y - 2, 1, mp.x, mp.y, 8);
+        mg.addColorStop(0, '#ffffff');
+        mg.addColorStop(0.55, '#38bdf8');
+        mg.addColorStop(1, '#1d4ed8');
+        gCtx.fillStyle = mg;
+        gCtx.shadowColor = '#22d3ee';
+        gCtx.shadowBlur = 12;
+        gCtx.beginPath();
+        gCtx.arc(mp.x, mp.y, 7.5, 0, Math.PI * 2);
+        gCtx.fill();
+        gCtx.restore();
+      });
+    }
+
+    /* =====================================================================
+     * 8. SUB-STEPPED MARBLE PHYSICS ENGINE
+     * ===================================================================== */
+    function launchMarbles() {
+      if (state.levelCleared) return;
+      rebuildCurveSegments();
+      SoundFX.launch();
+
+      const lvl = getCurrentLevel();
+      state.marbles = [];
+      state.stars.forEach(s => { s.collected = false; });
+      state.particles = [];
+      updateStarsHUD();
+
+      // Spawn 6 marbles staggered slightly with a gentle rightward nudge
+      for (let i = 0; i < 6; i++) {
+        state.marbles.push({
+          x: lvl.launcher.x + (i * 0.08 - 0.16),
+          y: lvl.launcher.y + i * 0.28,
+          vx: 0.45 + (i * 0.05),
+          vy: 0,
+          r: 0.26
+        });
+      }
+
+      state.simRunning = true;
+      if (state.rafId) cancelAnimationFrame(state.rafId);
+      let lastTime = performance.now();
+
+      function stepFrame(now) {
+        const dt = Math.min(0.032, (now - lastTime) / 1000);
+        lastTime = now;
+
+        const substeps = 5;
+        const sdt = dt / substeps;
+        const gravity = -9.8;
+        const restitution = 0.24;
+        const maxSpeed = 14;
+
+        for (let s = 0; s < substeps; s++) {
+          for (const m of state.marbles) {
+            m.vy += gravity * sdt;
+            m.x += m.vx * sdt;
+            m.y += m.vy * sdt;
+
+            // Clamp velocity
+            const spd = Math.hypot(m.vx, m.vy);
+            if (spd > maxSpeed) {
+              m.vx = (m.vx / spd) * maxSpeed;
+              m.vy = (m.vy / spd) * maxSpeed;
+            }
+
+            // Segment collisions
+            for (let i = 0; i < state.segments.length; i++) {
+              const seg = state.segments[i];
+              // Quick bounding reject
+              if (m.x + m.r < Math.min(seg.x1, seg.x2) || m.x - m.r > Math.max(seg.x1, seg.x2)) continue;
+              if (m.y + m.r < Math.min(seg.y1, seg.y2) || m.y - m.r > Math.max(seg.y1, seg.y2)) continue;
+
+              const sx = seg.x2 - seg.x1;
+              const sy = seg.y2 - seg.y1;
+              const len2 = sx * sx + sy * sy;
+              if (len2 < 1e-8) continue;
+
+              let t = ((m.x - seg.x1) * sx + (m.y - seg.y1) * sy) / len2;
+              t = Math.max(0, Math.min(1, t));
+              const cx = seg.x1 + t * sx;
+              const cy = seg.y1 + t * sy;
+              const dx = m.x - cx;
+              const dy = m.y - cy;
+              const dist = Math.hypot(dx, dy);
+
+              if (dist < m.r) {
+                let nx = seg.nx;
+                let ny = seg.ny;
+                if (dist > 1e-5) {
+                  nx = dx / dist;
+                  ny = dy / dist;
+                }
+                const overlap = m.r - dist;
+                m.x += nx * overlap;
+                m.y += ny * overlap;
+
+                const vn = m.vx * nx + m.vy * ny;
+                if (vn < 0) {
+                  if (vn < -1.8) SoundFX.bounce();
+                  m.vx -= (1 + restitution) * vn * nx;
+                  m.vy -= (1 + restitution) * vn * ny;
+                  // Slight rolling friction
+                  m.vx *= 0.996;
+                  m.vy *= 0.996;
+                }
+              }
+            }
+
+            // Star collection
+            for (const st of state.stars) {
+              if (st.collected) continue;
+              if (Math.hypot(m.x - st.x, m.y - st.y) < 0.68) {
+                st.collected = true;
+                const collectedCount = state.stars.filter(x => x.collected).length;
+                SoundFX.star(collectedCount - 1);
+                spawnStarBurst(st.x, st.y);
+                updateStarsHUD();
+
+                if (collectedCount === state.stars.length && !state.levelCleared) {
+                  handleLevelCleared();
+                }
+              }
+            }
+          }
+        }
+
+        // Update particles
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.life -= dt * 1.4;
+          if (p.life <= 0) state.particles.splice(i, 1);
+        }
+
+        drawScene();
+
+        if (state.simRunning) {
+          state.rafId = requestAnimationFrame(stepFrame);
+        }
+      }
+
+      state.rafId = requestAnimationFrame(stepFrame);
+    }
+
+    function spawnStarBurst(wx, wy) {
+      const colors = ['#fbbf24', '#fde047', '#ffffff', '#22d3ee'];
+      for (let i = 0; i < 18; i++) {
+        const ang = (Math.PI * 2 * i) / 18 + Math.random() * 0.3;
+        const spd = 1.5 + Math.random() * 3.5;
+        state.particles.push({
+          x: wx,
+          y: wy,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          size: Math.random() * 3 + 2,
+          color: colors[i % colors.length],
+          life: 1
+        });
+      }
+    }
+
+    function resetMarbles() {
+      state.simRunning = false;
+      if (state.rafId) cancelAnimationFrame(state.rafId);
+      state.marbles = [];
+      state.particles = [];
+      state.stars.forEach(s => { s.collected = false; });
+      updateStarsHUD();
+      drawScene();
+    }
+
+    /* =====================================================================
+     * 9. UI & MULTIPLAYER FLOW
+     * ===================================================================== */
+    function getCurrentLevel() {
+      const lvlIdx = state.levelIndices[state.curTrackPos];
+      return LEVELS[lvlIdx] || null;
+    }
+
+    function updateStarsHUD() {
+      const c = state.stars.filter(s => s.collected).length;
+      els.hudStars.textContent = `${c}/${state.stars.length}`;
+    }
+
+    function renderEquationInputs() {
+      els.eqList.innerHTML = '';
+      state.equations.forEach((eq, idx) => {
+        const color = CURVE_COLORS[idx % CURVE_COLORS.length];
+        const wrap = document.createElement('div');
+        const row = document.createElement('div');
+        row.className = `eq-row ${eq.error ? 'invalid' : ''}`;
+        row.innerHTML = `
+          <span class="eq-swatch" style="background:${color};box-shadow:0 0 10px ${color};"></span>
+          <span class="eq-prefix">y =</span>
+          <input type="text" class="eq-input" value="${eq.text.replace(/"/g, '&quot;')}" placeholder="e.g. -0.5x + 1 {x > -4}" spellcheck="false" autocomplete="off" />
+          ${state.equations.length > 1 ? `<button type="button" class="eq-remove" title="Remove equation">×</button>` : ''}
+        `;
+
+        const input = row.querySelector('input');
+        input.addEventListener('input', e => {
+          eq.text = e.target.value;
+          const res = compileEquation(eq.text);
+          if (res.empty) {
+            eq.compiled = null;
+            eq.error = '';
+          } else if (res.ok) {
+            eq.compiled = res;
+            eq.error = '';
+          } else {
+            eq.compiled = null;
+            eq.error = res.error;
+          }
+          row.classList.toggle('invalid', !!eq.error);
+          const errEl = wrap.querySelector('.eq-error');
+          if (errEl) errEl.textContent = eq.error;
+          else if (eq.error) {
+            const d = document.createElement('div');
+            d.className = 'eq-error';
+            d.textContent = eq.error;
+            wrap.appendChild(d);
+          }
+          rebuildCurveSegments();
+          drawScene();
+        });
+
+        const remBtn = row.querySelector('.eq-remove');
+        if (remBtn) {
+          remBtn.addEventListener('click', () => {
+            SoundFX.click();
+            state.equations.splice(idx, 1);
+            els.hudEqCount.textContent = String(state.equations.length);
+            renderEquationInputs();
+            rebuildCurveSegments();
+            drawScene();
+          });
+        }
+
+        wrap.appendChild(row);
+        if (eq.error) {
+          const err = document.createElement('div');
+          err.className = 'eq-error';
+          err.textContent = eq.error;
+          wrap.appendChild(err);
+        }
+        els.eqList.appendChild(wrap);
+      });
+      els.hudEqCount.textContent = String(state.equations.length);
+    }
+
+    function loadTurn() {
+      const lvl = getCurrentLevel();
+      const p = state.players[state.activePlayerIdx];
+
+      state.simRunning = false;
+      if (state.rafId) cancelAnimationFrame(state.rafId);
+      state.marbles = [];
+      state.particles = [];
+      state.levelCleared = false;
+      state.hintUsed = false;
+      state.turnStartTime = performance.now();
+
+      state.stars = lvl.stars.map(s => ({ x: s.x, y: s.y, collected: false }));
+      const initText = lvl.starter || '';
+      const compiled = initText ? compileEquation(initText) : null;
+      state.equations = [{ text: initText, compiled: compiled && compiled.ok ? compiled : null, error: '' }];
+
+      els.hudLevelTitle.textContent = `Level ${lvl.id}: ${lvl.title}`;
+      els.hudPlayerTurn.textContent = `${p.name}'s Turn`;
+      els.hudPlayerTurn.style.color = PLAYER_COLORS[state.activePlayerIdx];
+      els.hudDot.style.background = PLAYER_COLORS[state.activePlayerIdx];
+      els.hudDot.style.boxShadow = `0 0 10px ${PLAYER_COLORS[state.activePlayerIdx]}`;
+      els.hudScore.textContent = String(p.score);
+      els.hintBox.classList.add('hidden');
+      els.hintBtn.disabled = false;
+
+      renderEquationInputs();
+      rebuildCurveSegments();
+      updateStarsHUD();
+      resizeGraphCanvas();
+    }
+
+    function handleLevelCleared() {
+      state.levelCleared = true;
+      SoundFX.clear();
+      Confetti.launch(130);
+
+      const p = state.players[state.activePlayerIdx];
+      const activeEqCount = Math.max(1, state.equations.filter(e => e.compiled && e.compiled.ok).length);
+      const elapsedSec = Math.max(1, Math.round((performance.now() - state.turnStartTime) / 1000));
+
+      const basePts = 300;
+      const efficiencyBonus = Math.max(0, (4 - activeEqCount) * 100);
+      const hintPenalty = state.hintUsed ? 50 : 0;
+      const earned = Math.max(100, basePts + efficiencyBonus - hintPenalty);
+
+      p.score += earned;
+      p.stars += state.stars.length;
+      p.clears += 1;
+      p.eqsUsed += activeEqCount;
+      els.hudScore.textContent = String(p.score);
+
+      els.clearTitle.textContent = `${p.name} Cleared It!`;
+      els.clearSub.textContent = `All ${state.stars.length} stars collected on Level ${getCurrentLevel().id}!`;
+      els.clearPts.textContent = `+${earned}`;
+      els.clearEqs.textContent = String(activeEqCount);
+      els.clearTime.textContent = `${elapsedSec}s`;
+
+      setTimeout(() => {
+        els.clearModal.classList.remove('hidden');
+      }, 480);
+    }
+
+    function advanceTurn() {
+      els.clearModal.classList.add('hidden');
+      resetMarbles();
+
+      if (state.activePlayerIdx + 1 < state.playerCount) {
+        state.activePlayerIdx += 1;
+        showTurnTransition();
+      } else if (state.curTrackPos + 1 < state.levelIndices.length) {
+        state.curTrackPos += 1;
+        state.activePlayerIdx = 0;
+        if (state.playerCount > 1) showTurnTransition();
+        else loadTurn();
+      } else {
+        showVictoryPodium();
+      }
+    }
+
+    function showTurnTransition() {
+      const nextP = state.players[state.activePlayerIdx];
+      const lvl = getCurrentLevel();
+      els.transTitle.textContent = `Pass to ${nextP.name}`;
+      els.transSub.textContent = `Up next: Level ${lvl.id} — ${lvl.title}`;
+      els.transModal.classList.remove('hidden');
+    }
+
+    function showVictoryPodium() {
+      SoundFX.victory();
+      Confetti.launch(170);
+
+      const ranking = state.players
+        .slice(0, state.playerCount)
+        .map((p, idx) => ({ ...p, idx }))
+        .sort((a, b) => (b.score - a.score) || (b.stars - a.stars) || (a.eqsUsed - b.eqsUsed));
+
+      els.vicTitle.textContent = `${ranking[0].name} Wins!`;
+      els.vicSub.textContent = `Completed ${state.levelIndices.length} level${state.levelIndices.length === 1 ? '' : 's'}!`;
+
+      els.podiumList.innerHTML = ranking.map((p, i) => {
+        const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '✨';
+        return `
+          <div class="podium-row ${i === 0 ? 'first' : ''}">
+            <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+              <span style="font-size:1.3rem;">${medal}</span>
+              <div style="min-width:0;">
+                <div style="font-weight:800;color:${PLAYER_COLORS[p.idx]};">${p.name}</div>
+                <div style="font-size:0.7rem;color:#94a3b8;">${p.stars}★ • ${p.clears} clears • ${p.eqsUsed} eqs</div>
+              </div>
+            </div>
+            <div style="font-size:1.15rem;font-weight:800;color:#ffffff;font-variant-numeric:tabular-nums;">
+              ${p.score.toLocaleString()}
+            </div>
+          </div>`;
+      }).join('');
+
+      els.vicModal.classList.remove('hidden');
+    }
+
+    /* =====================================================================
+     * 10. SETUP & EVENT LISTENERS
+     * ===================================================================== */
+    function renderNameInputs() {
+      els.playerNamesGrid.innerHTML = '';
+      for (let i = 0; i < state.playerCount; i++) {
+        const card = document.createElement('div');
+        card.className = 'name-card';
+        card.innerHTML = `
+          <label style="color:${PLAYER_COLORS[i]}">Player ${i + 1}</label>
+          <input type="text" maxlength="16" value="${state.players[i].name}" placeholder="Player ${i + 1}" />
+        `;
+        card.querySelector('input').addEventListener('input', e => {
+          state.players[i].name = e.target.value;
+        });
+        els.playerNamesGrid.appendChild(card);
+      }
+    }
+
+    function wirePills(container, attr, cb) {
+      container.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          SoundFX.click();
+          container.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          cb(btn.getAttribute(attr));
+        });
+      });
+    }
+
+    wirePills(els.playerCountGroup, 'data-count', val => {
+      state.playerCount = Number(val);
+      renderNameInputs();
+    });
+    wirePills(els.trackGroup, 'data-track', val => { state.track = val; });
+
+    els.soundToggleBtn.addEventListener('click', () => {
+      const on = SoundFX.toggle();
+      els.soundIcon.textContent = on ? '🔊' : '🔇';
+      els.soundLabel.textContent = on ? 'Sound On' : 'Muted';
+    });
+
+    function startArena() {
+      SoundFX.click();
+      for (let i = 0; i < state.playerCount; i++) {
+        state.players[i].name = state.players[i].name.trim() || `Player ${i + 1}`;
+        state.players[i].score = 0;
+        state.players[i].stars = 0;
+        state.players[i].clears = 0;
+        state.players[i].eqsUsed = 0;
+      }
+
+      if (state.track === 'all') state.levelIndices = [0, 1, 2, 3, 4, 5, 6, 7];
+      else if (state.track === 'basics') state.levelIndices = [0, 1, 2, 3];
+      else state.levelIndices = [4, 5, 6, 7];
+
+      state.curTrackPos = 0;
+      state.activePlayerIdx = 0;
+      els.setupScreen.classList.add('hidden');
+      els.vicModal.classList.add('hidden');
+      els.clearModal.classList.add('hidden');
+      els.transModal.classList.add('hidden');
+      els.gameScreen.classList.remove('hidden');
+      els.headerSetupBtn.classList.remove('hidden');
+      loadTurn();
+    }
+
+    els.launchArenaBtn.addEventListener('click', startArena);
+    els.playAgainBtn.addEventListener('click', startArena);
+
+    function returnToSetup() {
+      SoundFX.click();
+      resetMarbles();
+      els.vicModal.classList.add('hidden');
+      els.clearModal.classList.add('hidden');
+      els.transModal.classList.add('hidden');
+      els.gameScreen.classList.add('hidden');
+      els.headerSetupBtn.classList.add('hidden');
+      els.setupScreen.classList.remove('hidden');
+    }
+
+    els.headerSetupBtn.addEventListener('click', returnToSetup);
+    els.newSetupModalBtn.addEventListener('click', returnToSetup);
+
+    els.addEqBtn.addEventListener('click', () => {
+      if (state.equations.length >= 6) return;
+      SoundFX.click();
+      state.equations.push({ text: '', compiled: null, error: '' });
+      renderEquationInputs();
+    });
+
+    els.launchMarblesBtn.addEventListener('click', launchMarbles);
+    els.resetMarblesBtn.addEventListener('click', () => {
+      SoundFX.click();
+      resetMarbles();
+    });
+
+    els.hintBtn.addEventListener('click', () => {
+      if (state.hintUsed) return;
+      SoundFX.click();
+      state.hintUsed = true;
+      els.hintBox.textContent = getCurrentLevel().hint;
+      els.hintBox.classList.remove('hidden');
+      els.hintBtn.disabled = true;
+    });
+
+    els.skipTurnBtn.addEventListener('click', () => {
+      SoundFX.click();
+      advanceTurn();
+    });
+
+    els.clearNextBtn.addEventListener('click', () => {
+      SoundFX.click();
+      advanceTurn();
+    });
+
+    els.transStartBtn.addEventListener('click', () => {
+      SoundFX.click();
+      els.transModal.classList.add('hidden');
+      loadTurn();
+    });
+
+    // Hover coordinate pill on canvas
+    els.graphCanvas.addEventListener('mousemove', e => {
+      const rect = els.graphCanvas.getBoundingClientRect();
+      const w = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+      els.coordPill.textContent = `(${w.x.toFixed(1)}, ${w.y.toFixed(1)})`;
+    });
+
+    // Initial render
+    renderNameInputs();
+  </script>
+<script src="https://cvms12.github.io/cobrowser/cb-mirror.js?v=20270101b"></script>
+</body>
+</html>

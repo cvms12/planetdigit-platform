@@ -1,0 +1,1588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Function Machine Mystery — Gammit Math World</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* =====================================================================
+       COSMIC / SKY-BLUE GLASSMORPHIC THEME & ANIMATIONS
+       ===================================================================== */
+    :root {
+      --bg-deep: #040814;
+      --bg-mid: #0a1632;
+      --sky-glow: #38bdf8;
+      --cyan-glow: #22d3ee;
+      --indigo-glow: #818cf8;
+      --emerald-win: #34d399;
+      --rose-err: #fb7185;
+      --amber-warn: #fbbf24;
+      --glass-bg: rgba(12, 26, 56, 0.58);
+      --glass-border: rgba(125, 211, 252, 0.24);
+      --glass-highlight: rgba(255, 255, 255, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      color: #f0f9ff;
+      background:
+        radial-gradient(circle at 12% 14%, rgba(56, 189, 248, 0.22) 0%, transparent 45%),
+        radial-gradient(circle at 88% 18%, rgba(129, 140, 248, 0.22) 0%, transparent 42%),
+        radial-gradient(circle at 50% 90%, rgba(34, 211, 238, 0.16) 0%, transparent 48%),
+        linear-gradient(150deg, #040814 0%, #0b1936 50%, #061026 100%);
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Animated cosmic starfield */
+    .stars-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        radial-gradient(1.5px 1.5px at 24px 36px, rgba(255,255,255,0.8), transparent),
+        radial-gradient(1.2px 1.2px at 110px 150px, rgba(186,230,253,0.75), transparent),
+        radial-gradient(1.8px 1.8px at 210px 72px, rgba(255,255,255,0.7), transparent),
+        radial-gradient(1.1px 1.1px at 300px 210px, rgba(125,211,252,0.85), transparent),
+        radial-gradient(1.4px 1.4px at 380px 48px, rgba(224,242,254,0.7), transparent);
+      background-size: 420px 280px;
+      animation: driftStars 55s linear infinite;
+      opacity: 0.65;
+    }
+
+    @keyframes driftStars {
+      from { transform: translateY(0); }
+      to { transform: translateY(-280px); }
+    }
+
+    /* Glassmorphism panels */
+    .glass-panel {
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      box-shadow:
+        0 18px 50px rgba(2, 6, 23, 0.56),
+        inset 0 1px 0 var(--glass-highlight);
+    }
+
+    .glass-card {
+      background: rgba(12, 24, 52, 0.64);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(125, 211, 252, 0.18);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.2s ease,
+                  box-shadow 0.2s ease;
+    }
+
+    .glass-btn {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.94), rgba(59, 130, 246, 0.94));
+      border: 1px solid rgba(186, 230, 253, 0.45);
+      box-shadow: 0 8px 24px rgba(14, 165, 233, 0.32), inset 0 1px 0 rgba(255,255,255,0.35);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    }
+
+    .glass-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 30px rgba(56, 189, 248, 0.46), inset 0 1px 0 rgba(255,255,255,0.45);
+      filter: brightness(1.06);
+    }
+
+    .glass-btn:active:not(:disabled) {
+      transform: translateY(0) scale(0.97);
+    }
+
+    .glass-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .glass-btn-secondary {
+      background: rgba(24, 48, 92, 0.58);
+      border: 1px solid rgba(125, 211, 252, 0.28);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+      transition: all 0.16s ease;
+    }
+
+    .glass-btn-secondary:hover:not(:disabled) {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: rgba(125, 211, 252, 0.6);
+      transform: translateY(-1px);
+    }
+
+    .pill-btn {
+      background: rgba(15, 31, 66, 0.65);
+      border: 1px solid rgba(125, 211, 252, 0.2);
+      transition: all 0.18s ease;
+    }
+
+    .pill-btn:hover {
+      border-color: rgba(125, 211, 252, 0.55);
+      background: rgba(30, 58, 118, 0.72);
+    }
+
+    .pill-btn.active {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.34), rgba(99, 102, 241, 0.34));
+      border-color: #38bdf8;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.28), inset 0 0 12px rgba(56, 189, 248, 0.15);
+      color: #ffffff;
+    }
+
+    .player-active {
+      border-color: rgba(56, 189, 248, 0.92) !important;
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.34), inset 0 0 14px rgba(56, 189, 248, 0.14);
+      transform: translateY(-2px);
+    }
+
+    /* Function Machine Core Animation */
+    .machine-core {
+      position: relative;
+      background: radial-gradient(circle at 50% 45%, rgba(34, 211, 238, 0.22), rgba(8, 22, 52, 0.92));
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      box-shadow:
+        0 0 36px rgba(14, 165, 233, 0.25),
+        inset 0 0 28px rgba(56, 189, 248, 0.18);
+      transition: all 0.25s ease;
+    }
+
+    .machine-core.processing {
+      border-color: #22d3ee;
+      box-shadow:
+        0 0 55px rgba(34, 211, 238, 0.65),
+        inset 0 0 38px rgba(34, 211, 238, 0.4);
+      animation: corePulse 0.45s ease-in-out infinite alternate;
+    }
+
+    @keyframes corePulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.03); }
+    }
+
+    .gear-spin {
+      transform-origin: center;
+      animation: spinSlow 10s linear infinite;
+    }
+
+    .machine-core.processing .gear-spin {
+      animation: spinFast 0.65s linear infinite;
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes spinFast {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .float-subtle {
+      animation: floatY 4.5s ease-in-out infinite;
+    }
+
+    @keyframes floatY {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+
+    @keyframes shakeX {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-7px); }
+      40%, 80% { transform: translateX(7px); }
+    }
+
+    .shake-error {
+      animation: shakeX 0.36s ease;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.93) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .pop-in {
+      animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .modal-backdrop {
+      background: rgba(3, 8, 22, 0.76);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 60;
+    }
+
+    /* Key button styling */
+    .math-key {
+      background: linear-gradient(145deg, rgba(22, 46, 94, 0.8), rgba(13, 28, 62, 0.88));
+      border: 1px solid rgba(125, 211, 252, 0.28);
+      box-shadow: 0 4px 12px rgba(2, 6, 23, 0.3), inset 0 1px 0 rgba(255,255,255,0.08);
+      transition: all 0.14s ease;
+    }
+
+    .math-key:hover {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.22);
+      transform: translateY(-1px);
+    }
+
+    .math-key:active {
+      transform: scale(0.95);
+    }
+
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: rgba(6, 11, 25, 0.4); }
+    ::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.35); border-radius: 999px; }
+  </style>
+<style id="gammit-theme">
+  :root {
+    --bg-deep: #081426 !important;
+    --bg-mid: #10284d !important;
+    --sky: #38bdf8 !important;
+    --sky-glow: #38bdf8 !important;
+    --cyan: #60a5fa !important;
+    --cyan-glow: #60a5fa !important;
+    --indigo: #22d3ee !important;
+    --indigo-glow: #22d3ee !important;
+    --glass-bg: rgba(12, 30, 58, 0.78) !important;
+    --glass-card: rgba(12, 30, 58, 0.78) !important;
+    --glass-border: rgba(56, 189, 248, 0.28) !important;
+  }
+  body {
+    background: radial-gradient(circle at 20% 15%, #10284d 0%, #081426 68%) !important;
+  }
+</style>
+</head>
+<body class="antialiased selection:bg-sky-500/30 selection:text-sky-100">
+  <div class="stars-bg"></div>
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- ==================== HEADER ==================== -->
+  <header class="relative z-20 w-full max-w-6xl mx-auto px-4 pt-4 pb-2 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 via-cyan-400 to-indigo-500 flex items-center justify-center shadow-lg shadow-sky-500/30 border border-sky-200/45">
+        <span class="font-extrabold text-sm text-slate-950 tracking-tighter">f(x)</span>
+      </div>
+      <div>
+        <h1 class="font-extrabold text-lg sm:text-xl tracking-tight leading-none text-white">Function Machine Mystery</h1>
+        <p class="text-[11px] text-sky-300/85 font-semibold tracking-wider uppercase">Gammit Math World</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button id="header-setup-btn" type="button"
+        class="hidden glass-btn-secondary px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-sky-100 cursor-pointer">
+        New Setup
+      </button>
+      <button id="sound-toggle" type="button" title="Toggle Sound Effects"
+        class="glass-btn-secondary px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-sky-100 flex items-center gap-1.5 cursor-pointer">
+        <svg id="sound-on-icon" class="w-4 h-4 text-sky-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <svg id="sound-off-icon" class="w-4 h-4 text-rose-300 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+        <span id="sound-label" class="hidden sm:inline">Sound On</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="relative z-10 w-full max-w-6xl mx-auto px-4 pb-10 pt-2">
+    <!-- ==================== SETUP SCREEN ==================== -->
+    <section id="setup-screen" class="max-w-3xl mx-auto mt-3 sm:mt-5">
+      <div class="glass-panel rounded-3xl p-5 sm:p-8 pop-in">
+        <div class="text-center mb-6">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-400/30 mb-3">
+            <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"></span>
+            Offline &bull; 2–4 Local Players &bull; Turn-Based Deduction
+          </span>
+          <h2 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+            Crack the Secret <span class="text-transparent bg-clip-text bg-gradient-to-r from-sky-300 via-cyan-200 to-indigo-300">f(x) Rule</span>
+          </h2>
+          <p class="text-slate-300 text-sm sm:text-base mt-2 max-w-xl mx-auto">
+            Feed test inputs into the Function Machine, study the live <strong>(x, f(x))</strong> table and coordinate plot, then deduce the hidden formula before your opponents!
+          </p>
+        </div>
+
+        <!-- Player Count + Names -->
+        <div class="mb-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <span class="text-xs font-semibold uppercase tracking-wider text-sky-200/90">Players</span>
+            <div id="player-count-group" class="flex items-center gap-1.5">
+              <button type="button" data-count="2" class="pill-btn active px-3.5 py-1.5 rounded-xl text-xs font-bold text-sky-100 cursor-pointer">2 Players</button>
+              <button type="button" data-count="3" class="pill-btn px-3.5 py-1.5 rounded-xl text-xs font-bold text-sky-100 cursor-pointer">3 Players</button>
+              <button type="button" data-count="4" class="pill-btn px-3.5 py-1.5 rounded-xl text-xs font-bold text-sky-100 cursor-pointer">4 Players</button>
+            </div>
+          </div>
+          <div id="player-names-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Difficulty & Rounds -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-7">
+          <div>
+            <span class="block text-xs font-semibold uppercase tracking-wider text-sky-200/90 mb-2">Difficulty Tier</span>
+            <div id="diff-group" class="grid grid-cols-3 gap-2">
+              <button type="button" data-diff="linear" class="pill-btn active rounded-xl py-2.5 px-2 text-center cursor-pointer">
+                <p class="text-xs sm:text-sm font-bold text-emerald-300">Linear</p>
+                <p class="text-[10px] text-slate-400">ax + b</p>
+              </button>
+              <button type="button" data-diff="quadratic" class="pill-btn rounded-xl py-2.5 px-2 text-center cursor-pointer">
+                <p class="text-xs sm:text-sm font-bold text-sky-300">Quadratic</p>
+                <p class="text-[10px] text-slate-400">ax² + bx + c</p>
+              </button>
+              <button type="button" data-diff="mixed" class="pill-btn rounded-xl py-2.5 px-2 text-center cursor-pointer">
+                <p class="text-xs sm:text-sm font-bold text-violet-300">Mixed</p>
+                <p class="text-[10px] text-slate-400">+, |x|, x³</p>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <span class="block text-xs font-semibold uppercase tracking-wider text-sky-200/90 mb-2">Rounds per Game</span>
+            <div id="rounds-group" class="grid grid-cols-4 gap-2">
+              <button type="button" data-rounds="3" class="pill-btn rounded-xl py-3 text-xs font-bold text-sky-100 cursor-pointer">3</button>
+              <button type="button" data-rounds="5" class="pill-btn active rounded-xl py-3 text-xs font-bold text-sky-100 cursor-pointer">5</button>
+              <button type="button" data-rounds="7" class="pill-btn rounded-xl py-3 text-xs font-bold text-sky-100 cursor-pointer">7</button>
+              <button type="button" data-rounds="0" class="pill-btn rounded-xl py-3 text-xs font-bold text-sky-100 cursor-pointer">∞</button>
+            </div>
+          </div>
+        </div>
+
+        <button id="start-btn" type="button"
+          class="glass-btn w-full py-3.5 rounded-2xl text-white font-extrabold text-lg tracking-wide cursor-pointer flex items-center justify-center gap-2">
+          <span>Boot Up Function Machine</span>
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== GAME SCREEN ==================== -->
+    <section id="game-screen" class="hidden mt-1 space-y-4">
+      <!-- Scoreboard -->
+      <div id="scoreboard-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Status & Round Info Bar -->
+      <div class="glass-panel rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_10px_#38bdf8] shrink-0"></span>
+          <p id="status-text" class="text-sm sm:text-base font-semibold text-sky-50 truncate">Round 1 — Player 1's turn!</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <span id="round-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-sky-500/15 text-sky-300 border border-sky-400/30">
+            Round 1 / 5
+          </span>
+          <span id="diff-badge" class="px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-indigo-500/15 text-indigo-300 border border-indigo-400/30">
+            Linear
+          </span>
+          <span id="potential-pts-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
+            Worth: 120 pts
+          </span>
+        </div>
+      </div>
+
+      <!-- Main Split Layout -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <!-- LEFT COLUMN: Machine Visual + Action Controls (7 cols) -->
+        <div class="lg:col-span-7 space-y-4">
+          <!-- Animated Function Machine Core -->
+          <div class="glass-panel rounded-3xl p-4 sm:p-6">
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <span class="text-xs font-bold uppercase tracking-widest text-sky-300/90">Quantum Function Core</span>
+              <span id="machine-state-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">
+                Ready for Input
+              </span>
+            </div>
+
+            <div class="grid grid-cols-3 items-center gap-2 sm:gap-4 mb-2">
+              <!-- Input Hopper -->
+              <div class="glass-card rounded-2xl p-3 text-center border-sky-400/25">
+                <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Input (x)</p>
+                <p id="machine-in-display" class="font-extrabold text-2xl sm:text-3xl text-sky-300 tabular-nums mt-0.5">?</p>
+              </div>
+
+              <!-- Central Core -->
+              <div id="machine-core" class="machine-core rounded-3xl p-3 sm:p-4 flex flex-col items-center justify-center float-subtle">
+                <svg class="w-10 h-10 sm:w-12 sm:h-12 text-cyan-300 gear-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="3"></circle>
+                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                </svg>
+                <span class="text-[11px] font-bold text-cyan-200 tracking-wide mt-1">f(x) = ???</span>
+              </div>
+
+              <!-- Output Chute -->
+              <div class="glass-card rounded-2xl p-3 text-center border-emerald-400/25">
+                <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Output f(x)</p>
+                <p id="machine-out-display" class="font-extrabold text-2xl sm:text-3xl text-emerald-300 tabular-nums mt-0.5">?</p>
+              </div>
+            </div>
+
+            <!-- Active Clue Banner -->
+            <div id="clue-banner" class="hidden mt-4 rounded-2xl px-4 py-2.5 bg-amber-500/15 border border-amber-400/35 text-amber-200 text-xs sm:text-sm font-medium">
+              <strong class="text-amber-300">Hint:</strong> <span id="clue-text"></span>
+            </div>
+          </div>
+
+          <!-- Action Panel: Tabs for Test Input vs Guess Rule -->
+          <div id="action-panel" class="glass-panel rounded-3xl p-4 sm:p-6">
+            <div class="grid grid-cols-2 gap-2 mb-4">
+              <button id="tab-test-btn" type="button" class="pill-btn active py-2.5 px-3 rounded-xl font-bold text-sm text-white cursor-pointer">
+                1. Test Input (x)
+              </button>
+              <button id="tab-guess-btn" type="button" class="pill-btn py-2.5 px-3 rounded-xl font-bold text-sm text-white cursor-pointer">
+                2. Guess Rule f(x)
+              </button>
+            </div>
+
+            <!-- TAB 1: TEST INPUT -->
+            <div id="tab-test-panel" class="space-y-4">
+              <div class="flex flex-wrap gap-2 items-center">
+                <input id="test-x-input" type="number" min="-20" max="20" step="1" placeholder="Enter x (-20 to 20)"
+                  class="flex-1 min-w-[140px] rounded-xl bg-slate-950/75 border border-sky-400/35 focus:border-sky-300 focus:ring-2 focus:ring-sky-400/25 outline-none px-4 py-3 text-base font-bold text-white placeholder:text-slate-500 placeholder:font-normal transition" />
+                <button id="feed-machine-btn" type="button"
+                  class="glass-btn px-5 py-3 rounded-xl font-bold text-sm sm:text-base text-white cursor-pointer whitespace-nowrap">
+                  Feed Machine →
+                </button>
+              </div>
+
+              <div>
+                <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold mb-2">Quick-Test Values</p>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" data-quick-x="-2" class="math-key px-3.5 py-1.5 rounded-xl text-xs font-bold text-sky-200 cursor-pointer">-2</button>
+                  <button type="button" data-quick-x="-1" class="math-key px-3.5 py-1.5 rounded-xl text-xs font-bold text-sky-200 cursor-pointer">-1</button>
+                  <button type="button" data-quick-x="0" class="math-key px-3.5 py-1.5 rounded-xl text-xs font-bold text-sky-200 cursor-pointer">0</button>
+                  <button type="button" data-quick-x="1" class="math-key px-3.5 py-1.5 rounded-xl text-xs font-bold text-sky-200 cursor-pointer">1</button>
+                  <button type="button" data-quick-x="2" class="math-key px-3.5 py-1.5 rounded-xl text-xs font-bold text-sky-200 cursor-pointer">2</button>
+                  <button type="button" data-quick-x="3" class="math-key px-3.5 py-1.5 rounded-xl text-xs font-bold text-sky-200 cursor-pointer">3</button>
+                  <button type="button" data-quick-x="4" class="math-key px-3.5 py-1.5 rounded-xl text-xs font-bold text-sky-200 cursor-pointer">4</button>
+                  <button type="button" data-quick-x="5" class="math-key px-3.5 py-1.5 rounded-xl text-xs font-bold text-sky-200 cursor-pointer">5</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB 2: GUESS RULE -->
+            <div id="tab-guess-panel" class="hidden space-y-3">
+              <div class="flex items-center gap-2">
+                <span class="font-extrabold text-sky-300 text-lg whitespace-nowrap">f(x) =</span>
+                <input id="guess-expr-input" type="text" autocomplete="off" spellcheck="false"
+                  placeholder="e.g. 2x + 3  or  x^2 - 1"
+                  class="flex-1 rounded-xl bg-slate-950/75 border border-sky-400/35 focus:border-sky-300 focus:ring-2 focus:ring-sky-400/25 outline-none px-3.5 py-3 text-base sm:text-lg font-bold text-white placeholder:text-slate-500 placeholder:font-normal transition" />
+              </div>
+
+              <!-- Clickable Math Keypad -->
+              <div class="grid grid-cols-5 sm:grid-cols-9 gap-1.5">
+                <button type="button" data-insert="x" class="math-key py-2 rounded-xl font-bold text-sm text-cyan-200 cursor-pointer">x</button>
+                <button type="button" data-insert="x^2" class="math-key py-2 rounded-xl font-bold text-sm text-cyan-200 cursor-pointer">x²</button>
+                <button type="button" data-insert="x^3" class="math-key py-2 rounded-xl font-bold text-sm text-cyan-200 cursor-pointer">x³</button>
+                <button type="button" data-insert="abs(" class="math-key py-2 rounded-xl font-bold text-xs text-violet-200 cursor-pointer">|x|</button>
+                <button type="button" data-insert=" + " class="math-key py-2 rounded-xl font-bold text-sm text-sky-200 cursor-pointer">+</button>
+                <button type="button" data-insert=" - " class="math-key py-2 rounded-xl font-bold text-sm text-sky-200 cursor-pointer">−</button>
+                <button type="button" data-insert=" * " class="math-key py-2 rounded-xl font-bold text-sm text-sky-200 cursor-pointer">×</button>
+                <button type="button" data-insert="(" class="math-key py-2 rounded-xl font-bold text-sm text-slate-200 cursor-pointer">(</button>
+                <button type="button" data-insert=")" class="math-key py-2 rounded-xl font-bold text-sm text-slate-200 cursor-pointer">)</button>
+              </div>
+
+              <div class="flex flex-wrap gap-2 pt-1">
+                <button id="submit-guess-btn" type="button"
+                  class="glass-btn flex-1 min-w-[160px] py-3 rounded-xl font-bold text-sm sm:text-base text-white cursor-pointer">
+                  Submit Rule Guess
+                </button>
+                <button id="clear-guess-btn" type="button"
+                  class="glass-btn-secondary px-4 py-3 rounded-xl text-sm font-medium text-rose-200 cursor-pointer">
+                  Clear
+                </button>
+              </div>
+              <p class="text-[11px] text-slate-400">
+                Tip: You can type <code class="text-sky-300">2x+3</code>, <code class="text-sky-300">x^2 - 4</code>, <code class="text-sky-300">|x| + 2</code>, or <code class="text-sky-300">abs(x-1)</code>.
+              </p>
+            </div>
+
+            <!-- Hint Row -->
+            <div class="mt-4 pt-3 border-t border-sky-400/15 flex flex-wrap items-center justify-between gap-2">
+              <button id="hint-btn" type="button"
+                class="glass-btn-secondary px-3.5 py-2 rounded-xl text-xs font-semibold text-amber-200 border-amber-400/30 hover:border-amber-300 cursor-pointer">
+                💡 Reveal Hint (−15 pts)
+              </button>
+              <button id="pass-skip-btn" type="button"
+                class="text-xs font-medium text-slate-400 hover:text-sky-200 transition cursor-pointer px-2 py-1">
+                Pass Turn
+              </button>
+            </div>
+
+            <!-- Feedback Banner -->
+            <div id="feedback-box" class="hidden mt-3 rounded-2xl px-4 py-2.5 text-sm font-medium text-center border"></div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: Shared Input/Output Table + Coordinate Plot (5 cols) -->
+        <div class="lg:col-span-5 space-y-4">
+          <!-- Coordinate Plot Canvas -->
+          <div class="glass-panel rounded-3xl p-4">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-sky-300">Live Coordinate Plot</span>
+              <span id="points-count-label" class="text-[11px] text-slate-400 font-medium">0 points</span>
+            </div>
+            <div class="w-full aspect-[4/3] rounded-2xl bg-slate-950/80 border border-sky-400/20 overflow-hidden relative">
+              <canvas id="plot-canvas" class="w-full h-full block"></canvas>
+            </div>
+          </div>
+
+          <!-- Shared Input / Output Table -->
+          <div class="glass-panel rounded-3xl p-4">
+            <div class="flex items-center justify-between mb-2.5">
+              <span class="text-xs font-bold uppercase tracking-wider text-sky-300">Input / Output Log</span>
+              <span id="tests-used-badge" class="text-[11px] text-cyan-300 font-semibold">Inputs tested: 0</span>
+            </div>
+            <div class="max-h-56 overflow-y-auto rounded-2xl border border-sky-400/15 bg-slate-950/50">
+              <table class="w-full text-left text-xs sm:text-sm">
+                <thead class="sticky top-0 bg-slate-900/95 text-sky-300/90 uppercase text-[10px] tracking-wider">
+                  <tr>
+                    <th class="py-2 px-3">x</th>
+                    <th class="py-2 px-3">f(x)</th>
+                    <th class="py-2 px-3 text-right">Tested By</th>
+                  </tr>
+                </thead>
+                <tbody id="io-table-body" class="divide-y divide-sky-400/10">
+                  <tr>
+                    <td colspan="3" class="py-6 text-center text-slate-400 text-xs">
+                      No inputs tested yet. Feed a number into the machine!
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== ROUND SUMMARY MODAL ==================== -->
+  <div id="round-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="pop-in glass-panel rounded-3xl w-full max-w-md p-6 text-center border border-emerald-300/35">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center text-3xl shadow-lg shadow-emerald-500/30 mb-3">
+        🎉
+      </div>
+      <h3 id="round-modal-title" class="text-2xl font-extrabold text-white">Rule Cracked!</h3>
+      <p id="round-modal-subtitle" class="text-sm text-slate-300 mt-1 mb-4">Player 1 solved the mystery!</p>
+
+      <div class="glass-card rounded-2xl p-4 mb-5 border-emerald-400/35">
+        <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Secret Formula</p>
+        <p id="round-secret-formula" class="text-2xl font-extrabold text-emerald-300 mt-1">f(x) = 2x + 3</p>
+      </div>
+
+      <button id="next-round-btn" type="button"
+        class="glass-btn w-full py-3 rounded-xl font-bold text-white cursor-pointer">
+        Next Round →
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== WINNER PODIUM MODAL ==================== -->
+  <div id="victory-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="pop-in glass-panel rounded-3xl w-full max-w-md p-6 sm:p-7 text-center border border-amber-300/35">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-3xl shadow-lg shadow-amber-500/30 mb-4">
+        🏆
+      </div>
+      <h3 id="victory-title" class="text-2xl sm:text-3xl font-extrabold text-white">Player 1 Wins!</h3>
+      <p id="victory-subtitle" class="text-sm text-slate-300 mt-1 mb-5">Final Podium Standings</p>
+
+      <div id="podium-list" class="space-y-2 mb-6 text-left">
+        <!-- Populated by JS -->
+      </div>
+
+      <div class="flex flex-col gap-2.5">
+        <button id="modal-play-again-btn" type="button"
+          class="glass-btn w-full py-3 rounded-xl font-bold text-white cursor-pointer">
+          Play Again
+        </button>
+        <button id="modal-new-setup-btn" type="button"
+          class="glass-btn-secondary w-full py-2.5 rounded-xl font-medium text-sm text-sky-100 cursor-pointer">
+          New Setup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+
+/* Gammit Co-Browser Deterministic PRNG */
+(function(){
+  try {
+    var p = new URLSearchParams(window.location.search);
+    var s = parseInt(p.get('cbseed'), 10);
+    if (!isNaN(s) && s > 0) {
+      var a = (s >>> 0) || 1337;
+      Math.random = function() {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        var t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+  } catch(e) {}
+})();
+
+    /* =====================================================================
+     * 1. WEB AUDIO API SYNTHESIZER (Gammit, No External Audio URLs)
+     * ===================================================================== */
+    const SoundFX = (() => {
+      let ctx = null;
+      let enabled = true;
+
+      function ensure() {
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) ctx = new AC();
+        }
+        if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+        return ctx;
+      }
+
+      function tone(freq, dur, type = 'sine', offset = 0, vol = 0.12) {
+        if (!enabled) return;
+        const c = ensure();
+        if (!c) return;
+        const now = c.currentTime + offset;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(vol, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+      }
+
+      return {
+        isEnabled: () => enabled,
+        toggle() {
+          enabled = !enabled;
+          if (enabled) this.click();
+          return enabled;
+        },
+        click() { tone(560, 0.06, 'sine', 0, 0.08); },
+        drop() {
+          tone(720, 0.08, 'triangle', 0, 0.10);
+          tone(480, 0.12, 'triangle', 0.06, 0.09);
+        },
+        process() {
+          tone(280, 0.07, 'sine', 0.00, 0.07);
+          tone(380, 0.07, 'sine', 0.09, 0.07);
+          tone(520, 0.09, 'sine', 0.18, 0.08);
+          tone(680, 0.12, 'triangle', 0.27, 0.10);
+        },
+        correct() {
+          tone(523.25, 0.22, 'triangle', 0.00, 0.14);
+          tone(659.25, 0.22, 'triangle', 0.08, 0.14);
+          tone(783.99, 0.28, 'sine', 0.16, 0.15);
+          tone(1046.50, 0.40, 'sine', 0.24, 0.12);
+        },
+        wrong() {
+          tone(220, 0.18, 'sawtooth', 0.0, 0.07);
+          tone(175, 0.26, 'sawtooth', 0.12, 0.06);
+        },
+        victory() {
+          [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((n, i) => {
+            tone(n, 0.4, 'triangle', i * 0.09, 0.13);
+          });
+        }
+      };
+    })();
+
+    /* =====================================================================
+     * 2. CONFETTI CELEBRATION CANVAS
+     * ===================================================================== */
+    const Confetti = (() => {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      let parts = [];
+      let raf = null;
+
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      function launch(count = 115) {
+        parts = [];
+        const colors = ['#38bdf8', '#22d3ee', '#818cf8', '#a78bfa', '#34d399', '#fbbf24', '#f472b6'];
+        for (let i = 0; i < count; i++) {
+          parts.push({
+            x: canvas.width * (0.2 + Math.random() * 0.6),
+            y: canvas.height * 0.22 + Math.random() * 30,
+            vx: (Math.random() - 0.5) * 11,
+            vy: -Math.random() * 9 - 4,
+            s: Math.random() * 7 + 4,
+            c: colors[Math.floor(Math.random() * colors.length)],
+            r: Math.random() * Math.PI * 2,
+            vr: (Math.random() - 0.5) * 0.25,
+            g: 0.24,
+            life: 1
+          });
+        }
+        if (raf) cancelAnimationFrame(raf);
+        loop();
+      }
+
+      function loop() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let alive = 0;
+        for (const p of parts) {
+          if (p.life <= 0) continue;
+          alive++;
+          p.vy += p.g;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.r += p.vr;
+          p.life -= 0.0085;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.r);
+          ctx.fillStyle = p.c;
+          ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2);
+          ctx.restore();
+        }
+        if (alive > 0) raf = requestAnimationFrame(loop);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+
+      return { launch };
+    })();
+
+    /* =====================================================================
+     * 3. SAFE RECURSIVE-DESCENT MATH PARSER (NO eval()!)
+     * Supports: x, numbers, +, -, *, /, ^, (), abs(...), |...|, implicit *
+     * ===================================================================== */
+    function compileSafeFormula(rawStr) {
+      let s = String(rawStr || '')
+        .toLowerCase()
+        .replace(/×/g, '*')
+        .replace(/÷/g, '/')
+        .replace(/−/g, '-')
+        .replace(/²/g, '^2')
+        .replace(/³/g, '^3')
+        .replace(/^f\s*\(\s*x\s*\)\s*=/, '')
+        .replace(/^y\s*=/, '')
+        .trim();
+
+      if (!s) return { ok: false, error: 'Enter a formula in terms of x' };
+
+      // Convert paired |...| into abs(...)
+      while (s.includes('|')) {
+        const first = s.indexOf('|');
+        const second = s.indexOf('|', first + 1);
+        if (second === -1) return { ok: false, error: 'Unclosed absolute value bar "|"' };
+        s = s.slice(0, first) + 'abs(' + s.slice(first + 1, second) + ')' + s.slice(second + 1);
+      }
+
+      // Tokenize
+      const rawTokens = [];
+      let i = 0;
+      while (i < s.length) {
+        const ch = s[i];
+        if (/\s/.test(ch)) { i++; continue; }
+        if (/[0-9.]/.test(ch)) {
+          let num = '';
+          while (i < s.length && /[0-9.]/.test(s[i])) num += s[i++];
+          const val = Number(num);
+          if (!Number.isFinite(val)) return { ok: false, error: `Invalid number "${num}"` };
+          rawTokens.push({ type: 'num', value: val });
+        } else if (s.startsWith('abs', i)) {
+          rawTokens.push({ type: 'fn', value: 'abs' });
+          i += 3;
+        } else if (ch === 'x') {
+          rawTokens.push({ type: 'var', value: 'x' });
+          i++;
+        } else if ('+-*/^()'.includes(ch)) {
+          rawTokens.push({ type: 'op', value: ch });
+          i++;
+        } else {
+          return { ok: false, error: `Unsupported symbol "${ch}"` };
+        }
+      }
+
+      // Insert implicit multiplication (e.g., 2x -> 2*x, 2(x+1) -> 2*(x+1), x(x+1) -> x*(x+1))
+      const tokens = [];
+      for (let k = 0; k < rawTokens.length; k++) {
+        const cur = rawTokens[k];
+        if (tokens.length > 0) {
+          const prev = tokens[tokens.length - 1];
+          const prevEndsVal = prev.type === 'num' || prev.type === 'var' || prev.value === ')';
+          const curStartsVal = cur.type === 'var' || cur.type === 'fn' || cur.value === '(' || cur.type === 'num';
+          if (prevEndsVal && curStartsVal && !(prev.type === 'num' && cur.type === 'num')) {
+            tokens.push({ type: 'op', value: '*' });
+          }
+        }
+        tokens.push(cur);
+      }
+
+      // Evaluate for a given numeric x
+      function evaluateAt(xVal) {
+        let pos = 0;
+        const peek = () => tokens[pos];
+        const next = () => tokens[pos++];
+
+        function parseExpr() {
+          let left = parseTerm();
+          while (peek() && (peek().value === '+' || peek().value === '-')) {
+            const op = next().value;
+            const right = parseTerm();
+            left = op === '+' ? left + right : left - right;
+          }
+          return left;
+        }
+
+        function parseTerm() {
+          let left = parseUnary();
+          while (peek() && (peek().value === '*' || peek().value === '/')) {
+            const op = next().value;
+            const right = parseUnary();
+            if (op === '/') {
+              if (Math.abs(right) < 1e-12) throw new Error('Division by zero');
+              left /= right;
+            } else {
+              left *= right;
+            }
+          }
+          return left;
+        }
+
+        function parseUnary() {
+          if (peek() && peek().value === '+') { next(); return parseUnary(); }
+          if (peek() && peek().value === '-') { next(); return -parseUnary(); }
+          return parsePower();
+        }
+
+        function parsePower() {
+          let base = parsePrimary();
+          if (peek() && peek().value === '^') {
+            next();
+            const exp = parseUnary();
+            base = Math.pow(base, exp);
+          }
+          return base;
+        }
+
+        function parsePrimary() {
+          const t = peek();
+          if (!t) throw new Error('Incomplete expression');
+          if (t.type === 'num') { next(); return t.value; }
+          if (t.type === 'var') { next(); return xVal; }
+          if (t.type === 'fn' && t.value === 'abs') {
+            next();
+            if (!peek() || peek().value !== '(') throw new Error('Expected "(" after abs');
+            next();
+            const v = parseExpr();
+            if (!peek() || peek().value !== ')') throw new Error('Missing closing ")"');
+            next();
+            return Math.abs(v);
+          }
+          if (t.value === '(') {
+            next();
+            const v = parseExpr();
+            if (!peek() || peek().value !== ')') throw new Error('Missing closing ")"');
+            next();
+            return v;
+          }
+          throw new Error('Unexpected syntax');
+        }
+
+        const res = parseExpr();
+        if (pos !== tokens.length) throw new Error('Extra tokens at end');
+        if (!Number.isFinite(res)) throw new Error('Non-finite result');
+        return res;
+      }
+
+      // Quick syntax check at x = 2
+      try {
+        evaluateAt(2);
+      } catch (e) {
+        return { ok: false, error: e.message || 'Invalid formula syntax' };
+      }
+
+      return { ok: true, evalAt: evaluateAt };
+    }
+
+    /* =====================================================================
+     * 4. SECRET RULE GENERATOR
+     * ===================================================================== */
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function pick(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function generateSecretRule(diff) {
+      if (diff === 'linear') {
+        const a = pick([-4, -3, -2, -1, 1, 2, 3, 4, 5]);
+        const b = randInt(-8, 8);
+        const aStr = a === 1 ? 'x' : a === -1 ? '-x' : `${a}x`;
+        const bStr = b === 0 ? '' : b > 0 ? ` + ${b}` : ` - ${Math.abs(b)}`;
+        return {
+          type: 'Linear',
+          display: `f(x) = ${aStr}${bStr}`,
+          evalAt: x => a * x + b,
+          hints: [
+            `It's a Linear function (straight line).`,
+            `When x = 0, the y-intercept is ${b}.`,
+            `The slope (rate of change) is ${a}.`
+          ]
+        };
+      }
+
+      if (diff === 'quadratic') {
+        const a = pick([-2, -1, 1, 2]);
+        const b = randInt(-3, 3);
+        const c = randInt(-6, 6);
+        const aStr = a === 1 ? 'x²' : a === -1 ? '-x²' : `${a}x²`;
+        const bStr = b === 0 ? '' : b === 1 ? ' + x' : b === -1 ? ' - x' : b > 0 ? ` + ${b}x` : ` - ${Math.abs(b)}x`;
+        const cStr = c === 0 ? '' : c > 0 ? ` + ${c}` : ` - ${Math.abs(c)}`;
+        return {
+          type: 'Quadratic',
+          display: `f(x) = ${aStr}${bStr}${cStr}`,
+          evalAt: x => a * x * x + b * x + c,
+          hints: [
+            `It's a Quadratic function (parabola).`,
+            `The y-intercept f(0) is ${c}.`,
+            `The leading coefficient of x² is ${a}.`
+          ]
+        };
+      }
+
+      // Mixed Challenge: Linear, Quadratic, Absolute Value, or Cubic
+      const choice = pick(['linear', 'quadratic', 'abs', 'cubic']);
+      if (choice === 'linear' || choice === 'quadratic') return generateSecretRule(choice);
+
+      if (choice === 'abs') {
+        const a = pick([1, 2, -1]);
+        const h = randInt(-3, 3);
+        const k = randInt(-5, 5);
+        const aStr = a === 1 ? '' : a === -1 ? '-' : String(a);
+        const inside = h === 0 ? 'x' : h > 0 ? `x - ${h}` : `x + ${Math.abs(h)}`;
+        const kStr = k === 0 ? '' : k > 0 ? ` + ${k}` : ` - ${Math.abs(k)}`;
+        return {
+          type: 'Absolute Value',
+          display: `f(x) = ${aStr}|${inside}|${kStr}`,
+          evalAt: x => a * Math.abs(x - h) + k,
+          hints: [
+            `It's an Absolute Value function (V-shape).`,
+            `The vertex is located at x = ${h}.`,
+            `The y-intercept f(0) is ${a * Math.abs(0 - h) + k}.`
+          ]
+        };
+      }
+
+      // Simple cubic: x^3 + c or x^3 - x
+      const c = randInt(-4, 4);
+      const cStr = c === 0 ? '' : c > 0 ? ` + ${c}` : ` - ${Math.abs(c)}`;
+      return {
+        type: 'Cubic',
+        display: `f(x) = x³${cStr}`,
+        evalAt: x => x * x * x + c,
+        hints: [
+          `It's a Cubic function (degree 3).`,
+          `The leading term is simply x³.`,
+          `The y-intercept f(0) is ${c}.`
+        ]
+      };
+    }
+
+    /* =====================================================================
+     * 5. GAME STATE & DOM REFERENCES
+     * ===================================================================== */
+    const PLAYER_COLORS = [
+      { ring: 'border-sky-400/50', text: 'text-sky-300' },
+      { ring: 'border-violet-400/50', text: 'text-violet-300' },
+      { ring: 'border-emerald-400/50', text: 'text-emerald-300' },
+      { ring: 'border-amber-400/50', text: 'text-amber-300' }
+    ];
+
+    const state = {
+      playerCount: 2,
+      players: [
+        { name: 'Player 1', score: 0 },
+        { name: 'Player 2', score: 0 },
+        { name: 'Player 3', score: 0 },
+        { name: 'Player 4', score: 0 }
+      ],
+      difficulty: 'linear',
+      totalRounds: 5,
+      currentRound: 1,
+      activePlayerIdx: 0,
+      secretRule: null,
+      history: [],     // { x, y, by, colorIdx }
+      hintsUsed: 0,
+      wrongGuesses: 0,
+      busy: false
+    };
+
+    const els = {
+      setupScreen: document.getElementById('setup-screen'),
+      gameScreen: document.getElementById('game-screen'),
+      headerSetupBtn: document.getElementById('header-setup-btn'),
+      soundToggle: document.getElementById('sound-toggle'),
+      soundOnIcon: document.getElementById('sound-on-icon'),
+      soundOffIcon: document.getElementById('sound-off-icon'),
+      soundLabel: document.getElementById('sound-label'),
+
+      playerCountGroup: document.getElementById('player-count-group'),
+      playerNamesGrid: document.getElementById('player-names-grid'),
+      diffGroup: document.getElementById('diff-group'),
+      roundsGroup: document.getElementById('rounds-group'),
+      startBtn: document.getElementById('start-btn'),
+
+      scoreboardGrid: document.getElementById('scoreboard-grid'),
+      statusDot: document.getElementById('status-dot'),
+      statusText: document.getElementById('status-text'),
+      roundBadge: document.getElementById('round-badge'),
+      diffBadge: document.getElementById('diff-badge'),
+      potentialPtsBadge: document.getElementById('potential-pts-badge'),
+
+      machineCore: document.getElementById('machine-core'),
+      machineStateBadge: document.getElementById('machine-state-badge'),
+      machineInDisplay: document.getElementById('machine-in-display'),
+      machineOutDisplay: document.getElementById('machine-out-display'),
+      clueBanner: document.getElementById('clue-banner'),
+      clueText: document.getElementById('clue-text'),
+
+      tabTestBtn: document.getElementById('tab-test-btn'),
+      tabGuessBtn: document.getElementById('tab-guess-btn'),
+      tabTestPanel: document.getElementById('tab-test-panel'),
+      tabGuessPanel: document.getElementById('tab-guess-panel'),
+      actionPanel: document.getElementById('action-panel'),
+
+      testXInput: document.getElementById('test-x-input'),
+      feedMachineBtn: document.getElementById('feed-machine-btn'),
+      guessExprInput: document.getElementById('guess-expr-input'),
+      submitGuessBtn: document.getElementById('submit-guess-btn'),
+      clearGuessBtn: document.getElementById('clear-guess-btn'),
+      hintBtn: document.getElementById('hint-btn'),
+      passSkipBtn: document.getElementById('pass-skip-btn'),
+      feedbackBox: document.getElementById('feedback-box'),
+
+      plotCanvas: document.getElementById('plot-canvas'),
+      pointsCountLabel: document.getElementById('points-count-label'),
+      ioTableBody: document.getElementById('io-table-body'),
+      testsUsedBadge: document.getElementById('tests-used-badge'),
+
+      roundModal: document.getElementById('round-modal'),
+      roundModalTitle: document.getElementById('round-modal-title'),
+      roundModalSubtitle: document.getElementById('round-modal-subtitle'),
+      roundSecretFormula: document.getElementById('round-secret-formula'),
+      nextRoundBtn: document.getElementById('next-round-btn'),
+
+      victoryModal: document.getElementById('victory-modal'),
+      victoryTitle: document.getElementById('victory-title'),
+      victorySubtitle: document.getElementById('victory-subtitle'),
+      podiumList: document.getElementById('podium-list'),
+      modalPlayAgainBtn: document.getElementById('modal-play-again-btn'),
+      modalNewSetupBtn: document.getElementById('modal-new-setup-btn')
+    };
+
+    /* =====================================================================
+     * 6. COORDINATE PLOT CANVAS
+     * ===================================================================== */
+    function drawPlot() {
+      const canvas = els.plotCanvas;
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(200, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(150, Math.floor(rect.height * dpr));
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const w = rect.width || 320;
+      const h = rect.height || 240;
+      ctx.clearRect(0, 0, w, h);
+
+      // Compute bounds based on history
+      let minX = -5, maxX = 5, minY = -8, maxY = 8;
+      for (const pt of state.history) {
+        if (pt.x < minX) minX = pt.x - 1;
+        if (pt.x > maxX) maxX = pt.x + 1;
+        if (pt.y < minY) minY = pt.y - 2;
+        if (pt.y > maxY) maxY = pt.y + 2;
+      }
+      const pad = 22;
+      const mapX = x => pad + ((x - minX) / (maxX - minX || 1)) * (w - pad * 2);
+      const mapY = y => h - pad - ((y - minY) / (maxY - minY || 1)) * (h - pad * 2);
+
+      // Grid lines
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.08)';
+      ctx.lineWidth = 1;
+      for (let gx = Math.ceil(minX); gx <= Math.floor(maxX); gx++) {
+        const px = mapX(gx);
+        ctx.beginPath(); ctx.moveTo(px, pad); ctx.lineTo(px, h - pad); ctx.stroke();
+      }
+
+      // Axes
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.42)';
+      ctx.lineWidth = 1.5;
+      if (minX <= 0 && maxX >= 0) {
+        const zx = mapX(0);
+        ctx.beginPath(); ctx.moveTo(zx, 6); ctx.lineTo(zx, h - 6); ctx.stroke();
+      }
+      if (minY <= 0 && maxY >= 0) {
+        const zy = mapY(0);
+        ctx.beginPath(); ctx.moveTo(6, zy); ctx.lineTo(w - 6, zy); ctx.stroke();
+      }
+
+      // Plot points
+      state.history.forEach(pt => {
+        const px = mapX(pt.x);
+        const py = mapY(pt.y);
+        ctx.fillStyle = '#22d3ee';
+        ctx.shadowColor = '#38bdf8';
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(px, py, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        ctx.fillStyle = '#e0f2fe';
+        ctx.font = 'bold 10px system-ui, sans-serif';
+        ctx.fillText(`(${pt.x},${pt.y})`, Math.min(w - 42, px + 7), Math.max(12, py - 6));
+      });
+    }
+
+    window.addEventListener('resize', () => {
+      if (!els.gameScreen.classList.contains('hidden')) drawPlot();
+    });
+
+    /* =====================================================================
+     * 7. UI RENDERING HELPERS
+     * ===================================================================== */
+    function renderPlayerNameInputs() {
+      els.playerNamesGrid.innerHTML = '';
+      for (let i = 0; i < state.playerCount; i++) {
+        const col = PLAYER_COLORS[i];
+        const div = document.createElement('div');
+        div.className = `glass-card rounded-2xl p-3 ${col.ring}`;
+        div.innerHTML = `
+          <label class="block text-[11px] font-semibold uppercase tracking-wider ${col.text} mb-1.5">Player ${i + 1}</label>
+          <input type="text" maxlength="16" value="${state.players[i].name}" placeholder="Player ${i + 1}"
+            class="w-full rounded-xl bg-slate-900/75 border border-sky-400/25 focus:border-sky-400 focus:ring-2 focus:ring-sky-400/20 outline-none px-3 py-2 text-sm text-white font-medium placeholder:text-slate-500 transition" />
+        `;
+        div.querySelector('input').addEventListener('input', e => {
+          state.players[i].name = e.target.value;
+        });
+        els.playerNamesGrid.appendChild(div);
+      }
+    }
+
+    function wirePillGroup(container, attr, onSelect) {
+      container.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          SoundFX.click();
+          container.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          onSelect(btn.getAttribute(attr));
+        });
+      });
+    }
+
+    function computePotentialPoints() {
+      const efficiencyBonus = Math.max(0, 25 - state.history.length * 4);
+      const penalties = state.hintsUsed * 15 + state.wrongGuesses * 10;
+      return Math.max(30, 100 + efficiencyBonus - penalties);
+    }
+
+    function renderScoreboard() {
+      els.scoreboardGrid.className = `grid gap-2.5 sm:gap-3 ${state.playerCount === 2 ? 'grid-cols-2' : state.playerCount === 3 ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-4'}`;
+      els.scoreboardGrid.innerHTML = '';
+      for (let i = 0; i < state.playerCount; i++) {
+        const p = state.players[i];
+        const col = PLAYER_COLORS[i];
+        const isActive = i === state.activePlayerIdx;
+        const card = document.createElement('div');
+        card.className = `glass-card rounded-2xl p-3 flex items-center justify-between gap-2 ${isActive ? 'player-active' : ''}`;
+        card.innerHTML = `
+          <div class="min-w-0">
+            <p class="text-xs sm:text-sm font-bold text-white truncate">${p.name}</p>
+            <p class="text-[10px] uppercase tracking-wider font-semibold ${col.text}">${isActive ? 'Active Turn' : `Player ${i + 1}`}</p>
+          </div>
+          <div class="px-2.5 py-1 rounded-xl bg-slate-900/75 border ${col.ring} font-extrabold text-lg ${col.text} tabular-nums">
+            ${p.score}
+          </div>
+        `;
+        els.scoreboardGrid.appendChild(card);
+      }
+      els.potentialPtsBadge.textContent = `Worth: ${computePotentialPoints()} pts`;
+    }
+
+    function renderTable() {
+      els.testsUsedBadge.textContent = `Inputs tested: ${state.history.length}`;
+      els.pointsCountLabel.textContent = `${state.history.length} point${state.history.length === 1 ? '' : 's'}`;
+      if (state.history.length === 0) {
+        els.ioTableBody.innerHTML = `
+          <tr>
+            <td colspan="3" class="py-6 text-center text-slate-400 text-xs">
+              No inputs tested yet. Feed a number into the machine!
+            </td>
+          </tr>`;
+        return;
+      }
+      els.ioTableBody.innerHTML = state.history.slice().reverse().map(row => {
+        const col = PLAYER_COLORS[row.colorIdx];
+        return `
+          <tr class="hover:bg-sky-500/5 transition">
+            <td class="py-2 px-3 font-bold text-sky-300 tabular-nums">${row.x}</td>
+            <td class="py-2 px-3 font-bold text-emerald-300 tabular-nums">${row.y}</td>
+            <td class="py-2 px-3 text-right text-[11px] font-semibold ${col.text}">${row.by}</td>
+          </tr>`;
+      }).join('');
+    }
+
+    function showFeedback(text, tone = 'info') {
+      const cls = {
+        success: 'border-emerald-400/45 bg-emerald-500/20 text-emerald-100',
+        error: 'border-rose-400/45 bg-rose-500/20 text-rose-100',
+        amber: 'border-amber-400/45 bg-amber-500/20 text-amber-100',
+        info: 'border-sky-400/40 bg-sky-500/15 text-sky-100'
+      };
+      els.feedbackBox.className = `mt-3 rounded-2xl px-4 py-2.5 text-sm font-medium text-center border ${cls[tone] || cls.info}`;
+      els.feedbackBox.textContent = text;
+      els.feedbackBox.classList.remove('hidden');
+    }
+
+    function hideFeedback() {
+      els.feedbackBox.classList.add('hidden');
+    }
+
+    function switchTab(tab) {
+      SoundFX.click();
+      const isTest = tab === 'test';
+      els.tabTestBtn.classList.toggle('active', isTest);
+      els.tabGuessBtn.classList.toggle('active', !isTest);
+      els.tabTestPanel.classList.toggle('hidden', !isTest);
+      els.tabGuessPanel.classList.toggle('hidden', isTest);
+    }
+
+    function nextTurn() {
+      state.activePlayerIdx = (state.activePlayerIdx + 1) % state.playerCount;
+      const pName = state.players[state.activePlayerIdx].name;
+      els.statusText.textContent = `Round ${state.currentRound} — ${pName}'s turn!`;
+      renderScoreboard();
+    }
+
+    function startRound() {
+      state.secretRule = generateSecretRule(state.difficulty);
+      state.history = [];
+      state.hintsUsed = 0;
+      state.wrongGuesses = 0;
+      state.busy = false;
+
+      els.machineInDisplay.textContent = '?';
+      els.machineOutDisplay.textContent = '?';
+      els.machineStateBadge.textContent = 'Ready for Input';
+      els.clueBanner.classList.add('hidden');
+      els.hintBtn.disabled = false;
+      els.hintBtn.textContent = '💡 Reveal Hint (−15 pts)';
+      els.testXInput.value = '';
+      els.guessExprInput.value = '';
+      hideFeedback();
+
+      els.roundBadge.textContent = state.totalRounds === 0
+        ? `Round ${state.currentRound} (∞)`
+        : `Round ${state.currentRound} / ${state.totalRounds}`;
+      els.diffBadge.textContent = state.difficulty;
+      els.statusText.textContent = `Round ${state.currentRound} — ${state.players[state.activePlayerIdx].name}'s turn!`;
+
+      switchTab('test');
+      renderScoreboard();
+      renderTable();
+      drawPlot();
+    }
+
+    /* =====================================================================
+     * 8. GAME ACTIONS: TEST INPUT, GUESS RULE, HINTS
+     * ===================================================================== */
+    function feedInputToMachine(xVal) {
+      if (state.busy) return;
+      if (!Number.isFinite(xVal)) {
+        showFeedback('Please enter a valid number for x.', 'amber');
+        return;
+      }
+      state.busy = true;
+      hideFeedback();
+      SoundFX.drop();
+
+      els.machineInDisplay.textContent = String(xVal);
+      els.machineOutDisplay.textContent = '•••';
+      els.machineStateBadge.textContent = 'Processing...';
+      els.machineCore.classList.add('processing');
+      setTimeout(() => SoundFX.process(), 90);
+
+      setTimeout(() => {
+        const yVal = state.secretRule.evalAt(xVal);
+        els.machineCore.classList.remove('processing');
+        els.machineOutDisplay.textContent = String(yVal);
+        els.machineStateBadge.textContent = `Output Ready`;
+
+        const p = state.players[state.activePlayerIdx];
+        state.history.push({ x: xVal, y: yVal, by: p.name, colorIdx: state.activePlayerIdx });
+        renderTable();
+        drawPlot();
+        showFeedback(`Machine computed: f(${xVal}) = ${yVal}`, 'info');
+
+        state.busy = false;
+        nextTurn();
+      }, 520);
+    }
+
+    function submitRuleGuess() {
+      if (state.busy) return;
+      const raw = els.guessExprInput.value.trim();
+      const compiled = compileSafeFormula(raw);
+      if (!compiled.ok) {
+        SoundFX.wrong();
+        els.actionPanel.classList.remove('shake-error');
+        void els.actionPanel.offsetWidth;
+        els.actionPanel.classList.add('shake-error');
+        showFeedback(compiled.error, 'error');
+        return;
+      }
+
+      // Test equivalence mathematically across a comprehensive set of x values
+      const testXs = [-4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 7];
+      let matched = true;
+      for (const tx of testXs) {
+        try {
+          const expected = state.secretRule.evalAt(tx);
+          const actual = compiled.evalAt(tx);
+          if (Math.abs(expected - actual) > 1e-6) {
+            matched = false;
+            break;
+          }
+        } catch {
+          matched = false;
+          break;
+        }
+      }
+
+      if (matched) {
+        SoundFX.correct();
+        Confetti.launch(120);
+        const pts = computePotentialPoints();
+        const winner = state.players[state.activePlayerIdx];
+        winner.score += pts;
+        renderScoreboard();
+
+        els.roundModalTitle.textContent = `${winner.name} Cracked It!`;
+        els.roundModalSubtitle.textContent = `+${pts} points awarded! (${state.history.length} input${state.history.length === 1 ? '' : 's'} used)`;
+        els.roundSecretFormula.textContent = state.secretRule.display;
+        els.roundModal.classList.remove('hidden');
+      } else {
+        SoundFX.wrong();
+        state.wrongGuesses += 1;
+        els.actionPanel.classList.remove('shake-error');
+        void els.actionPanel.offsetWidth;
+        els.actionPanel.classList.add('shake-error');
+        showFeedback(`Not quite! "${raw}" doesn't match the secret rule. Turn passes!`, 'error');
+        nextTurn();
+      }
+    }
+
+    function showVictoryModal() {
+      SoundFX.victory();
+      Confetti.launch(160);
+      const ranking = state.players
+        .slice(0, state.playerCount)
+        .map((p, idx) => ({ ...p, colorIdx: idx }))
+        .sort((a, b) => b.score - a.score);
+
+      const top = ranking[0].score;
+      const winners = ranking.filter(p => p.score === top);
+      els.victoryTitle.textContent = winners.length === 1
+        ? `${winners[0].name} Wins!`
+        : `Tie: ${winners.map(w => w.name).join(' & ')}!`;
+      els.victorySubtitle.textContent = `Completed ${state.totalRounds} rounds (${state.difficulty.toUpperCase()})`;
+
+      els.podiumList.innerHTML = ranking.map((p, idx) => {
+        const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : '✨';
+        const col = PLAYER_COLORS[p.colorIdx];
+        return `
+          <div class="glass-card rounded-xl px-4 py-2.5 flex items-center justify-between ${idx === 0 ? 'border-amber-400/50 bg-amber-500/10' : ''}">
+            <div class="flex items-center gap-2.5">
+              <span class="text-lg">${medal}</span>
+              <span class="font-semibold text-white">${p.name}</span>
+            </div>
+            <span class="font-extrabold text-lg ${col.text} tabular-nums">${p.score} pts</span>
+          </div>`;
+      }).join('');
+
+      els.victoryModal.classList.remove('hidden');
+    }
+
+    /* =====================================================================
+     * 9. EVENT LISTENERS
+     * ===================================================================== */
+    wirePillGroup(els.playerCountGroup, 'data-count', val => {
+      state.playerCount = Number(val);
+      renderPlayerNameInputs();
+    });
+    wirePillGroup(els.diffGroup, 'data-diff', val => { state.difficulty = val; });
+    wirePillGroup(els.roundsGroup, 'data-rounds', val => { state.totalRounds = Number(val); });
+
+    els.soundToggle.addEventListener('click', () => {
+      const on = SoundFX.toggle();
+      els.soundOnIcon.classList.toggle('hidden', !on);
+      els.soundOffIcon.classList.toggle('hidden', on);
+      els.soundLabel.textContent = on ? 'Sound On' : 'Muted';
+    });
+
+    els.startBtn.addEventListener('click', () => {
+      SoundFX.click();
+      for (let i = 0; i < state.playerCount; i++) {
+        state.players[i].name = state.players[i].name.trim() || `Player ${i + 1}`;
+        state.players[i].score = 0;
+      }
+      state.currentRound = 1;
+      state.activePlayerIdx = 0;
+      els.setupScreen.classList.add('hidden');
+      els.gameScreen.classList.remove('hidden');
+      els.headerSetupBtn.classList.remove('hidden');
+      startRound();
+    });
+
+    function backToSetup() {
+      SoundFX.click();
+      els.roundModal.classList.add('hidden');
+      els.victoryModal.classList.add('hidden');
+      els.gameScreen.classList.add('hidden');
+      els.headerSetupBtn.classList.add('hidden');
+      els.setupScreen.classList.remove('hidden');
+    }
+
+    els.headerSetupBtn.addEventListener('click', backToSetup);
+    els.modalNewSetupBtn.addEventListener('click', backToSetup);
+
+    els.modalPlayAgainBtn.addEventListener('click', () => {
+      SoundFX.click();
+      for (let i = 0; i < state.playerCount; i++) state.players[i].score = 0;
+      state.currentRound = 1;
+      state.activePlayerIdx = 0;
+      els.victoryModal.classList.add('hidden');
+      startRound();
+    });
+
+    els.nextRoundBtn.addEventListener('click', () => {
+      SoundFX.click();
+      els.roundModal.classList.add('hidden');
+      if (state.totalRounds > 0 && state.currentRound >= state.totalRounds) {
+        showVictoryModal();
+        return;
+      }
+      state.currentRound += 1;
+      state.activePlayerIdx = state.currentRound % state.playerCount;
+      startRound();
+    });
+
+    els.tabTestBtn.addEventListener('click', () => switchTab('test'));
+    els.tabGuessBtn.addEventListener('click', () => switchTab('guess'));
+
+    els.feedMachineBtn.addEventListener('click', () => {
+      const val = Number(els.testXInput.value);
+      if (els.testXInput.value.trim() === '') return;
+      feedInputToMachine(val);
+      els.testXInput.value = '';
+    });
+
+    els.testXInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        els.feedMachineBtn.click();
+      }
+    });
+
+    document.querySelectorAll('[data-quick-x]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        feedInputToMachine(Number(btn.getAttribute('data-quick-x')));
+      });
+    });
+
+    document.querySelectorAll('[data-insert]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        SoundFX.click();
+        els.guessExprInput.value += btn.getAttribute('data-insert');
+        els.guessExprInput.focus();
+      });
+    });
+
+    els.clearGuessBtn.addEventListener('click', () => {
+      SoundFX.click();
+      els.guessExprInput.value = '';
+      els.guessExprInput.focus();
+    });
+
+    els.submitGuessBtn.addEventListener('click', submitRuleGuess);
+    els.guessExprInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        submitRuleGuess();
+      }
+    });
+
+    els.hintBtn.addEventListener('click', () => {
+      if (state.hintsUsed >= state.secretRule.hints.length) return;
+      SoundFX.click();
+      const clue = state.secretRule.hints[state.hintsUsed];
+      state.hintsUsed += 1;
+      els.clueText.textContent = clue;
+      els.clueBanner.classList.remove('hidden');
+      renderScoreboard();
+      if (state.hintsUsed >= state.secretRule.hints.length) {
+        els.hintBtn.disabled = true;
+        els.hintBtn.textContent = 'All Hints Revealed';
+      }
+    });
+
+    els.passSkipBtn.addEventListener('click', () => {
+      if (state.busy) return;
+      SoundFX.click();
+      showFeedback('Turn passed to the next player.', 'info');
+      nextTurn();
+    });
+
+    // Initial render
+    renderPlayerNameInputs();
+  </script>
+<script src="https://cvms12.github.io/cobrowser/cb-mirror.js?v=20270101b"></script>
+</body>
+</html>

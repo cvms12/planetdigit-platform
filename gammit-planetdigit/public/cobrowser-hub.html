@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Co-Browser Hub — Gammit Synced Arcade</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 15% 15%, #0f172a 0%, #030712 70%);
+      color: #f8fafc;
+      min-height: 100vh;
+    }
+    .font-display { font-family: 'Outfit', system-ui, sans-serif; }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      backdrop-filter: blur(14px);
+    }
+    .glass-card:hover {
+      border-color: rgba(56, 189, 248, 0.55);
+      transform: translateY(-2px);
+    }
+  </style>
+</head>
+<body class="antialiased">
+  <header class="sticky top-0 z-30 border-b border-white/10 bg-slate-950/80 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/25">
+          <i class="ph-duotone ph-broadcast text-xl text-white"></i>
+        </div>
+        <div>
+          <h1 class="font-display font-extrabold text-xl tracking-tight text-white leading-none">Co-Browser Hub</h1>
+          <p class="text-xs text-slate-400 mt-1">Real-Time Synced Games • Teacher &amp; Student Co-Play</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3 flex-1 max-w-md">
+        <div class="relative w-full">
+          <i class="ph ph-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+          <input id="hub-search" type="text" placeholder="Search synced games..." oninput="renderHub()"
+            class="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-900/90 border border-white/10 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-sky-400" />
+        </div>
+        <a href="./index.html" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-200 whitespace-nowrap transition-colors">
+          Portal Home
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+    <div class="flex flex-wrap items-center gap-2 mb-6" id="hub-cats"></div>
+    <div id="hub-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+  </main>
+
+  <!-- Synced Embedded Player Modal -->
+  <div id="hub-player" class="fixed inset-0 z-50 hidden flex-col bg-slate-950">
+    <div class="flex items-center justify-between px-4 py-2.5 border-b border-white/10 bg-slate-900/95">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 text-[10px] font-bold uppercase tracking-wider">Live Sync</span>
+        <h2 id="hub-player-title" class="font-display font-bold text-sm text-white truncate"></h2>
+      </div>
+      <div class="flex items-center gap-2">
+        <a id="hub-player-newtab" href="#" target="_blank" rel="noopener noreferrer"
+          class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+          <i class="ph ph-arrow-square-out"></i>
+          <span>Open Tab</span>
+        </a>
+        <button onclick="closeHubPlayer()"
+          class="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 text-xs font-bold flex items-center gap-1">
+          <i class="ph-bold ph-x"></i>
+          <span>Close</span>
+        </button>
+      </div>
+    </div>
+    <iframe id="hub-iframe" class="w-full flex-1 border-0 bg-slate-950" allow="autoplay; fullscreen"></iframe>
+  </div>
+
+  <script src="https://cvms12.github.io/cobrowser/cb-mirror.js?v=20270101b"></script>
+  <script>
+    const HUB_CATS = ['All', 'Math World', 'Wordle', 'Numberle', 'Word Arcade'];
+    let activeCat = 'All';
+
+    const SYNCED_GAMES = [
+      // Math World (15 New Studios)
+      { id: 'mensuration-dash', title: 'Mensuration & Area Dash', cat: 'Math World', desc: 'Perimeter, Area & Volume SVG Studio', url: './games/mensuration-dash.html', color: 'from-sky-500 to-cyan-500', badge: 'Geometry' },
+      { id: 'vector-matrix-duel', title: 'Vector & Matrix Duel', cat: 'Math World', desc: 'Linear Algebra & Transformations', url: './games/vector-matrix-duel.html', color: 'from-violet-500 to-indigo-500', badge: 'Linear Alg' },
+      { id: 'trig-unit-circle', title: 'Trigonometry Unit Circle Sprint', cat: 'Math World', desc: 'All 17 Standard Angles & Ratios', url: './games/trig-unit-circle.html', color: 'from-teal-500 to-emerald-500', badge: 'Trig' },
+      { id: 'pemdas-blitz', title: 'Order of Operations Blitz', cat: 'Math World', desc: '48 Curated PEMDAS Challenges', url: './games/pemdas-blitz.html', color: 'from-amber-500 to-orange-500', badge: 'Arithmetic' },
+      { id: 'pig-probability', title: 'Pig Probability', cat: 'Math World', desc: 'Expected Value & Risk Strategy', url: './games/pig-probability.html', color: 'from-rose-500 to-pink-500', badge: 'Probability' },
+      { id: 'calculus-dice', title: 'Calculus Dice Challenge', cat: 'Math World', desc: 'Derivatives, Integrals & Limits', url: './games/calculus-dice.html', color: 'from-blue-500 to-violet-500', badge: 'Calculus' },
+      { id: 'exponent-log-battle', title: 'Exponent & Log Battle', cat: 'Math World', desc: 'Powers, Roots & Logarithms', url: './games/exponent-log-battle.html', color: 'from-emerald-500 to-teal-500', badge: 'Algebra' },
+      { id: 'geometry-arena', title: 'Geometry Construction Studio', cat: 'Math World', desc: '15 Progressive Proof Levels', url: './games/geometry-arena.html', color: 'from-sky-500 to-indigo-500', badge: 'Proofs' },
+      { id: 'marbleslides', title: 'Marbleslides Graphing', cat: 'Math World', desc: 'Live Function Curve Physics', url: './games/marbleslides.html', color: 'from-purple-500 to-pink-500', badge: 'Graphing' },
+      { id: 'kenken', title: 'KenKen Logic Grid', cat: 'Math World', desc: 'Dynamic Arithmetic Cages', url: './games/kenken.html', color: 'from-cyan-500 to-sky-500', badge: 'Logic Grid' },
+      { id: '2048-math', title: '2048 Power Merge', cat: 'Math World', desc: 'Powers of 2 Tactical Merge', url: './games/2048-math.html', color: 'from-amber-500 to-rose-500', badge: 'Strategy' },
+      { id: 'nerdle-arena', title: 'Nerdle Equation Challenge', cat: 'Math World', desc: '90+ Verified Math Equations', url: './games/nerdle-arena.html', color: 'from-emerald-500 to-cyan-500', badge: 'Equations' },
+      { id: 'math-taboo', title: 'Math Taboo', cat: 'Math World', desc: 'Concept Clue & Deduction', url: './games/math-taboo.html', color: 'from-fuchsia-500 to-purple-500', badge: 'Vocab' },
+      { id: 'function-machine', title: 'Function Machine Mystery', cat: 'Math World', desc: 'Input-Output Rule Discovery', url: './games/function-machine.html', color: 'from-sky-500 to-blue-600', badge: 'Functions' },
+      { id: 'make-24', title: 'Make 24 Challenge', cat: 'Math World', desc: '4-Card Target Arithmetic', url: './games/make-24.html', color: 'from-rose-500 to-amber-500', badge: 'Mental Math' },
+
+      // Numberle
+      { id: 'num_digits', title: 'Numberle Digits (1×)', cat: 'Numberle', desc: '5D–10D Secret Code', url: './arcade.html?mode=num_digits&embed=1', color: 'from-emerald-500 to-sky-500', badge: 'Digits' },
+      { id: 'num_digits2', title: 'Numberle Digits (2×)', cat: 'Numberle', desc: '2 Digit Codes', url: './arcade.html?mode=num_digits2&embed=1', color: 'from-emerald-500 to-sky-500', badge: '2× Digits' },
+      { id: 'num_digits4', title: 'Numberle Digits (4×)', cat: 'Numberle', desc: '4 Digit Codes', url: './arcade.html?mode=num_digits4&embed=1', color: 'from-emerald-500 to-sky-500', badge: '4× Digits' },
+      { id: 'num_digits8', title: 'Numberle Digits (8×)', cat: 'Numberle', desc: '8 Digit Codes', url: './arcade.html?mode=num_digits8&embed=1', color: 'from-emerald-500 to-sky-500', badge: '8× Digits' },
+      { id: 'num_digits16', title: 'Numberle Digits (16×)', cat: 'Numberle', desc: '16 Digit Codes', url: './arcade.html?mode=num_digits16&embed=1', color: 'from-emerald-500 to-sky-500', badge: '16× Pro' },
+      { id: 'num_eq', title: 'Numberle Eq (1×)', cat: 'Numberle', desc: 'Math Equation Puzzle', url: './arcade.html?mode=num_eq&embed=1', color: 'from-teal-500 to-indigo-500', badge: 'Equations' },
+      { id: 'num_eq2', title: 'Numberle Eq (2×)', cat: 'Numberle', desc: '2 Equations', url: './arcade.html?mode=num_eq2&embed=1', color: 'from-teal-500 to-indigo-500', badge: '2× Eq' },
+      { id: 'num_eq4', title: 'Numberle Eq (4×)', cat: 'Numberle', desc: '4 Equations', url: './arcade.html?mode=num_eq4&embed=1', color: 'from-teal-500 to-indigo-500', badge: '4× Eq' },
+      { id: 'num_eq8', title: 'Numberle Eq (8×)', cat: 'Numberle', desc: '8 Equations', url: './arcade.html?mode=num_eq8&embed=1', color: 'from-teal-500 to-indigo-500', badge: '8× Eq' },
+      { id: 'num_eq16', title: 'Numberle Eq (16×)', cat: 'Numberle', desc: '16 Equations', url: './arcade.html?mode=num_eq16&embed=1', color: 'from-teal-500 to-indigo-500', badge: '16× Eq' },
+
+      // Wordle
+      { id: 'classic', title: 'Classic Wordle (1×)', cat: 'Wordle', desc: '4L / 5L / 6L Deduction', url: './arcade.html?mode=classic&embed=1', color: 'from-sky-500 to-blue-600', badge: 'Solo' },
+      { id: 'dordle', title: 'Dordle Dual (2×)', cat: 'Wordle', desc: '2 Simultaneous Boards', url: './arcade.html?mode=dordle&embed=1', color: 'from-sky-500 to-blue-600', badge: '2× Board' },
+      { id: 'quordle', title: 'Quordle Quad (4×)', cat: 'Wordle', desc: '4 Boards in 9 Guesses', url: './arcade.html?mode=quordle&embed=1', color: 'from-sky-500 to-blue-600', badge: '4× Board' },
+      { id: 'octordle', title: 'Octordle Pro (8×)', cat: 'Wordle', desc: '8 Boards in 13 Guesses', url: './arcade.html?mode=octordle&embed=1', color: 'from-sky-500 to-blue-600', badge: '8× Board' },
+      { id: 'sedecordle', title: 'Sedecordle (16×)', cat: 'Wordle', desc: '16-Board Marathon', url: './arcade.html?mode=sedecordle&embed=1', color: 'from-sky-500 to-blue-600', badge: '16× Pro' },
+      { id: 'blitz', title: 'Speed Blitz', cat: 'Wordle', desc: '90s Clock +15s Bonus', url: './arcade.html?mode=blitz&embed=1', color: 'from-amber-500 to-orange-600', badge: 'Timed' },
+
+      // Word Arcade
+      { id: 'closeword', title: 'CloseWord', cat: 'Word Arcade', desc: 'Semantic Closeness', url: './arcade.html?arcade=closeword&embed=1', color: 'from-emerald-500 to-teal-600', badge: 'Arcade' },
+      { id: 'spellingbee', title: 'Spelling Bee', cat: 'Word Arcade', desc: '7-Letter Honeycomb', url: './arcade.html?arcade=spellingbee&embed=1', color: 'from-amber-500 to-yellow-500', badge: 'Hive' },
+      { id: 'connect', title: 'Connect Game', cat: 'Word Arcade', desc: '4 Hidden Categories', url: './arcade.html?arcade=connect&embed=1', color: 'from-indigo-500 to-purple-600', badge: 'Logic' },
+      { id: 'squares', title: 'Squares', cat: 'Word Arcade', desc: '4×4 Letter Grid', url: './arcade.html?arcade=squares&embed=1', color: 'from-teal-500 to-emerald-600', badge: 'Grid' },
+      { id: 'combinations', title: 'Combinations', cat: 'Word Arcade', desc: 'Cluster Forge', url: './arcade.html?arcade=combinations&embed=1', color: 'from-orange-500 to-rose-500', badge: 'Forge' },
+      { id: 'waffle', title: 'Waffle', cat: 'Word Arcade', desc: '6 Words in 15 Swaps', url: './arcade.html?arcade=waffle&embed=1', color: 'from-amber-500 to-orange-500', badge: 'Popular' },
+      { id: 'phrazle', title: 'Phrazle', cat: 'Word Arcade', desc: 'Multi-Word Phrase', url: './arcade.html?arcade=phrazle&embed=1', color: 'from-emerald-500 to-green-600', badge: 'Phrase' },
+      { id: 'wordsearch', title: 'Word Search', cat: 'Word Arcade', desc: 'Letter Matrix', url: './arcade.html?arcade=wordsearch&embed=1', color: 'from-blue-500 to-indigo-600', badge: 'Classic' },
+      { id: 'crosswordle', title: 'Crosswordle', cat: 'Word Arcade', desc: 'Across & Down', url: './arcade.html?arcade=crosswordle&embed=1', color: 'from-slate-500 to-sky-600', badge: 'Hybrid' },
+      { id: 'weaver', title: 'Weaver', cat: 'Word Arcade', desc: 'Word Ladder', url: './arcade.html?arcade=weaver&embed=1', color: 'from-green-500 to-emerald-600', badge: 'Ladder' },
+      { id: 'strands', title: 'Strands', cat: 'Word Arcade', desc: 'Theme Connections', url: './arcade.html?arcade=strands&embed=1', color: 'from-cyan-500 to-blue-600', badge: 'Theme' }
+    ];
+
+    function setCat(c) {
+      activeCat = c;
+      renderHub();
+    }
+
+    function launchSynced(id, sharedSeed = null) {
+      const g = SYNCED_GAMES.find(x => x.id === id);
+      if (!g) return;
+      const seed = Number(sharedSeed) || (Math.floor(Math.random() * 2147483647) + 1);
+      if (window.__cbSync && !window._cbApplyingHubLaunch) {
+        window.__cbSync.send({ type: 'gammit_hub_launch', id, seed });
+      }
+      const u = new URL(g.url, location.href);
+      u.searchParams.set('cbseed', String(seed));
+      document.getElementById('hub-player-title').textContent = `${g.title} — ${g.cat}`;
+      document.getElementById('hub-player-newtab').href = u.toString();
+      document.getElementById('hub-iframe').src = u.toString();
+      const modal = document.getElementById('hub-player');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeHubPlayer() {
+      if (window.__cbSync && !window._cbApplyingHubLaunch) {
+        window.__cbSync.send({ type: 'gammit_hub_close' });
+      }
+      const modal = document.getElementById('hub-player');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.getElementById('hub-iframe').src = 'about:blank';
+    }
+
+    if (window.__cbSync) {
+      window.__cbSync.onReceive((msg) => {
+        if (msg && msg.type === 'gammit_hub_launch' && msg.id) {
+          window._cbApplyingHubLaunch = true;
+          try { launchSynced(msg.id, msg.seed); } finally { window._cbApplyingHubLaunch = false; }
+        } else if (msg && msg.type === 'gammit_hub_close') {
+          window._cbApplyingHubLaunch = true;
+          try { closeHubPlayer(); } finally { window._cbApplyingHubLaunch = false; }
+        }
+      });
+    }
+
+    function renderHub() {
+      const q = (document.getElementById('hub-search').value || '').trim().toLowerCase();
+      document.getElementById('hub-cats').innerHTML = HUB_CATS.map(c => {
+        const active = c === activeCat;
+        return `<button onclick="setCat('${c}')" class="px-4 py-1.5 rounded-full text-xs font-bold transition-all ${active ? 'bg-sky-500 text-white shadow-lg shadow-sky-500/25' : 'bg-white/5 text-slate-300 hover:bg-white/10'}">${c}</button>`;
+      }).join('');
+
+      const list = SYNCED_GAMES.filter(g => {
+        if (activeCat !== 'All' && g.cat !== activeCat) return false;
+        if (q && !(`${g.title} ${g.cat} ${g.desc} ${g.badge}`.toLowerCase().includes(q))) return false;
+        return true;
+      });
+
+      document.getElementById('hub-grid').innerHTML = list.map(g => `
+        <article data-cb-no-click="1" onclick="launchSynced('${g.id}')" class="glass-card rounded-2xl p-4 cursor-pointer transition-all flex flex-col justify-between gap-3">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-gradient-to-r ${g.color} text-white">${g.badge}</span>
+              <span class="text-[11px] font-medium text-slate-400">${g.cat}</span>
+            </div>
+            <h3 class="font-display font-bold text-base text-white leading-snug">${g.title}</h3>
+            <p class="text-xs text-slate-400 mt-1">${g.desc}</p>
+          </div>
+          <div class="pt-2 border-t border-white/10 flex items-center justify-between text-xs font-semibold text-sky-400">
+            <span>Launch Synced</span>
+            <i class="ph-bold ph-play-circle text-base"></i>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    renderHub();
+  </script>
+</body>
+</html>

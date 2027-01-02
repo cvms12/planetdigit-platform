@@ -317,6 +317,22 @@
                     <span id="boardgames-badge" class="text-[10px] bg-violet-500/20 text-violet-300 px-2 py-0.5 rounded-full font-bold">0</span>
                 </button>
 
+                <button data-nav="mathworld" onclick="switchNav('mathworld')" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-gammit-muted hover:text-white hover:bg-white/5 transition-all">
+                    <div class="flex items-center gap-3">
+                        <i class="ph-duotone ph-function text-lg text-emerald-400"></i>
+                        <span>Math World</span>
+                    </div>
+                    <span id="mathworld-badge" class="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full font-bold">0</span>
+                </button>
+
+                <a href="./cobrowser-hub.html" target="_blank" rel="noopener noreferrer" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-sky-300 hover:text-white hover:bg-sky-500/15 border border-sky-500/20 transition-all">
+                    <div class="flex items-center gap-3">
+                        <i class="ph-duotone ph-broadcast text-lg text-sky-400"></i>
+                        <span>Co-Browser Hub</span>
+                    </div>
+                    <i class="ph-bold ph-arrow-square-out text-xs opacity-80"></i>
+                </a>
+
                 <button data-nav="favorites" onclick="switchNav('favorites')" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-gammit-muted hover:text-white hover:bg-white/5 transition-all">
                     <div class="flex items-center gap-3">
                         <i class="ph-duotone ph-heart text-lg text-pink-500"></i>
@@ -989,7 +1005,7 @@
     <script src="./js/gammit-auth.js?v=20270101e"></script>
     <script src="https://cvms12.github.io/cobrowser/cb-mirror.js?v=20270101b"></script>
     <script>
-        const CATEGORIES = ['All', 'Wordle', 'Numberle', 'Word Arcade', 'Learn It', 'Multiplayer'];
+        const CATEGORIES = ['All', 'Math World', 'Wordle', 'Numberle', 'Word Arcade', 'Learn It', 'Multiplayer'];
 
         const GAMMIT_GAMES = [
             { id: 'classic', title: 'Classic Wordle (1×)', url: './arcade.html?mode=classic&embed=1', launchMode: 'embed', category: 'Wordle', studio: '4L / 5L / 6L Deduction', cover: './assets/covers/wordle.jpg', rating: '4.9', badge: 'Solo', featured: true },
@@ -1025,7 +1041,22 @@
             { id: 'oceanic_ttt', title: 'Oceanic Tic-Tac-Toe', url: 'https://cvms12.github.io/oceanic-tic-tac-toe/', launchMode: 'newtab', category: 'Multiplayer', studio: 'Deep Sea Duel', cover: null, rating: '4.8', badge: 'Live PvP', featured: false },
             { id: 'cosmic_wordle', title: 'Cosmic Wordle', url: 'https://cvms12.github.io/cosmicwordle/', launchMode: 'newtab', category: 'Multiplayer', studio: 'Galactic Arena', cover: null, rating: '4.9', badge: 'Live PvP', featured: false },
             { id: 'sky_chess', title: 'Sky Chess', url: 'https://cvms12.github.io/sky-chess/', launchMode: 'newtab', category: 'Multiplayer', studio: 'Cloud Grandmaster', cover: './assets/covers/multiplayer.jpg', rating: '4.9', badge: 'Live PvP', featured: true },
-            { id: 'connect4_ii', title: 'Connect 4', url: 'https://cvms12.github.io/connect4-II/', launchMode: 'newtab', category: 'Multiplayer', studio: '4-In-A-Row PvP', cover: null, rating: '4.9', badge: 'Live PvP', featured: false }
+            { id: 'connect4_ii', title: 'Connect 4', url: 'https://cvms12.github.io/connect4-II/', launchMode: 'newtab', category: 'Multiplayer', studio: '4-In-A-Row PvP', cover: null, rating: '4.9', badge: 'Live PvP', featured: false },
+            { id: 'mensuration_dash', title: 'Mensuration & Area Dash', url: './games/mensuration-dash.html', launchMode: 'embed', category: 'Math World', studio: 'Perimeter, Area & Volume', cover: null, rating: '4.9', badge: 'Geometry', featured: true },
+            { id: 'vector_matrix_duel', title: 'Vector & Matrix Duel', url: './games/vector-matrix-duel.html', launchMode: 'embed', category: 'Math World', studio: 'Linear Algebra Studio', cover: null, rating: '4.9', badge: 'Matrices', featured: false },
+            { id: 'trig_unit_circle', title: 'Trigonometry Unit Circle Sprint', url: './games/trig-unit-circle.html', launchMode: 'embed', category: 'Math World', studio: '17 Standard Angles', cover: null, rating: '4.9', badge: 'Trig', featured: true },
+            { id: 'pemdas_blitz', title: 'Order of Operations Blitz', url: './games/pemdas-blitz.html', launchMode: 'embed', category: 'Math World', studio: '48 PEMDAS Challenges', cover: null, rating: '4.8', badge: 'PEMDAS', featured: false },
+            { id: 'pig_probability', title: 'Pig Probability', url: './games/pig-probability.html', launchMode: 'embed', category: 'Math World', studio: 'Expected Value & Risk', cover: null, rating: '4.8', badge: 'Probability', featured: false },
+            { id: 'calculus_dice', title: 'Calculus Dice Challenge', url: './games/calculus-dice.html', launchMode: 'embed', category: 'Math World', studio: 'Derivatives & Integrals', cover: null, rating: '4.9', badge: 'Calculus', featured: true },
+            { id: 'exponent_log_battle', title: 'Exponent & Log Battle', url: './games/exponent-log-battle.html', launchMode: 'embed', category: 'Math World', studio: 'Powers & Logarithms', cover: null, rating: '4.8', badge: 'Algebra', featured: false },
+            { id: 'geometry_arena', title: 'Geometry Construction Studio', url: './games/geometry-arena.html', launchMode: 'embed', category: 'Math World', studio: '15 Progressive Levels', cover: null, rating: '4.9', badge: 'Proofs', featured: true },
+            { id: 'marbleslides', title: 'Marbleslides Graphing', url: './games/marbleslides.html', launchMode: 'embed', category: 'Math World', studio: 'Live Function Curves', cover: null, rating: '4.9', badge: 'Graphing', featured: true },
+            { id: 'kenken', title: 'KenKen Logic Grid', url: './games/kenken.html', launchMode: 'embed', category: 'Math World', studio: 'Dynamic Math Cages', cover: null, rating: '4.9', badge: 'Logic Grid', featured: false },
+            { id: 'math_2048', title: '2048 Power Merge', url: './games/2048-math.html', launchMode: 'embed', category: 'Math World', studio: 'Powers of 2 Strategy', cover: null, rating: '4.9', badge: 'Merge', featured: false },
+            { id: 'nerdle_arena', title: 'Nerdle Equation Challenge', url: './games/nerdle-arena.html', launchMode: 'embed', category: 'Math World', studio: '90+ Verified Equations', cover: null, rating: '4.9', badge: 'Equations', featured: true },
+            { id: 'math_taboo', title: 'Math Taboo', url: './games/math-taboo.html', launchMode: 'embed', category: 'Math World', studio: 'Concept Deduction', cover: null, rating: '4.8', badge: 'Vocab', featured: false },
+            { id: 'function_machine', title: 'Function Machine Mystery', url: './games/function-machine.html', launchMode: 'embed', category: 'Math World', studio: 'Input-Output Rules', cover: null, rating: '4.9', badge: 'Functions', featured: false },
+            { id: 'make_24', title: 'Make 24 Challenge', url: './games/make-24.html', launchMode: 'embed', category: 'Math World', studio: '4-Card Target Math', cover: null, rating: '4.9', badge: 'Mental Math', featured: false }
         ];
 
         function buildUniqueCardVisual(game) {
@@ -1371,11 +1402,17 @@
             return /\b(chess|carrom|ludo|checkers|connect\s*4|tic-tac-toe|board)\b/i.test(`${game.title} ${game.category} ${game.studio}`);
         }
 
+        function isMathWorldGame(game) {
+            return game.category === 'Math World' || game.category === 'Numberle' || game.section === 'mathworld';
+        }
+
         function updateSectionBadges() {
             const wEl = document.getElementById('warmups-badge');
             const bEl = document.getElementById('boardgames-badge');
+            const mEl = document.getElementById('mathworld-badge');
             if (wEl) wEl.textContent = state.games.filter(isWarmupGame).length;
             if (bEl) bEl.textContent = state.games.filter(isBoardGame).length;
+            if (mEl) mEl.textContent = state.games.filter(isMathWorldGame).length;
         }
 
         function switchNav(navKey) {
@@ -1383,7 +1420,7 @@
             if (navKey === 'admin' && !isAdminUser) navKey = 'home';
             playUiSfx(600, 0.05);
             state.activeNav = navKey;
-            if (navKey === 'warmups' || navKey === 'boardgames') {
+            if (navKey === 'warmups' || navKey === 'boardgames' || navKey === 'mathworld') {
                 state.activeCategory = 'All';
                 renderCategoryTabs();
             }
@@ -1398,7 +1435,7 @@
                     ? 'nav-item active w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-white bg-gammit-gradient shadow-lg shadow-blue-500/20 transition-all'
                     : 'nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-gammit-muted hover:text-white hover:bg-white/5 transition-all';
             });
-            const headings = { home: 'Home — Featured & All Games', rewards: 'Rewards & Gammit Coins', refer: 'Refer & Earn — Pro Subscribers', admin: 'Admin Console & Notifications', games: 'Popular Games', featured: 'Trending & Featured', warmups: 'Warm-ups — Wordle, Numberle & Brain Puzzles', boardgames: 'Board Games — Chess, Connect 4 & Classics', favorites: 'Your Favorite Games', embedded: 'Max-Screen Instant Games', external: 'Multiplayer Live Arenas' };
+            const headings = { home: 'Home — Featured & All Games', rewards: 'Rewards & Gammit Coins', refer: 'Refer & Earn — Pro Subscribers', admin: 'Admin Console & Notifications', games: 'Popular Games', featured: 'Trending & Featured', warmups: 'Warm-ups — Wordle, Numberle & Brain Puzzles', boardgames: 'Board Games — Chess, Connect 4 & Classics', mathworld: 'Math World — Numberle & Interactive Math Studios', favorites: 'Your Favorite Games', embedded: 'Max-Screen Instant Games', external: 'Multiplayer Live Arenas' };
             document.getElementById('catalog-heading').textContent = headings[navKey] || 'Popular Games';
             const isRewards = navKey === 'rewards';
             const isRefer = navKey === 'refer';
@@ -1428,6 +1465,7 @@
                 if (state.activeNav === 'featured' && !game.featured) return false;
                 if (state.activeNav === 'warmups' && !isWarmupGame(game)) return false;
                 if (state.activeNav === 'boardgames' && !isBoardGame(game)) return false;
+                if (state.activeNav === 'mathworld' && !isMathWorldGame(game)) return false;
                 if (state.activeNav === 'embedded' && game.launchMode !== 'embed' && game.category !== 'Multiplayer') return false;
                 if (state.activeNav === 'external' && game.launchMode !== 'newtab') return false;
                 if (state.activeCategory !== 'All' && game.category !== state.activeCategory) return false;
@@ -1514,7 +1552,7 @@
             if (switcher) switcher.value = id;
 
             let launchUrl = game.url;
-            if (launchUrl.includes('arcade.html')) {
+            if (launchUrl.includes('arcade.html') || launchUrl.includes('./games/')) {
                 const u = new URL(launchUrl, location.href);
                 u.searchParams.set('cbseed', String(seed));
                 launchUrl = u.toString();

@@ -1,0 +1,2480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Geometry Construction Studio — Gammit Math World</title>
+  <style>
+    /* =====================================================================
+     * 1. DESIGN TOKENS & RESET (Zero External APIs, Libraries, or CDNs)
+     * ===================================================================== */
+    :root {
+      --bg-deep: #040814;
+      --bg-mid: #0b1938;
+      --sky: #38bdf8;
+      --cyan: #22d3ee;
+      --indigo: #818cf8;
+      --violet: #a78bfa;
+      --emerald: #10b981;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --glass-bg: rgba(11, 24, 52, 0.72);
+      --glass-card: rgba(15, 31, 66, 0.68);
+      --glass-border: rgba(125, 211, 252, 0.24);
+      --glass-highlight: rgba(255, 255, 255, 0.08);
+      --text-main: #f0f9ff;
+      --text-muted: #94a3b8;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      font-family: var(--font-sans);
+      color: var(--text-main);
+      background:
+        radial-gradient(circle at 12% 14%, rgba(56, 189, 248, 0.20) 0%, transparent 45%),
+        radial-gradient(circle at 88% 18%, rgba(129, 140, 248, 0.20) 0%, transparent 42%),
+        radial-gradient(circle at 50% 90%, rgba(34, 211, 238, 0.14) 0%, transparent 48%),
+        linear-gradient(155deg, #040814 0%, #0b1938 52%, #061026 100%);
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    #starfield-canvas,
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    #starfield-canvas { z-index: 0; }
+    #confetti-canvas { z-index: 80; }
+
+    .hidden { display: none !important; }
+
+    /* =====================================================================
+     * 2. HEADER & GLASSMORPHIC SURFACES
+     * ===================================================================== */
+    .app-header {
+      position: relative;
+      z-index: 20;
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 12px 16px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #22d3ee, #6366f1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 18px;
+      color: #040814;
+      box-shadow: 0 0 22px rgba(34, 211, 238, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .brand-sub {
+      margin: 2px 0 0;
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: rgba(125, 211, 252, 0.85);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .main-wrap {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 6px 14px 28px;
+    }
+
+    .glass-panel {
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      border-radius: 22px;
+      box-shadow:
+        0 18px 50px rgba(2, 6, 23, 0.56),
+        inset 0 1px 0 var(--glass-highlight);
+    }
+
+    .glass-card {
+      background: var(--glass-card);
+      border: 1px solid rgba(125, 211, 252, 0.18);
+      border-radius: 14px;
+    }
+
+    /* Buttons */
+    .btn {
+      font-family: inherit;
+      font-weight: 700;
+      border: none;
+      border-radius: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.14s ease, box-shadow 0.16s ease, filter 0.14s ease, background 0.16s ease;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.96); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.96), rgba(59, 130, 246, 0.96));
+      color: #ffffff;
+      border: 1px solid rgba(186, 230, 253, 0.48);
+      box-shadow: 0 8px 24px rgba(14, 165, 233, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    }
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.07);
+      box-shadow: 0 12px 30px rgba(56, 189, 248, 0.48);
+    }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, #10b981, #06b6d4);
+      color: #ffffff;
+      border: 1px solid rgba(110, 231, 183, 0.55);
+      box-shadow: 0 8px 22px rgba(16, 185, 129, 0.32);
+    }
+    .btn-emerald:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.06);
+    }
+
+    .btn-secondary {
+      background: rgba(24, 48, 92, 0.62);
+      color: #e0f2fe;
+      border: 1px solid rgba(125, 211, 252, 0.28);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: rgba(125, 211, 252, 0.6);
+      transform: translateY(-1px);
+    }
+
+    .btn-sm { padding: 7px 11px; font-size: 0.78rem; border-radius: 11px; }
+    .btn-md { padding: 10px 14px; font-size: 0.85rem; border-radius: 12px; }
+    .btn-lg { padding: 14px 24px; font-size: 1.02rem; width: 100%; border-radius: 16px; }
+
+    /* =====================================================================
+     * 3. SETUP SCREEN
+     * ===================================================================== */
+    .setup-card {
+      max-width: 820px;
+      margin: 12px auto 0;
+      padding: 26px 22px;
+    }
+    @media (min-width: 640px) {
+      .setup-card { padding: 34px 36px; }
+    }
+
+    .setup-hero {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      margin-bottom: 10px;
+    }
+    .badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22d3ee;
+      box-shadow: 0 0 8px #22d3ee;
+    }
+
+    .setup-hero h2 {
+      margin: 0;
+      font-size: clamp(1.7rem, 4vw, 2.3rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+    }
+
+    .gradient-text {
+      background: linear-gradient(90deg, #38bdf8, #a5f3fc, #a78bfa);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .setup-hero p {
+      margin: 8px auto 0;
+      color: #cbd5e1;
+      font-size: 0.92rem;
+      max-width: 580px;
+      line-height: 1.45;
+    }
+
+    .setup-section { margin-bottom: 20px; }
+
+    .field-label-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: rgba(186, 230, 253, 0.92);
+      margin-bottom: 8px;
+    }
+
+    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill-grid-cats {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 9px;
+    }
+
+    .pill-btn {
+      background: rgba(15, 31, 66, 0.68);
+      color: #e0f2fe;
+      border: 1px solid rgba(125, 211, 252, 0.22);
+      border-radius: 13px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      text-align: left;
+    }
+    .pill-btn.center { text-align: center; }
+    .pill-btn:hover {
+      border-color: rgba(125, 211, 252, 0.58);
+      background: rgba(30, 58, 118, 0.75);
+    }
+    .pill-btn.active {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.36), rgba(99, 102, 241, 0.34));
+      border-color: #22d3ee;
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.28), inset 0 0 12px rgba(34, 211, 238, 0.15);
+      color: #ffffff;
+    }
+    .pill-sub {
+      display: block;
+      font-size: 0.68rem;
+      font-weight: 500;
+      color: #94a3b8;
+      margin-top: 3px;
+      line-height: 1.3;
+    }
+
+    .names-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+    }
+
+    .name-card {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(10, 22, 48, 0.72);
+      border: 1px solid rgba(125, 211, 252, 0.22);
+    }
+    .name-card label {
+      display: block;
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 6px;
+    }
+    .name-card input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(125, 211, 252, 0.28);
+      background: rgba(4, 10, 24, 0.75);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      outline: none;
+    }
+    .name-card input:focus {
+      border-color: #22d3ee;
+      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.2);
+    }
+
+    /* =====================================================================
+     * 4. TURN TRANSITION SCREEN
+     * ===================================================================== */
+    .transition-card {
+      max-width: 540px;
+      margin: 22px auto 0;
+      padding: 34px 26px;
+      text-align: center;
+      animation: popIn 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .trans-icon {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 14px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #22d3ee, #6366f1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.9rem;
+      box-shadow: 0 10px 28px rgba(34, 211, 238, 0.34);
+    }
+    .seed-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: rgba(167, 139, 250, 0.16);
+      color: #ddd6fe;
+      border: 1px solid rgba(167, 139, 250, 0.4);
+      margin-top: 8px;
+    }
+    .trans-scoreboard {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 18px 0 22px;
+      text-align: left;
+    }
+    .ts-row {
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(8, 18, 40, 0.72);
+      border: 1px solid rgba(125, 211, 252, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.88rem;
+    }
+
+    /* =====================================================================
+     * 5. GAME ARENA LAYOUT
+     * ===================================================================== */
+    .arena-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 1040px) {
+      .arena-layout {
+        grid-template-columns: 1fr 270px;
+        align-items: start;
+      }
+    }
+
+    .hud-bar {
+      padding: 10px 16px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .hud-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .hud-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #22d3ee;
+      box-shadow: 0 0 10px #22d3ee;
+      flex-shrink: 0;
+    }
+    .hud-level {
+      font-size: 0.96rem;
+      font-weight: 800;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .diff-tag {
+      font-size: 0.62rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    .diff-1 { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.45); }
+    .diff-2 { background: rgba(251, 191, 36, 0.2); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.45); }
+    .diff-3 { background: rgba(244, 63, 94, 0.2); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.45); }
+
+    .variant-tag {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(167, 139, 250, 0.16);
+      color: #ddd6fe;
+      border: 1px solid rgba(167, 139, 250, 0.38);
+    }
+
+    .hud-goal {
+      font-size: 0.76rem;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    .stat-box {
+      background: rgba(5, 12, 28, 0.78);
+      border: 1px solid rgba(125, 211, 252, 0.24);
+      border-radius: 11px;
+      padding: 4px 10px;
+      text-align: center;
+      min-width: 58px;
+    }
+    .stat-label {
+      display: block;
+      font-size: 0.56rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #94a3b8;
+    }
+    .stat-val {
+      display: block;
+      font-size: 0.94rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: #e0f2fe;
+    }
+
+    /* Toolbar */
+    .toolbar-panel {
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .tool-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+    }
+    .tool-btn {
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      border-radius: 11px;
+      background: rgba(15, 31, 66, 0.72);
+      color: #e0f2fe;
+      border: 1px solid rgba(125, 211, 252, 0.24);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.14s ease;
+    }
+    .tool-btn:hover:not(:disabled) {
+      border-color: #7dd3fc;
+      background: rgba(56, 189, 248, 0.2);
+    }
+    .tool-btn.active {
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.34), rgba(99, 102, 241, 0.34));
+      border-color: #22d3ee;
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(34, 211, 238, 0.3), inset 0 0 10px rgba(34, 211, 238, 0.16);
+    }
+    .tool-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+
+    /* Canvas */
+    .canvas-shell {
+      padding: 8px;
+    }
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: calc(100vh - 260px);
+      min-height: 360px;
+      max-height: 640px;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #040a18;
+      border: 1.5px solid rgba(56, 189, 248, 0.28);
+      box-shadow: inset 0 0 40px rgba(2, 6, 23, 0.78);
+      touch-action: none;
+    }
+    #geo-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+    }
+    .canvas-pill-left {
+      position: absolute;
+      bottom: 10px;
+      left: 12px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: rgba(5, 11, 24, 0.86);
+      border: 1px solid rgba(125, 211, 252, 0.28);
+      color: #bae6fd;
+      pointer-events: none;
+    }
+    .coord-pill {
+      position: absolute;
+      bottom: 10px;
+      right: 12px;
+      padding: 4px 9px;
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: rgba(5, 11, 24, 0.86);
+      border: 1px solid rgba(125, 211, 252, 0.3);
+      color: #7dd3fc;
+      pointer-events: none;
+    }
+    .hint-banner {
+      margin-top: 8px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.44);
+      color: #fef3c7;
+      font-size: 0.8rem;
+      line-height: 1.4;
+    }
+
+    /* Live Scoreboard Sidebar */
+    .sidebar {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .sb-card {
+      padding: 10px 12px;
+      border-radius: 13px;
+      background: rgba(8, 18, 40, 0.74);
+      border: 1px solid rgba(125, 211, 252, 0.16);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .sb-card.active {
+      border-color: #22d3ee;
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.24);
+      background: rgba(14, 34, 72, 0.82);
+    }
+    .sb-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .sb-name {
+      font-weight: 800;
+      font-size: 0.88rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sb-pts {
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 0.9rem;
+      color: #34d399;
+    }
+    .sb-meta {
+      font-size: 0.7rem;
+      color: #94a3b8;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(3, 8, 22, 0.80);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 460px;
+      padding: 28px 24px;
+      text-align: center;
+      animation: popIn 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.92) translateY(12px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-icon {
+      width: 62px;
+      height: 62px;
+      margin: 0 auto 12px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #10b981, #22d3ee);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.9rem;
+      box-shadow: 0 10px 26px rgba(16, 185, 129, 0.36);
+    }
+    .stars-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      font-size: 2.1rem;
+      margin: 6px 0 12px;
+    }
+    .star-dim { opacity: 0.24; filter: grayscale(1); }
+    .modal-title { margin: 0; font-size: 1.6rem; font-weight: 800; }
+    .modal-sub { margin: 4px 0 14px; font-size: 0.9rem; color: #cbd5e1; line-height: 1.4; }
+    .breakdown {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 18px;
+      text-align: left;
+      font-size: 0.82rem;
+    }
+    .bd-row {
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: rgba(8, 18, 40, 0.72);
+      border: 1px solid rgba(125, 211, 252, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .podium-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 20px;
+      text-align: left;
+    }
+    .podium-row {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(10, 22, 48, 0.78);
+      border: 1px solid rgba(125, 211, 252, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .podium-row.first {
+      border-color: rgba(251, 191, 36, 0.65);
+      background: rgba(245, 158, 11, 0.14);
+    }
+
+    .toast-bar {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      z-index: 90;
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      background: rgba(14, 165, 233, 0.28);
+      border: 1px solid rgba(125, 211, 252, 0.6);
+      color: #f0f9ff;
+      backdrop-filter: blur(12px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      white-space: nowrap;
+    }
+    .toast-bar.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast-bar.error { background: rgba(244, 63, 94, 0.3); border-color: rgba(251, 113, 133, 0.65); }
+    .toast-bar.success { background: rgba(16, 185, 129, 0.3); border-color: rgba(110, 231, 183, 0.65); }
+  </style>
+<style id="gammit-theme">
+  :root {
+    --bg-deep: #0b132b !important;
+    --bg-mid: #1c2541 !important;
+    --sky: #38bdf8 !important;
+    --sky-glow: #38bdf8 !important;
+    --cyan: #818cf8 !important;
+    --cyan-glow: #818cf8 !important;
+    --indigo: #5bc0be !important;
+    --indigo-glow: #5bc0be !important;
+    --glass-bg: rgba(20, 30, 56, 0.78) !important;
+    --glass-card: rgba(20, 30, 56, 0.78) !important;
+    --glass-border: rgba(91, 192, 190, 0.28) !important;
+  }
+  body {
+    background: radial-gradient(circle at 20% 15%, #1c2541 0%, #0b132b 68%) !important;
+  }
+</style>
+</head>
+<body>
+  <canvas id="starfield-canvas"></canvas>
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- ==================== HEADER ==================== -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-icon">△</div>
+      <div>
+        <h1 class="brand-title">Geometry Construction Arena</h1>
+        <p class="brand-sub">Interactive Studio &bull; 15 Challenges</p>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button id="header-setup-btn" class="btn btn-secondary btn-sm hidden" type="button">New Setup</button>
+      <button id="sound-toggle-btn" class="btn btn-secondary btn-sm" type="button" title="Toggle Sound">
+        <span id="sound-icon">🔊</span>
+        <span id="sound-label">Sound On</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <!-- ==================== 1. SETUP SCREEN ==================== -->
+    <section id="setup-screen" class="glass-panel setup-card">
+      <div class="setup-hero">
+        <span class="badge-pill"><span class="badge-dot"></span> Gammit &bull; 5 Categories &bull; 15 Progressive Levels &bull; Unique Per-Player Seeds</span>
+        <h2>Construct, Snap &amp; <span class="gradient-text">Out-Solve</span></h2>
+        <p>Every player receives a <strong>uniquely rotated &amp; scaled</strong> geometric variant so no one can copy! Climb from Level 1 (Easy) to Level 3 (Hard) across 5 classic Euclidean categories.</p>
+      </div>
+
+      <!-- Players -->
+      <div class="setup-section">
+        <div class="field-label-row">
+          <span class="field-label" style="margin:0;">Local Players (1–4)</span>
+          <div id="player-count-group" class="pill-row">
+            <button type="button" class="pill-btn center" data-count="1">1P</button>
+            <button type="button" class="pill-btn center active" data-count="2">2P</button>
+            <button type="button" class="pill-btn center" data-count="3">3P</button>
+            <button type="button" class="pill-btn center" data-count="4">4P</button>
+          </div>
+        </div>
+        <div id="player-names-grid" class="names-grid"></div>
+      </div>
+
+      <!-- Category Selection -->
+      <div class="setup-section">
+        <span class="field-label">Select Category Track</span>
+        <div id="category-group" class="pill-grid-cats">
+          <button type="button" class="pill-btn active" data-cat="ALL">
+            🌌 All Categories Tour
+            <span class="pill-sub">Plays L1 → L2 → L3 across categories</span>
+          </button>
+          <button type="button" class="pill-btn" data-cat="A">
+            A. Bisectors &amp; Midpoints
+            <span class="pill-sub">Midpoint • Perp. Bisector • Angle Bisector</span>
+          </button>
+          <button type="button" class="pill-btn" data-cat="B">
+            B. Perpendiculars &amp; Parallels
+            <span class="pill-sub">On Line • Off Line • Parallel Line</span>
+          </button>
+          <button type="button" class="pill-btn" data-cat="C">
+            C. Polygons &amp; Triangles
+            <span class="pill-sub">Equilateral • Isosceles Right • Square</span>
+          </button>
+          <button type="button" class="pill-btn" data-cat="D">
+            D. Circles &amp; Tangents
+            <span class="pill-sub">Circumcenter • Incircle • Tangent</span>
+          </button>
+          <button type="button" class="pill-btn" data-cat="E">
+            E. Angles &amp; Division
+            <span class="pill-sub">60° • 30° • 90° &amp; 45°</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Round Count for All Categories Tour -->
+      <div class="setup-section" id="rounds-section">
+        <span class="field-label">Tour Length (Challenges per Player)</span>
+        <div id="tour-length-group" class="pill-row">
+          <button type="button" class="pill-btn center active" data-len="3">Quick (3 Levels)</button>
+          <button type="button" class="pill-btn center" data-len="5">Standard (5 Levels)</button>
+          <button type="button" class="pill-btn center" data-len="15">Full Marathon (All 15)</button>
+        </div>
+      </div>
+
+      <button id="start-arena-btn" class="btn btn-primary btn-lg" type="button">
+        Launch Multi-Level Arena →
+      </button>
+    </section>
+
+    <!-- ==================== 2. PASS-THE-DEVICE TRANSITION ==================== -->
+    <section id="transition-screen" class="glass-panel transition-card hidden">
+      <div class="trans-icon">📐</div>
+      <span id="trans-cat-badge" class="badge-pill" style="margin-bottom:6px;">Category A &bull; Level 1</span>
+      <h2 id="trans-player-name" style="margin:6px 0 4px;font-size:1.85rem;font-weight:800;">Player 1's Turn</h2>
+      <p id="trans-level-desc" style="margin:0;color:#cbd5e1;font-size:0.92rem;">Construct the midpoint of segment AB.</p>
+      <div id="trans-seed-badge" class="seed-badge">🎲 Player 1's Unique Variant • Seed #A42</div>
+
+      <div id="trans-scoreboard" class="trans-scoreboard"></div>
+
+      <button id="begin-turn-btn" class="btn btn-primary btn-lg" type="button">
+        Start Construction →
+      </button>
+    </section>
+
+    <!-- ==================== 3. GAME ARENA SCREEN ==================== -->
+    <section id="game-screen" class="hidden">
+      <div class="arena-layout">
+        <!-- Main Canvas Column -->
+        <div>
+          <!-- HUD -->
+          <div class="glass-panel hud-bar">
+            <div class="hud-left">
+              <span class="hud-dot" id="hud-dot"></span>
+              <div style="min-width:0;">
+                <div class="hud-level">
+                  <span id="hud-level-title">Midpoint of AB</span>
+                  <span id="hud-diff-tag" class="diff-tag diff-1">L1 Easy</span>
+                  <span id="hud-seed-tag" class="variant-tag">Seed #A42</span>
+                </div>
+                <div id="hud-goal" class="hud-goal">Construct the exact midpoint of segment AB.</div>
+              </div>
+            </div>
+
+            <div class="hud-stats">
+              <div class="stat-box">
+                <span class="stat-label">Moves</span>
+                <span id="hud-moves" class="stat-val">0</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">Par</span>
+                <span id="hud-par" class="stat-val" style="color:#fbbf24;">4</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">Time</span>
+                <span id="hud-timer" class="stat-val" style="color:#22d3ee;">0s</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Toolbar -->
+          <div class="glass-panel toolbar-panel">
+            <div class="tool-group" id="tool-group">
+              <button type="button" class="tool-btn active" data-tool="select">↖ Move</button>
+              <button type="button" class="tool-btn" data-tool="point">• Point</button>
+              <button type="button" class="tool-btn" data-tool="segment">⁄ Segment</button>
+              <button type="button" class="tool-btn" data-tool="line">↔ Line</button>
+              <button type="button" class="tool-btn" data-tool="circle">◯ Circle</button>
+              <button type="button" class="tool-btn" data-tool="intersect">✕ Intersect</button>
+            </div>
+
+            <div class="tool-group">
+              <button id="undo-btn" type="button" class="tool-btn" disabled>↶ Undo</button>
+              <button id="redo-btn" type="button" class="tool-btn" disabled>↷ Redo</button>
+              <button id="reset-btn" type="button" class="tool-btn">↺ Reset</button>
+              <button id="hint-btn" type="button" class="tool-btn">💡 Hint</button>
+              <button id="check-btn" type="button" class="btn btn-emerald btn-sm">✓ Check</button>
+            </div>
+          </div>
+
+          <!-- Canvas Workspace -->
+          <div class="glass-panel canvas-shell">
+            <div class="canvas-wrap" id="canvas-wrap">
+              <canvas id="geo-canvas"></canvas>
+              <div id="canvas-pill-left" class="canvas-pill-left">Select a tool and click the canvas</div>
+              <div id="coord-pill" class="coord-pill">(0.0, 0.0)</div>
+            </div>
+            <div id="hint-banner" class="hint-banner hidden"></div>
+          </div>
+        </div>
+
+        <!-- Persistent Side Scoreboard -->
+        <aside class="glass-panel sidebar">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <span class="field-label" style="margin:0;">Live Scoreboard</span>
+            <span id="sidebar-progress" style="font-size:0.7rem;color:#7dd3fc;font-weight:700;">1/3</span>
+          </div>
+          <div id="sidebar-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+          <button id="skip-turn-btn" type="button" class="btn btn-secondary btn-sm" style="width:100%;margin-top:4px;">
+            Skip Turn →
+          </button>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== 4. LEVEL COMPLETE MODAL ==================== -->
+  <div id="clear-modal" class="modal-backdrop hidden">
+    <div class="glass-panel modal-card">
+      <div class="modal-icon">🎯</div>
+      <h3 id="clear-title" class="modal-title">Construction Verified!</h3>
+      <div id="clear-stars-row" class="stars-row">
+        <span>⭐</span><span>⭐</span><span>⭐</span>
+      </div>
+      <p id="clear-sub" class="modal-sub">Exact Euclidean match!</p>
+      <div id="clear-breakdown" class="breakdown"></div>
+      <button id="clear-next-btn" class="btn btn-primary btn-lg" type="button">
+        Continue →
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 5. WINNER PODIUM MODAL ==================== -->
+  <div id="victory-modal" class="modal-backdrop hidden">
+    <div class="glass-panel modal-card">
+      <div class="modal-icon" style="background:linear-gradient(135deg,#f59e0b,#f97316);">🏆</div>
+      <h3 id="vic-title" class="modal-title">Player 1 Wins!</h3>
+      <p id="vic-sub" class="modal-sub">Final Multi-Level Arena Standings</p>
+      <div id="podium-list" class="podium-list"></div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button id="play-again-btn" class="btn btn-primary btn-lg" type="button">Play Again</button>
+        <button id="new-setup-modal-btn" class="btn btn-secondary btn-lg" type="button">New Setup</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-bar" class="toast-bar">Toast</div>
+
+  <script>
+
+/* Gammit Co-Browser Deterministic PRNG */
+(function(){
+  try {
+    var p = new URLSearchParams(window.location.search);
+    var s = parseInt(p.get('cbseed'), 10);
+    if (!isNaN(s) && s > 0) {
+      var a = (s >>> 0) || 1337;
+      Math.random = function() {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        var t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+  } catch(e) {}
+})();
+
+    /* =====================================================================
+     * 1. STARFIELD & CONFETTI CANVASES
+     * ===================================================================== */
+    (() => {
+      const canvas = document.getElementById('starfield-canvas');
+      const ctx = canvas.getContext('2d');
+      let stars = [];
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const n = Math.min(130, Math.floor((canvas.width * canvas.height) / 11000));
+        stars = Array.from({ length: n }, () => ({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: Math.random() * 1.5 + 0.4,
+          speed: Math.random() * 0.22 + 0.05,
+          alpha: Math.random() * 0.55 + 0.25,
+          tw: Math.random() * 0.02 + 0.005
+        }));
+      }
+      window.addEventListener('resize', resize);
+      resize();
+      function tick() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (const s of stars) {
+          s.y -= s.speed;
+          if (s.y < -4) { s.y = canvas.height + 4; s.x = Math.random() * canvas.width; }
+          s.alpha += s.tw;
+          if (s.alpha > 0.9 || s.alpha < 0.2) s.tw *= -1;
+          ctx.fillStyle = `rgba(186, 230, 253, ${s.alpha.toFixed(2)})`;
+          ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+        }
+        requestAnimationFrame(tick);
+      }
+      tick();
+    })();
+
+    const Confetti = (() => {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      let parts = [], raf = null;
+      function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+      window.addEventListener('resize', resize);
+      resize();
+      function launch(count = 140) {
+        parts = [];
+        const colors = ['#22d3ee', '#38bdf8', '#fbbf24', '#10b981', '#a78bfa', '#f472b6'];
+        for (let i = 0; i < count; i++) {
+          parts.push({
+            x: canvas.width * (0.18 + Math.random() * 0.64),
+            y: canvas.height * 0.24 + Math.random() * 30,
+            vx: (Math.random() - 0.5) * 12,
+            vy: -Math.random() * 10 - 4,
+            s: Math.random() * 7 + 4,
+            c: colors[i % colors.length],
+            r: Math.random() * Math.PI * 2,
+            vr: (Math.random() - 0.5) * 0.26,
+            g: 0.24, life: 1
+          });
+        }
+        if (raf) cancelAnimationFrame(raf);
+        loop();
+      }
+      function loop() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let alive = 0;
+        for (const p of parts) {
+          if (p.life <= 0) continue;
+          alive++;
+          p.vy += p.g; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life -= 0.0085;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.translate(p.x, p.y); ctx.rotate(p.r);
+          ctx.fillStyle = p.c;
+          ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2);
+          ctx.restore();
+        }
+        if (alive > 0) raf = requestAnimationFrame(loop);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      return { launch };
+    })();
+
+    /* =====================================================================
+     * 2. SYNTHESIZED WEB AUDIO API SOUND ENGINE
+     * ===================================================================== */
+    const SoundFX = (() => {
+      let ctx = null, enabled = true;
+      function ensure() {
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) ctx = new AC();
+        }
+        if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+        return ctx;
+      }
+      function tone(freq, dur, type = 'sine', offset = 0, vol = 0.11) {
+        if (!enabled) return;
+        const c = ensure();
+        if (!c) return;
+        const now = c.currentTime + offset;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type; osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(vol, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(gain); gain.connect(c.destination);
+        osc.start(now); osc.stop(now + dur + 0.02);
+      }
+      return {
+        isEnabled: () => enabled,
+        toggle() { enabled = !enabled; if (enabled) this.click(); return enabled; },
+        click()     { tone(560, 0.055, 'sine', 0, 0.07); },
+        snap()      { tone(920, 0.045, 'triangle', 0, 0.05); },
+        draw()      { tone(320, 0.10, 'triangle', 0, 0.075); tone(490, 0.12, 'sine', 0.05, 0.065); },
+        intersect() { tone(740, 0.11, 'sine', 0, 0.085); tone(1110, 0.16, 'triangle', 0.06, 0.08); },
+        hint()      { tone(660, 0.10, 'sine', 0, 0.08); tone(880, 0.18, 'sine', 0.08, 0.07); },
+        error()     { tone(185, 0.15, 'sawtooth', 0, 0.08); tone(140, 0.22, 'sawtooth', 0.1, 0.07); },
+        clear()     { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.28, 'triangle', i * 0.08, 0.13)); },
+        victory()   { [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => tone(f, 0.42, 'triangle', i * 0.09, 0.14)); }
+      };
+    })();
+
+    /* =====================================================================
+     * 3. EUCLIDEAN GEOMETRY MATH HELPERS
+     * ===================================================================== */
+    const EPS = 1e-6;
+    const TOL = 0.25;
+
+    const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+    const midpoint = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+    const rotPt = (p, ang) => ({
+      x: p.x * Math.cos(ang) - p.y * Math.sin(ang),
+      y: p.x * Math.sin(ang) + p.y * Math.cos(ang)
+    });
+
+    function distPointToLine(p, a, b) {
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const len = Math.hypot(dx, dy);
+      if (len < EPS) return dist(p, a);
+      return Math.abs(dy * p.x - dx * p.y + b.x * a.y - b.y * a.x) / len;
+    }
+
+    function intersectLineLine(a1, a2, b1, b2) {
+      const d1x = a2.x - a1.x, d1y = a2.y - a1.y;
+      const d2x = b2.x - b1.x, d2y = b2.y - b1.y;
+      const det = d1x * d2y - d1y * d2x;
+      if (Math.abs(det) < EPS) return [];
+      const t = ((b1.x - a1.x) * d2y - (b1.y - a1.y) * d2x) / det;
+      return [{ x: a1.x + t * d1x, y: a1.y + t * d1y }];
+    }
+
+    function intersectLineCircle(p1, p2, c, r) {
+      const dx = p2.x - p1.x, dy = p2.y - p1.y;
+      const fx = p1.x - c.x, fy = p1.y - c.y;
+      const A = dx * dx + dy * dy;
+      const B = 2 * (fx * dx + fy * dy);
+      const C = fx * fx + fy * fy - r * r;
+      if (A < EPS) return [];
+      let disc = B * B - 4 * A * C;
+      if (disc < -EPS) return [];
+      disc = Math.max(0, disc);
+      const sqrtD = Math.sqrt(disc);
+      const t1 = (-B - sqrtD) / (2 * A);
+      const t2 = (-B + sqrtD) / (2 * A);
+      const pts = [{ x: p1.x + t1 * dx, y: p1.y + t1 * dy }];
+      if (Math.abs(t2 - t1) > 1e-4) pts.push({ x: p1.x + t2 * dx, y: p1.y + t2 * dy });
+      return pts;
+    }
+
+    function intersectCircleCircle(c1, r1, c2, r2) {
+      const d = dist(c1, c2);
+      if (d < EPS || d > r1 + r2 + EPS || d < Math.abs(r1 - r2) - EPS) return [];
+      const a = (r1 * r1 - r2 * r2 + d * d) / (2 * d);
+      const h = Math.sqrt(Math.max(0, r1 * r1 - a * a));
+      const px = c1.x + (a * (c2.x - c1.x)) / d;
+      const py = c1.y + (a * (c2.y - c1.y)) / d;
+      const rx = (-h * (c2.y - c1.y)) / d;
+      const ry = (h * (c2.x - c1.x)) / d;
+      const pts = [{ x: px + rx, y: py + ry }];
+      if (h > 1e-4) pts.push({ x: px - rx, y: py - ry });
+      return pts;
+    }
+
+    function circumcenter(A, B, C) {
+      const D = 2 * (A.x * (B.y - C.y) + B.x * (C.y - A.y) + C.x * (A.y - B.y));
+      if (Math.abs(D) < EPS) return null;
+      const A2 = A.x * A.x + A.y * A.y;
+      const B2 = B.x * B.x + B.y * B.y;
+      const C2 = C.x * C.x + C.y * C.y;
+      return {
+        x: (A2 * (B.y - C.y) + B2 * (C.y - A.y) + C2 * (A.y - B.y)) / D,
+        y: (A2 * (C.x - B.x) + B2 * (A.x - C.x) + C2 * (B.x - A.x)) / D
+      };
+    }
+
+    function incircle(A, B, C) {
+      const a = dist(B, C), b = dist(A, C), c = dist(A, B);
+      const s = a + b + c;
+      if (s < EPS) return null;
+      const ix = (a * A.x + b * B.x + c * C.x) / s;
+      const iy = (a * A.y + b * B.y + c * C.y) / s;
+      const semi = s / 2;
+      const area = Math.sqrt(Math.max(0, semi * (semi - a) * (semi - b) * (semi - c)));
+      return { center: { x: ix, y: iy }, radius: area / semi };
+    }
+
+    function getPt(id) {
+      return state.points.find(p => p.id === id) || null;
+    }
+
+    function hasLineThroughWithDir(shapes, p, dirX, dirY) {
+      const dLen = Math.hypot(dirX, dirY);
+      if (dLen < EPS) return false;
+      const vx = dirX / dLen, vy = dirY / dLen;
+      return shapes.some(o => {
+        if (o.fixed || (o.type !== 'line' && o.type !== 'segment')) return false;
+        const q1 = getPt(o.p1), q2 = getPt(o.p2);
+        if (!q1 || !q2) return false;
+        const len = dist(q1, q2);
+        if (len < EPS) return false;
+        const ux = (q2.x - q1.x) / len, uy = (q2.y - q1.y) / len;
+        if (Math.abs(ux * vy - uy * vx) > 0.085) return false;
+        return distPointToLine(p, q1, q2) < TOL;
+      });
+    }
+
+    function hasAngleRayFrom(shapes, vertex, refPt, targetDeg) {
+      const rad = (targetDeg * Math.PI) / 180;
+      const baseX = refPt.x - vertex.x, baseY = refPt.y - vertex.y;
+      const d1 = { x: baseX * Math.cos(rad) - baseY * Math.sin(rad), y: baseX * Math.sin(rad) + baseY * Math.cos(rad) };
+      const d2 = { x: baseX * Math.cos(-rad) - baseY * Math.sin(-rad), y: baseX * Math.sin(-rad) + baseY * Math.cos(-rad) };
+      return hasLineThroughWithDir(shapes, vertex, d1.x, d1.y) || hasLineThroughWithDir(shapes, vertex, d2.x, d2.y);
+    }
+
+    /* Seeded PRNG so each player gets a repeatable unique variant badge */
+    function makeSeedCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let s = '';
+      for (let i = 0; i < 3; i++) s += chars[Math.floor(Math.random() * chars.length)];
+      return s;
+    }
+
+    function seedToRand(seedStr) {
+      let h = 2166136261 >>> 0;
+      for (let i = 0; i < seedStr.length; i++) {
+        h ^= seedStr.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return () => {
+        h += 0x6D2B79F5;
+        let t = Math.imul(h ^ (h >>> 15), 1 | h);
+        t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    /* =====================================================================
+     * 4. 5 CATEGORIES × 3 LEVELS = 15 DYNAMIC CHALLENGES
+     * ===================================================================== */
+    const CHALLENGES = [
+      // --- Category A: Bisectors & Midpoints ---
+      {
+        id: 'A1', cat: 'A', catName: 'Bisectors & Midpoints', level: 1, par: 4,
+        title: 'Midpoint of AB',
+        goal: 'Construct the exact midpoint of segment AB.',
+        hint: 'Draw circle(A, B) and circle(B, A). Connect their intersections with a Line, then mark where it crosses AB.',
+        build: (rng) => {
+          const half = 2.0 + rng() * 1.4;
+          const ang = (rng() - 0.5) * 1.6;
+          const ox = (rng() - 0.5) * 1.4, oy = (rng() - 0.5) * 1.0;
+          const a = rotPt({ x: -half, y: 0 }, ang);
+          const b = rotPt({ x: half, y: 0 }, ang);
+          return {
+            points: [
+              { id: 'A', x: a.x + ox, y: a.y + oy, label: 'A', fixed: true },
+              { id: 'B', x: b.x + ox, y: b.y + oy, label: 'B', fixed: true }
+            ],
+            shapes: [{ id: 's_AB', type: 'segment', p1: 'A', p2: 'B', fixed: true }]
+          };
+        },
+        validate: (_, pts) => {
+          const M = midpoint(getPt('A'), getPt('B'));
+          return pts.some(p => !p.fixed && dist(p, M) < TOL);
+        }
+      },
+      {
+        id: 'A2', cat: 'A', catName: 'Bisectors & Midpoints', level: 2, par: 3,
+        title: 'Perpendicular Bisector',
+        goal: 'Construct the perpendicular bisector line of segment AB.',
+        hint: 'Draw circle(A, B) and circle(B, A). Draw a Line through their two intersection points.',
+        build: (rng) => {
+          const half = 2.2 + rng() * 1.2;
+          const ang = (rng() - 0.5) * 2.2;
+          const ox = (rng() - 0.5) * 1.4, oy = (rng() - 0.5) * 1.0;
+          const a = rotPt({ x: -half, y: 0 }, ang);
+          const b = rotPt({ x: half, y: 0 }, ang);
+          return {
+            points: [
+              { id: 'A', x: a.x + ox, y: a.y + oy, label: 'A', fixed: true },
+              { id: 'B', x: b.x + ox, y: b.y + oy, label: 'B', fixed: true }
+            ],
+            shapes: [{ id: 's_AB', type: 'segment', p1: 'A', p2: 'B', fixed: true }]
+          };
+        },
+        validate: (shapes) => {
+          const A = getPt('A'), B = getPt('B');
+          return hasLineThroughWithDir(shapes, midpoint(A, B), -(B.y - A.y), B.x - A.x);
+        }
+      },
+      {
+        id: 'A3', cat: 'A', catName: 'Bisectors & Midpoints', level: 3, par: 4,
+        title: 'Angle Bisector',
+        goal: 'Construct the angle bisector of ∠AOB (vertex at O).',
+        hint: 'Draw a circle centered at O to hit rays OA and OB at D and E. Draw circles at D and E and connect O to their intersection.',
+        build: (rng) => {
+          const ang0 = (rng() - 0.5) * 2.4;
+          const spread = 0.75 + rng() * 0.75;
+          const len = 4.2 + rng() * 1.4;
+          const ox = -1.2 + (rng() - 0.5) * 1.6, oy = (rng() - 0.5) * 1.4;
+          const A = { id: 'A', x: ox + Math.cos(ang0) * len, y: oy + Math.sin(ang0) * len, label: 'A', fixed: true };
+          const B = { id: 'B', x: ox + Math.cos(ang0 + spread) * len, y: oy + Math.sin(ang0 + spread) * len, label: 'B', fixed: true };
+          const O = { id: 'O', x: ox, y: oy, label: 'O', fixed: true };
+          return {
+            points: [O, A, B],
+            shapes: [
+              { id: 's_OA', type: 'segment', p1: 'O', p2: 'A', fixed: true },
+              { id: 's_OB', type: 'segment', p1: 'O', p2: 'B', fixed: true }
+            ]
+          };
+        },
+        validate: (shapes) => {
+          const O = getPt('O'), A = getPt('A'), B = getPt('B');
+          const dA = dist(O, A), dB = dist(O, B);
+          const bx = (A.x - O.x) / dA + (B.x - O.x) / dB;
+          const by = (A.y - O.y) / dA + (B.y - O.y) / dB;
+          return hasLineThroughWithDir(shapes, O, bx, by);
+        }
+      },
+
+      // --- Category B: Perpendiculars & Parallels ---
+      {
+        id: 'B1', cat: 'B', catName: 'Perpendiculars & Parallels', level: 1, par: 4,
+        title: 'Perpendicular on Line',
+        goal: 'Construct a line through point P (on line AB) perpendicular to AB.',
+        hint: 'Draw a circle centered at P to hit AB at two equal-distance points. Then bisect those two points through P.',
+        build: (rng) => {
+          const ang = (rng() - 0.5) * 1.6;
+          const px = (rng() - 0.5) * 1.2, py = (rng() - 0.5) * 0.8;
+          const a = rotPt({ x: -4.2, y: 0 }, ang), b = rotPt({ x: 4.2, y: 0 }, ang);
+          return {
+            points: [
+              { id: 'A', x: a.x + px, y: a.y + py, label: 'A', fixed: true },
+              { id: 'B', x: b.x + px, y: b.y + py, label: 'B', fixed: true },
+              { id: 'P', x: px, y: py, label: 'P', fixed: true }
+            ],
+            shapes: [{ id: 'l_AB', type: 'line', p1: 'A', p2: 'B', fixed: true }]
+          };
+        },
+        validate: (shapes) => {
+          const A = getPt('A'), B = getPt('B'), P = getPt('P');
+          return hasLineThroughWithDir(shapes, P, -(B.y - A.y), B.x - A.x);
+        }
+      },
+      {
+        id: 'B2', cat: 'B', catName: 'Perpendiculars & Parallels', level: 2, par: 4,
+        title: 'Perpendicular from Point',
+        goal: 'Construct a line through external point P perpendicular to line AB.',
+        hint: 'Draw a circle centered at P that crosses line AB at two points. Then bisect those two points through P.',
+        build: (rng) => {
+          const ang = (rng() - 0.5) * 1.5;
+          const side = rng() < 0.5 ? 1 : -1;
+          const h = (2.2 + rng() * 1.4) * side;
+          const pxOff = (rng() - 0.5) * 2.0;
+          const a = rotPt({ x: -4.5, y: 0 }, ang), b = rotPt({ x: 4.5, y: 0 }, ang);
+          const p = rotPt({ x: pxOff, y: h }, ang);
+          return {
+            points: [
+              { id: 'A', x: a.x, y: a.y, label: 'A', fixed: true },
+              { id: 'B', x: b.x, y: b.y, label: 'B', fixed: true },
+              { id: 'P', x: p.x, y: p.y, label: 'P', fixed: true }
+            ],
+            shapes: [{ id: 'l_AB', type: 'line', p1: 'A', p2: 'B', fixed: true }]
+          };
+        },
+        validate: (shapes) => {
+          const A = getPt('A'), B = getPt('B'), P = getPt('P');
+          return hasLineThroughWithDir(shapes, P, -(B.y - A.y), B.x - A.x);
+        }
+      },
+      {
+        id: 'B3', cat: 'B', catName: 'Perpendiculars & Parallels', level: 3, par: 4,
+        title: 'Parallel Line',
+        goal: 'Construct the line through external point P parallel to line AB.',
+        hint: 'Construct a perpendicular through P to AB, then construct a perpendicular to that new line through P (or use a rhombus).',
+        build: (rng) => {
+          const ang = (rng() - 0.5) * 1.3;
+          const side = rng() < 0.5 ? 1 : -1;
+          const h = (2.2 + rng() * 1.1) * side;
+          const a = rotPt({ x: -4.2, y: -0.6 }, ang), b = rotPt({ x: 4.2, y: -0.6 }, ang);
+          const p = rotPt({ x: (rng() - 0.5) * 2.2, y: h }, ang);
+          return {
+            points: [
+              { id: 'A', x: a.x, y: a.y, label: 'A', fixed: true },
+              { id: 'B', x: b.x, y: b.y, label: 'B', fixed: true },
+              { id: 'P', x: p.x, y: p.y, label: 'P', fixed: true }
+            ],
+            shapes: [{ id: 'l_AB', type: 'line', p1: 'A', p2: 'B', fixed: true }]
+          };
+        },
+        validate: (shapes) => {
+          const A = getPt('A'), B = getPt('B'), P = getPt('P');
+          return hasLineThroughWithDir(shapes, P, B.x - A.x, B.y - A.y);
+        }
+      },
+
+      // --- Category C: Polygons & Triangles ---
+      {
+        id: 'C1', cat: 'C', catName: 'Polygons & Triangles', level: 1, par: 5,
+        title: 'Equilateral Triangle',
+        goal: 'Construct an equilateral triangle on segment AB (place apex C & both sides).',
+        hint: 'Draw circle(A, B) and circle(B, A). Mark either intersection as C and connect segments A–C and B–C.',
+        build: (rng) => {
+          const half = 1.9 + rng() * 0.9;
+          const ang = (rng() - 0.5) * 1.5;
+          const ox = (rng() - 0.5) * 1.4, oy = -0.8 + (rng() - 0.5) * 0.8;
+          const a = rotPt({ x: -half, y: 0 }, ang), b = rotPt({ x: half, y: 0 }, ang);
+          return {
+            points: [
+              { id: 'A', x: a.x + ox, y: a.y + oy, label: 'A', fixed: true },
+              { id: 'B', x: b.x + ox, y: b.y + oy, label: 'B', fixed: true }
+            ],
+            shapes: [{ id: 's_AB', type: 'segment', p1: 'A', p2: 'B', fixed: true }]
+          };
+        },
+        validate: (shapes, pts) => {
+          const A = getPt('A'), B = getPt('B'), d = dist(A, B);
+          const apexes = pts.filter(p => !p.fixed && Math.abs(dist(p, A) - d) < TOL && Math.abs(dist(p, B) - d) < TOL);
+          return apexes.some(C =>
+            hasLineThroughWithDir(shapes, A, C.x - A.x, C.y - A.y) &&
+            hasLineThroughWithDir(shapes, B, C.x - B.x, C.y - B.y)
+          );
+        }
+      },
+      {
+        id: 'C2', cat: 'C', catName: 'Polygons & Triangles', level: 2, par: 6,
+        title: 'Isosceles Right Triangle',
+        goal: 'Construct a right triangle at A with equal legs AB = AC (place C & sides AC, BC).',
+        hint: 'Construct a perpendicular line to AB at A, draw circle(A, B) to mark C on it, then connect B–C.',
+        build: (rng) => {
+          const half = 1.8 + rng() * 0.8;
+          const ang = (rng() - 0.5) * 1.2;
+          const ox = (rng() - 0.5) * 1.4, oy = -0.8 + (rng() - 0.5) * 0.8;
+          const a = rotPt({ x: -half, y: 0 }, ang), b = rotPt({ x: half, y: 0 }, ang);
+          return {
+            points: [
+              { id: 'A', x: a.x + ox, y: a.y + oy, label: 'A', fixed: true },
+              { id: 'B', x: b.x + ox, y: b.y + oy, label: 'B', fixed: true }
+            ],
+            shapes: [{ id: 's_AB', type: 'segment', p1: 'A', p2: 'B', fixed: true }]
+          };
+        },
+        validate: (shapes, pts) => {
+          const A = getPt('A'), B = getPt('B'), d = dist(A, B);
+          const cs = pts.filter(p => !p.fixed && Math.abs(dist(p, A) - d) < TOL && Math.abs(dist(p, B) - d * Math.SQRT2) < TOL);
+          return cs.some(C =>
+            hasLineThroughWithDir(shapes, A, C.x - A.x, C.y - A.y) &&
+            hasLineThroughWithDir(shapes, B, C.x - B.x, C.y - B.y)
+          );
+        }
+      },
+      {
+        id: 'C3', cat: 'C', catName: 'Polygons & Triangles', level: 3, par: 9,
+        title: 'Square on AB',
+        goal: 'Construct a square on segment AB (place opposite corners C, D and draw all 3 sides).',
+        hint: 'Erect perpendiculars at A and B, use circle(A, B) and circle(B, A) to find corners D and C, then connect all sides!',
+        build: (rng) => {
+          const side = 2.6 + rng() * 0.9;
+          const ang = (rng() - 0.5) * 0.9;
+          const ox = (rng() - 0.5) * 1.2, oy = -1.2 + (rng() - 0.5) * 0.6;
+          const a = rotPt({ x: -side / 2, y: 0 }, ang), b = rotPt({ x: side / 2, y: 0 }, ang);
+          return {
+            points: [
+              { id: 'A', x: a.x + ox, y: a.y + oy, label: 'A', fixed: true },
+              { id: 'B', x: b.x + ox, y: b.y + oy, label: 'B', fixed: true }
+            ],
+            shapes: [{ id: 's_AB', type: 'segment', p1: 'A', p2: 'B', fixed: true }]
+          };
+        },
+        validate: (shapes) => {
+          const A = getPt('A'), B = getPt('B');
+          const dx = B.x - A.x, dy = B.y - A.y;
+          // Check both possible sides of AB
+          const side1 =
+            hasLineThroughWithDir(shapes, A, -dy, dx) &&
+            hasLineThroughWithDir(shapes, B, -dy, dx) &&
+            hasLineThroughWithDir(shapes, { x: A.x - dy, y: A.y + dx }, dx, dy);
+          const side2 =
+            hasLineThroughWithDir(shapes, A, dy, -dx) &&
+            hasLineThroughWithDir(shapes, B, dy, -dx) &&
+            hasLineThroughWithDir(shapes, { x: A.x + dy, y: A.y - dx }, dx, dy);
+          return side1 || side2;
+        }
+      },
+
+      // --- Category D: Circles & Tangents ---
+      {
+        id: 'D1', cat: 'D', catName: 'Circles & Tangents', level: 1, par: 6,
+        title: 'Circumcenter of Circle',
+        goal: 'Find and mark the exact center of the circle passing through A, B, and C.',
+        hint: 'Construct the perpendicular bisectors of AB and BC. Mark their intersection as the center!',
+        build: (rng) => {
+          const ox = (rng() - 0.5) * 1.4, oy = (rng() - 0.5) * 1.2;
+          const R = 2.4 + rng() * 0.7;
+          const base = rng() * Math.PI * 2;
+          const pts = [0, 2.0 + rng() * 0.4, 4.1 + rng() * 0.5].map((off, i) => ({
+            id: ['A', 'B', 'C'][i],
+            x: ox + Math.cos(base + off) * R,
+            y: oy + Math.sin(base + off) * R,
+            label: ['A', 'B', 'C'][i],
+            fixed: true
+          }));
+          return { points: pts, shapes: [] };
+        },
+        validate: (_, pts) => {
+          const O = circumcenter(getPt('A'), getPt('B'), getPt('C'));
+          if (!O) return false;
+          return pts.some(p => !p.fixed && dist(p, O) < TOL);
+        }
+      },
+      {
+        id: 'D2', cat: 'D', catName: 'Circles & Tangents', level: 2, par: 8,
+        title: 'Inscribed Circle (Incircle)',
+        goal: 'Construct the circle inscribed inside triangle ABC (touching all 3 sides).',
+        hint: 'Bisect two angles (e.g. ∠A and ∠B) to find the incenter I. Drop a perpendicular from I to side AB, then draw circle(I, foot).',
+        build: (rng) => {
+          const ang = (rng() - 0.5) * 0.6;
+          const a = rotPt({ x: -3.2 - rng() * 0.5, y: -1.8 }, ang);
+          const b = rotPt({ x: 3.2 + rng() * 0.5, y: -1.6 }, ang);
+          const c = rotPt({ x: (rng() - 0.5) * 1.4, y: 2.8 + rng() * 0.6 }, ang);
+          return {
+            points: [
+              { id: 'A', x: a.x, y: a.y, label: 'A', fixed: true },
+              { id: 'B', x: b.x, y: b.y, label: 'B', fixed: true },
+              { id: 'C', x: c.x, y: c.y, label: 'C', fixed: true }
+            ],
+            shapes: [
+              { id: 's_AB', type: 'segment', p1: 'A', p2: 'B', fixed: true },
+              { id: 's_BC', type: 'segment', p1: 'B', p2: 'C', fixed: true },
+              { id: 's_CA', type: 'segment', p1: 'C', p2: 'A', fixed: true }
+            ]
+          };
+        },
+        validate: (shapes) => {
+          const inc = incircle(getPt('A'), getPt('B'), getPt('C'));
+          if (!inc) return false;
+          return shapes.some(o => {
+            if (o.fixed || o.type !== 'circle') return false;
+            const c = getPt(o.center), rp = getPt(o.radiusPt);
+            return c && rp && dist(c, inc.center) < TOL && Math.abs(dist(c, rp) - inc.radius) < TOL;
+          });
+        }
+      },
+      {
+        id: 'D3', cat: 'D', catName: 'Circles & Tangents', level: 3, par: 5,
+        title: 'Tangent from External P',
+        goal: 'Construct a tangent line to circle O passing through external point P.',
+        hint: 'Find the midpoint M of segment OP. Draw circle(M, O) to hit circle O at the tangency point T, then draw Line P–T!',
+        build: (rng) => {
+          const ang = (rng() - 0.5) * 2.0;
+          const R = 1.6 + rng() * 0.4;
+          const ox = -1.4 + (rng() - 0.5) * 0.6, oy = (rng() - 0.5) * 0.6;
+          const px = ox + Math.cos(ang) * (4.2 + rng() * 0.8);
+          const py = oy + Math.sin(ang) * (4.2 + rng() * 0.8);
+          return {
+            points: [
+              { id: 'O', x: ox, y: oy, label: 'O', fixed: true },
+              { id: 'R', x: ox + R, y: oy, label: '', fixed: true },
+              { id: 'P', x: px, y: py, label: 'P', fixed: true }
+            ],
+            shapes: [{ id: 'c_O', type: 'circle', center: 'O', radiusPt: 'R', fixed: true }]
+          };
+        },
+        validate: (shapes) => {
+          const O = getPt('O'), R = getPt('R'), P = getPt('P');
+          const rad = dist(O, R);
+          return shapes.some(o => {
+            if (o.fixed || (o.type !== 'line' && o.type !== 'segment')) return false;
+            const q1 = getPt(o.p1), q2 = getPt(o.p2);
+            if (!q1 || !q2) return false;
+            return distPointToLine(P, q1, q2) < TOL && Math.abs(distPointToLine(O, q1, q2) - rad) < TOL;
+          });
+        }
+      },
+
+      // --- Category E: Angles & Division ---
+      {
+        id: 'E1', cat: 'E', catName: 'Angles & Division', level: 1, par: 3,
+        title: 'Construct 60° Angle',
+        goal: 'Construct a ray/line from vertex A forming a 60° angle with ray AB.',
+        hint: 'Draw circle(A, B) and circle(B, A). Connect vertex A to either intersection point!',
+        build: (rng) => {
+          const ang = (rng() - 0.5) * 1.4;
+          const len = 3.2 + rng() * 1.0;
+          const ox = -1.6 + (rng() - 0.5) * 1.0, oy = -0.8 + (rng() - 0.5) * 0.8;
+          return {
+            points: [
+              { id: 'A', x: ox, y: oy, label: 'A', fixed: true },
+              { id: 'B', x: ox + Math.cos(ang) * len, y: oy + Math.sin(ang) * len, label: 'B', fixed: true }
+            ],
+            shapes: [{ id: 's_AB', type: 'segment', p1: 'A', p2: 'B', fixed: true }]
+          };
+        },
+        validate: (shapes) => hasAngleRayFrom(shapes, getPt('A'), getPt('B'), 60)
+      },
+      {
+        id: 'E2', cat: 'E', catName: 'Angles & Division', level: 2, par: 6,
+        title: 'Construct 30° Angle',
+        goal: 'Construct a 30° angle at vertex A on ray AB.',
+        hint: 'First construct a 60° angle using circle(A, B) and circle(B, A), then bisect that 60° angle!',
+        build: (rng) => {
+          const ang = (rng() - 0.5) * 1.2;
+          const len = 3.4 + rng() * 0.9;
+          const ox = -1.8 + (rng() - 0.5) * 1.0, oy = -0.9 + (rng() - 0.5) * 0.8;
+          return {
+            points: [
+              { id: 'A', x: ox, y: oy, label: 'A', fixed: true },
+              { id: 'B', x: ox + Math.cos(ang) * len, y: oy + Math.sin(ang) * len, label: 'B', fixed: true }
+            ],
+            shapes: [{ id: 's_AB', type: 'segment', p1: 'A', p2: 'B', fixed: true }]
+          };
+        },
+        validate: (shapes) => hasAngleRayFrom(shapes, getPt('A'), getPt('B'), 30)
+      },
+      {
+        id: 'E3', cat: 'E', catName: 'Angles & Division', level: 3, par: 7,
+        title: 'Construct 90° & 45° Angles',
+        goal: 'Construct BOTH a 90° perpendicular AND a 45° angle at vertex A on ray AB.',
+        hint: 'Construct the perpendicular line at A (90°), then bisect the right angle to obtain the 45° line!',
+        build: (rng) => {
+          const ang = (rng() - 0.5) * 0.9;
+          const len = 3.4 + rng() * 0.8;
+          const ox = -1.8 + (rng() - 0.5) * 0.8, oy = -1.1 + (rng() - 0.5) * 0.6;
+          return {
+            points: [
+              { id: 'A', x: ox, y: oy, label: 'A', fixed: true },
+              { id: 'B', x: ox + Math.cos(ang) * len, y: oy + Math.sin(ang) * len, label: 'B', fixed: true }
+            ],
+            shapes: [{ id: 's_AB', type: 'segment', p1: 'A', p2: 'B', fixed: true }]
+          };
+        },
+        validate: (shapes) =>
+          hasAngleRayFrom(shapes, getPt('A'), getPt('B'), 90) &&
+          hasAngleRayFrom(shapes, getPt('A'), getPt('B'), 45)
+      }
+    ];
+
+    /* =====================================================================
+     * 5. GAME STATE & DOM ELEMENTS
+     * ===================================================================== */
+    const PLAYER_COLORS = ['#38bdf8', '#a78bfa', '#34d399', '#fbbf24'];
+
+    const state = {
+      playerCount: 2,
+      players: [
+        { name: 'Player 1', score: 0, stars: 0, clears: 0, seeds: [] },
+        { name: 'Player 2', score: 0, stars: 0, clears: 0, seeds: [] },
+        { name: 'Player 3', score: 0, stars: 0, clears: 0, seeds: [] },
+        { name: 'Player 4', score: 0, stars: 0, clears: 0, seeds: [] }
+      ],
+      selectedCat: 'ALL',
+      tourLength: 3,
+      playlist: [],      // array of challenge objects
+      curPos: 0,
+      activeIdx: 0,
+      currentSeed: 'A42',
+
+      tool: 'select',
+      points: [],
+      shapes: [],
+      pendingFirstPtId: null,
+      draggingPtId: null,
+      hoverPos: { x: 0, y: 0 },
+      snappedInfo: null,
+
+      undoStack: [],
+      redoStack: [],
+      moves: 0,
+      hintUsed: false,
+      levelSolved: false,
+      elapsedSec: 0,
+      timerInterval: null,
+      nextPtCode: 0
+    };
+
+    const els = {
+      setupScreen: document.getElementById('setup-screen'),
+      transScreen: document.getElementById('transition-screen'),
+      gameScreen: document.getElementById('game-screen'),
+      headerSetupBtn: document.getElementById('header-setup-btn'),
+      soundToggleBtn: document.getElementById('sound-toggle-btn'),
+      soundIcon: document.getElementById('sound-icon'),
+      soundLabel: document.getElementById('sound-label'),
+
+      playerCountGroup: document.getElementById('player-count-group'),
+      playerNamesGrid: document.getElementById('player-names-grid'),
+      categoryGroup: document.getElementById('category-group'),
+      roundsSection: document.getElementById('rounds-section'),
+      tourLengthGroup: document.getElementById('tour-length-group'),
+      startArenaBtn: document.getElementById('start-arena-btn'),
+
+      transCatBadge: document.getElementById('trans-cat-badge'),
+      transPlayerName: document.getElementById('trans-player-name'),
+      transLevelDesc: document.getElementById('trans-level-desc'),
+      transSeedBadge: document.getElementById('trans-seed-badge'),
+      transScoreboard: document.getElementById('trans-scoreboard'),
+      beginTurnBtn: document.getElementById('begin-turn-btn'),
+
+      hudDot: document.getElementById('hud-dot'),
+      hudLevelTitle: document.getElementById('hud-level-title'),
+      hudDiffTag: document.getElementById('hud-diff-tag'),
+      hudSeedTag: document.getElementById('hud-seed-tag'),
+      hudGoal: document.getElementById('hud-goal'),
+      hudMoves: document.getElementById('hud-moves'),
+      hudPar: document.getElementById('hud-par'),
+      hudTimer: document.getElementById('hud-timer'),
+
+      toolGroup: document.getElementById('tool-group'),
+      undoBtn: document.getElementById('undo-btn'),
+      redoBtn: document.getElementById('redo-btn'),
+      resetBtn: document.getElementById('reset-btn'),
+      hintBtn: document.getElementById('hint-btn'),
+      checkBtn: document.getElementById('check-btn'),
+
+      canvasWrap: document.getElementById('canvas-wrap'),
+      geoCanvas: document.getElementById('geo-canvas'),
+      canvasPillLeft: document.getElementById('canvas-pill-left'),
+      coordPill: document.getElementById('coord-pill'),
+      hintBanner: document.getElementById('hint-banner'),
+
+      sidebarProgress: document.getElementById('sidebar-progress'),
+      sidebarList: document.getElementById('sidebar-list'),
+      skipTurnBtn: document.getElementById('skip-turn-btn'),
+
+      clearModal: document.getElementById('clear-modal'),
+      clearTitle: document.getElementById('clear-title'),
+      clearStarsRow: document.getElementById('clear-stars-row'),
+      clearSub: document.getElementById('clear-sub'),
+      clearBreakdown: document.getElementById('clear-breakdown'),
+      clearNextBtn: document.getElementById('clear-next-btn'),
+
+      vicModal: document.getElementById('victory-modal'),
+      vicTitle: document.getElementById('vic-title'),
+      vicSub: document.getElementById('vic-sub'),
+      podiumList: document.getElementById('podium-list'),
+      playAgainBtn: document.getElementById('play-again-btn'),
+      newSetupModalBtn: document.getElementById('new-setup-modal-btn'),
+
+      toastBar: document.getElementById('toast-bar')
+    };
+
+    const gCtx = els.geoCanvas.getContext('2d');
+    let scale = 56;
+
+    let toastTimer = null;
+    function showToast(msg, type = 'info') {
+      els.toastBar.textContent = msg;
+      els.toastBar.className = `toast-bar show ${type}`;
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => els.toastBar.classList.remove('show'), 2300);
+    }
+
+    function getCurrentChallenge() {
+      return state.playlist[state.curPos] || CHALLENGES[0];
+    }
+
+    /* =====================================================================
+     * 6. CANVAS MAPPING, INTERSECTIONS & DRAWING
+     * ===================================================================== */
+    function resizeCanvas() {
+      const rect = els.canvasWrap.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      els.geoCanvas.width = Math.max(320, Math.floor(rect.width * dpr));
+      els.geoCanvas.height = Math.max(260, Math.floor(rect.height * dpr));
+      gCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      scale = Math.min(rect.width / 12, rect.height / 9);
+      draw();
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    function worldToScreen(wx, wy) {
+      const rect = els.canvasWrap.getBoundingClientRect();
+      return { x: rect.width / 2 + wx * scale, y: rect.height / 2 - wy * scale };
+    }
+    function screenToWorld(sx, sy) {
+      const rect = els.canvasWrap.getBoundingClientRect();
+      return { x: (sx - rect.width / 2) / scale, y: (rect.height / 2 - sy) / scale };
+    }
+
+    function computeAllIntersections() {
+      const pts = [];
+      for (let i = 0; i < state.shapes.length; i++) {
+        for (let j = i + 1; j < state.shapes.length; j++) {
+          const s1 = state.shapes[i], s2 = state.shapes[j];
+          const l1 = s1.type === 'line' || s1.type === 'segment';
+          const l2 = s2.type === 'line' || s2.type === 'segment';
+          let found = [];
+          if (l1 && l2) {
+            found = intersectLineLine(getPt(s1.p1), getPt(s1.p2), getPt(s2.p1), getPt(s2.p2));
+          } else if (l1 && s2.type === 'circle') {
+            const c = getPt(s2.center), rp = getPt(s2.radiusPt);
+            found = intersectLineCircle(getPt(s1.p1), getPt(s1.p2), c, dist(c, rp));
+          } else if (s1.type === 'circle' && l2) {
+            const c = getPt(s1.center), rp = getPt(s1.radiusPt);
+            found = intersectLineCircle(getPt(s2.p1), getPt(s2.p2), c, dist(c, rp));
+          } else if (s1.type === 'circle' && s2.type === 'circle') {
+            const c1 = getPt(s1.center), r1 = dist(c1, getPt(s1.radiusPt));
+            const c2 = getPt(s2.center), r2 = dist(c2, getPt(s2.radiusPt));
+            found = intersectCircleCircle(c1, r1, c2, r2);
+          }
+          found.forEach(p => { if (Math.abs(p.x) < 16 && Math.abs(p.y) < 16) pts.push(p); });
+        }
+      }
+      return pts;
+    }
+
+    function findSnap(worldPos) {
+      const snapDist = 20 / scale;
+      for (const p of state.points) {
+        if (dist(p, worldPos) < snapDist) return { x: p.x, y: p.y, existingId: p.id, label: p.label };
+      }
+      for (const ip of computeAllIntersections()) {
+        if (dist(ip, worldPos) < snapDist) return { x: ip.x, y: ip.y, existingId: null, isIntersection: true };
+      }
+      return null;
+    }
+
+    function drawInfiniteLine(ctx, a, b, stroke, width, dash = []) {
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const len = Math.hypot(dx, dy);
+      if (len < EPS) return;
+      const ux = dx / len, uy = dy / len;
+      const p1 = worldToScreen(a.x - ux * 22, a.y - uy * 22);
+      const p2 = worldToScreen(a.x + ux * 22, a.y + uy * 22);
+      ctx.save();
+      ctx.strokeStyle = stroke; ctx.lineWidth = width; ctx.setLineDash(dash);
+      ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+      ctx.restore();
+    }
+
+    function draw() {
+      const rect = els.canvasWrap.getBoundingClientRect();
+      const w = rect.width || 640, h = rect.height || 440;
+      gCtx.clearRect(0, 0, w, h);
+
+      // Grid
+      gCtx.strokeStyle = 'rgba(125, 211, 252, 0.07)';
+      gCtx.lineWidth = 1;
+      for (let gx = -12; gx <= 12; gx++) {
+        const p = worldToScreen(gx, 0);
+        gCtx.beginPath(); gCtx.moveTo(p.x, 0); gCtx.lineTo(p.x, h); gCtx.stroke();
+      }
+      for (let gy = -10; gy <= 10; gy++) {
+        const p = worldToScreen(0, gy);
+        gCtx.beginPath(); gCtx.moveTo(0, p.y); gCtx.lineTo(w, p.y); gCtx.stroke();
+      }
+
+      // Shapes
+      for (const s of state.shapes) {
+        const color = s.fixed ? '#e2e8f0' : (s.type === 'circle' ? '#818cf8' : '#22d3ee');
+        const lw = s.fixed ? 2.6 : 2.1;
+        if (s.type === 'segment') {
+          const a = worldToScreen(getPt(s.p1).x, getPt(s.p1).y);
+          const b = worldToScreen(getPt(s.p2).x, getPt(s.p2).y);
+          gCtx.save();
+          gCtx.strokeStyle = color; gCtx.lineWidth = lw;
+          if (!s.fixed) { gCtx.shadowColor = color; gCtx.shadowBlur = 8; }
+          gCtx.beginPath(); gCtx.moveTo(a.x, a.y); gCtx.lineTo(b.x, b.y); gCtx.stroke();
+          gCtx.restore();
+        } else if (s.type === 'line') {
+          drawInfiniteLine(gCtx, getPt(s.p1), getPt(s.p2), color, lw);
+        } else if (s.type === 'circle') {
+          const c = getPt(s.center), rp = getPt(s.radiusPt);
+          const sc = worldToScreen(c.x, c.y), sr = dist(c, rp) * scale;
+          gCtx.save();
+          gCtx.strokeStyle = color; gCtx.lineWidth = lw;
+          if (!s.fixed) { gCtx.shadowColor = color; gCtx.shadowBlur = 8; }
+          gCtx.beginPath(); gCtx.arc(sc.x, sc.y, sr, 0, Math.PI * 2); gCtx.stroke();
+          gCtx.restore();
+        }
+      }
+
+      // Live dashed preview
+      if (state.pendingFirstPtId) {
+        const a = getPt(state.pendingFirstPtId);
+        const b = state.snappedInfo ? { x: state.snappedInfo.x, y: state.snappedInfo.y } : state.hoverPos;
+        if (state.tool === 'segment') {
+          const sa = worldToScreen(a.x, a.y), sb = worldToScreen(b.x, b.y);
+          gCtx.save();
+          gCtx.strokeStyle = 'rgba(34, 211, 238, 0.72)'; gCtx.lineWidth = 2; gCtx.setLineDash([6, 5]);
+          gCtx.beginPath(); gCtx.moveTo(sa.x, sa.y); gCtx.lineTo(sb.x, sb.y); gCtx.stroke();
+          gCtx.restore();
+        } else if (state.tool === 'line') {
+          drawInfiniteLine(gCtx, a, b, 'rgba(34, 211, 238, 0.65)', 2, [6, 5]);
+        } else if (state.tool === 'circle') {
+          const sc = worldToScreen(a.x, a.y), sr = dist(a, b) * scale;
+          gCtx.save();
+          gCtx.strokeStyle = 'rgba(129, 140, 248, 0.72)'; gCtx.lineWidth = 2; gCtx.setLineDash([6, 5]);
+          gCtx.beginPath(); gCtx.arc(sc.x, sc.y, sr, 0, Math.PI * 2); gCtx.stroke();
+          gCtx.restore();
+        }
+      }
+
+      // Points
+      for (const p of state.points) {
+        const sp = worldToScreen(p.x, p.y);
+        gCtx.save();
+        gCtx.beginPath();
+        gCtx.arc(sp.x, sp.y, p.fixed ? 6.5 : 5.5, 0, Math.PI * 2);
+        gCtx.fillStyle = p.fixed ? '#fbbf24' : '#22d3ee';
+        gCtx.shadowColor = p.fixed ? '#fbbf24' : '#22d3ee';
+        gCtx.shadowBlur = 12;
+        gCtx.fill();
+        gCtx.lineWidth = 2; gCtx.strokeStyle = '#040814'; gCtx.stroke();
+        gCtx.restore();
+
+        if (p.label) {
+          gCtx.fillStyle = '#f8fafc';
+          gCtx.font = '800 13px system-ui, sans-serif';
+          gCtx.fillText(p.label, sp.x + 10, sp.y - 9);
+        }
+      }
+
+      // Glowing Cyan Snap Ring
+      if (state.snappedInfo) {
+        const sp = worldToScreen(state.snappedInfo.x, state.snappedInfo.y);
+        gCtx.save();
+        gCtx.strokeStyle = state.snappedInfo.isIntersection ? '#fbbf24' : '#22d3ee';
+        gCtx.lineWidth = 2.2;
+        gCtx.beginPath(); gCtx.arc(sp.x, sp.y, 13, 0, Math.PI * 2); gCtx.stroke();
+        gCtx.restore();
+      }
+    }
+
+    /* =====================================================================
+     * 7. ACTIONS, UNDO/REDO & AUTO-VALIDATION
+     * ===================================================================== */
+    function saveSnapshot() {
+      state.undoStack.push({
+        points: state.points.map(p => ({ ...p })),
+        shapes: state.shapes.map(s => ({ ...s })),
+        moves: state.moves,
+        nextPtCode: state.nextPtCode
+      });
+      if (state.undoStack.length > 50) state.undoStack.shift();
+      state.redoStack = [];
+      updateUndoRedo();
+    }
+
+    function updateUndoRedo() {
+      els.undoBtn.disabled = state.undoStack.length === 0;
+      els.redoBtn.disabled = state.redoStack.length === 0;
+    }
+
+    function createPoint(x, y, isInter = false) {
+      const letters = 'DEFGHIJKLMNOPQRSTUVWXYZ';
+      const label = letters[state.nextPtCode % letters.length];
+      state.nextPtCode += 1;
+      const pt = { id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), x, y, label, fixed: false, isInter };
+      state.points.push(pt);
+      return pt;
+    }
+
+    function handleCanvasClick(worldPos) {
+      if (state.levelSolved) return;
+      const snap = findSnap(worldPos);
+      const target = snap || { x: worldPos.x, y: worldPos.y, existingId: null };
+
+      if (state.tool === 'point') {
+        if (target.existingId) return;
+        saveSnapshot();
+        createPoint(target.x, target.y, !!target.isIntersection);
+        state.moves += 1;
+        SoundFX.click();
+        updateHUD(); draw();
+        checkConstruction(true);
+        return;
+      }
+
+      if (state.tool === 'intersect') {
+        if (target.isIntersection) {
+          saveSnapshot();
+          createPoint(target.x, target.y, true);
+          state.moves += 1;
+          SoundFX.intersect();
+          showToast('Intersection point marked!', 'success');
+          updateHUD(); draw();
+          checkConstruction(true);
+        } else {
+          SoundFX.error();
+          showToast('Click near an intersection of two shapes!', 'error');
+        }
+        return;
+      }
+
+      if (state.tool === 'segment' || state.tool === 'line' || state.tool === 'circle') {
+        let ptId = target.existingId;
+        if (!ptId) {
+          saveSnapshot();
+          ptId = createPoint(target.x, target.y, !!target.isIntersection).id;
+        }
+        if (!state.pendingFirstPtId) {
+          state.pendingFirstPtId = ptId;
+          SoundFX.click();
+          els.canvasPillLeft.textContent = `Pick second point for ${state.tool}`;
+        } else if (state.pendingFirstPtId !== ptId) {
+          saveSnapshot();
+          const sid = 's_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+          if (state.tool === 'circle') {
+            state.shapes.push({ id: sid, type: 'circle', center: state.pendingFirstPtId, radiusPt: ptId, fixed: false });
+          } else {
+            state.shapes.push({ id: sid, type: state.tool, p1: state.pendingFirstPtId, p2: ptId, fixed: false });
+          }
+          state.pendingFirstPtId = null;
+          state.moves += 1;
+          SoundFX.draw();
+          els.canvasPillLeft.textContent = 'Select next tool or click Check';
+          updateHUD(); draw();
+          checkConstruction(true);
+          return;
+        }
+        draw();
+      }
+    }
+
+    function stopTimer() {
+      if (state.timerInterval) { clearInterval(state.timerInterval); state.timerInterval = null; }
+    }
+
+    function updateHUD() {
+      const ch = getCurrentChallenge();
+      const p = state.players[state.activeIdx];
+      els.hudLevelTitle.textContent = ch.title;
+      els.hudDiffTag.textContent = ch.level === 1 ? 'L1 Easy' : ch.level === 2 ? 'L2 Medium' : 'L3 Hard';
+      els.hudDiffTag.className = `diff-tag diff-${ch.level}`;
+      els.hudSeedTag.textContent = `Seed #${state.currentSeed}`;
+      els.hudGoal.textContent = ch.goal;
+      els.hudMoves.textContent = String(state.moves);
+      els.hudPar.textContent = String(ch.par);
+      els.hudTimer.textContent = `${state.elapsedSec}s`;
+      els.hudDot.style.background = PLAYER_COLORS[state.activeIdx];
+      els.hudDot.style.boxShadow = `0 0 10px ${PLAYER_COLORS[state.activeIdx]}`;
+
+      els.sidebarProgress.textContent = `${state.curPos + 1}/${state.playlist.length}`;
+      els.sidebarList.innerHTML = state.players.slice(0, state.playerCount).map((pl, idx) => `
+        <div class="sb-card ${idx === state.activeIdx ? 'active' : ''}">
+          <div class="sb-top">
+            <span class="sb-name" style="color:${PLAYER_COLORS[idx]}">${pl.name}</span>
+            <span class="sb-pts">${pl.score.toLocaleString()}</span>
+          </div>
+          <div class="sb-meta">
+            <span>${pl.stars}★ Stars</span>
+            <span>${pl.clears} Clears</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function loadTurn() {
+      const ch = getCurrentChallenge();
+      // Guarantee every player gets a fresh unique seed for this challenge
+      state.currentSeed = makeSeedCode();
+      const rng = seedToRand(state.currentSeed + '_' + state.activeIdx + '_' + ch.id);
+      const built = ch.build(rng);
+
+      state.points = built.points.map(p => ({ ...p }));
+      state.shapes = built.shapes.map(s => ({ ...s }));
+      state.pendingFirstPtId = null;
+      state.draggingPtId = null;
+      state.undoStack = [];
+      state.redoStack = [];
+      state.moves = 0;
+      state.hintUsed = false;
+      state.levelSolved = false;
+      state.elapsedSec = 0;
+      state.nextPtCode = 0;
+
+      els.hintBanner.classList.add('hidden');
+      els.hintBtn.disabled = false;
+      els.canvasPillLeft.textContent = `${ch.catName} • L${ch.level} — Par: ${ch.par} moves`;
+
+      stopTimer();
+      state.timerInterval = setInterval(() => {
+        if (state.levelSolved) return;
+        state.elapsedSec += 1;
+        els.hudTimer.textContent = `${state.elapsedSec}s`;
+      }, 1000);
+
+      updateUndoRedo();
+      updateHUD();
+      resizeCanvas();
+    }
+
+    function checkConstruction(silent = false) {
+      if (state.levelSolved) return;
+      const ch = getCurrentChallenge();
+      const ok = ch.validate(state.shapes, state.points);
+
+      if (!ok) {
+        if (!silent) {
+          SoundFX.error();
+          showToast('Not quite right yet — check the goal or use a Hint!', 'error');
+        }
+        return;
+      }
+
+      state.levelSolved = true;
+      stopTimer();
+      SoundFX.clear();
+      Confetti.launch(145);
+
+      const hitPar = state.moves <= ch.par;
+      const noHint = !state.hintUsed;
+      const earnedStars = 1 + (hitPar ? 1 : 0) + (noHint ? 1 : 0);
+      const basePts = ch.level === 1 ? 300 : ch.level === 2 ? 450 : 650;
+      const parBonus = hitPar ? 150 : 0;
+      const speedBonus = Math.max(0, 120 - state.elapsedSec);
+      const hintPenalty = state.hintUsed ? 100 : 0;
+      const totalEarned = Math.max(150, basePts + parBonus + speedBonus - hintPenalty);
+
+      const p = state.players[state.activeIdx];
+      p.score += totalEarned;
+      p.stars += earnedStars;
+      p.clears += 1;
+      updateHUD();
+
+      els.clearTitle.textContent = `${p.name} Cleared ${ch.title}!`;
+      els.clearSub.textContent = `Solved in ${state.moves} moves (Par: ${ch.par}) • ${state.elapsedSec}s • Seed #${state.currentSeed}`;
+      els.clearStarsRow.innerHTML = [0, 1, 2].map(i => `<span class="${i < earnedStars ? '' : 'star-dim'}">⭐</span>`).join('');
+      els.clearBreakdown.innerHTML = `
+        <div class="bd-row"><span>Base Points (Level ${ch.level})</span><span style="color:#34d399;">+${basePts}</span></div>
+        <div class="bd-row"><span>Hit Par Bonus (${ch.par} moves)</span><span style="color:${hitPar ? '#fbbf24' : '#64748b'};">${hitPar ? '+150' : '0'}</span></div>
+        <div class="bd-row"><span>Speed Bonus</span><span style="color:#22d3ee;">+${speedBonus}</span></div>
+        <div class="bd-row"><span>Hint Penalty</span><span style="color:${state.hintUsed ? '#fb7185' : '#64748b'};">${state.hintUsed ? '-100' : '0'}</span></div>
+        <div class="bd-row" style="border-color:#34d399;"><strong>Total Earned</strong><strong style="color:#34d399;">+${totalEarned} pts</strong></div>
+      `;
+      els.clearModal.classList.remove('hidden');
+    }
+
+    function showTransitionScreen() {
+      stopTimer();
+      const ch = getCurrentChallenge();
+      const p = state.players[state.activeIdx];
+      const nextSeed = makeSeedCode();
+      state.currentSeed = nextSeed;
+
+      els.gameScreen.classList.add('hidden');
+      els.clearModal.classList.add('hidden');
+
+      els.transCatBadge.textContent = `Category ${ch.cat}: ${ch.catName} • Level ${ch.level}`;
+      els.transPlayerName.textContent = `${p.name}'s Turn`;
+      els.transPlayerName.style.color = PLAYER_COLORS[state.activeIdx];
+      els.transLevelDesc.textContent = ch.goal;
+      els.transSeedBadge.textContent = `🎲 ${p.name}'s Unique Variant • Seed #${nextSeed}`;
+
+      const ranked = state.players.slice(0, state.playerCount).map((pl, idx) => ({ ...pl, idx })).sort((a, b) => b.score - a.score);
+      els.transScoreboard.innerHTML = ranked.map(pl => `
+        <div class="ts-row">
+          <span style="font-weight:700;color:${PLAYER_COLORS[pl.idx]}">${pl.name}</span>
+          <span style="font-weight:800;color:#34d399;">${pl.score.toLocaleString()} pts <span style="color:#fbbf24;font-size:0.78rem;">(${pl.stars}★)</span></span>
+        </div>
+      `).join('');
+
+      els.transScreen.classList.remove('hidden');
+    }
+
+    function advanceTurn() {
+      SoundFX.click();
+      els.clearModal.classList.add('hidden');
+      stopTimer();
+
+      if (state.activeIdx + 1 < state.playerCount) {
+        state.activeIdx += 1;
+        showTransitionScreen();
+      } else if (state.curPos + 1 < state.playlist.length) {
+        state.curPos += 1;
+        state.activeIdx = 0;
+        if (state.playerCount > 1) showTransitionScreen();
+        else loadTurn();
+      } else {
+        showVictoryPodium();
+      }
+    }
+
+    function showVictoryPodium() {
+      SoundFX.victory();
+      Confetti.launch(175);
+      els.gameScreen.classList.add('hidden');
+      els.transScreen.classList.add('hidden');
+
+      const ranking = state.players.slice(0, state.playerCount).map((p, idx) => ({ ...p, idx })).sort((a, b) => (b.score - a.score) || (b.stars - a.stars));
+      els.vicTitle.textContent = `${ranking[0].name} Wins!`;
+      els.vicSub.textContent = `Completed ${state.playlist.length} challenge${state.playlist.length === 1 ? '' : 's'}!`;
+      els.podiumList.innerHTML = ranking.map((p, i) => `
+        <div class="podium-row ${i === 0 ? 'first' : ''}">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span style="font-size:1.35rem;">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '✨'}</span>
+            <div>
+              <div style="font-weight:800;color:${PLAYER_COLORS[p.idx]};">${p.name}</div>
+              <div style="font-size:0.72rem;color:#94a3b8;">${p.stars}★ Stars • ${p.clears} Clears</div>
+            </div>
+          </div>
+          <div style="font-size:1.15rem;font-weight:800;color:#34d399;">${p.score.toLocaleString()}</div>
+        </div>
+      `).join('');
+      els.vicModal.classList.remove('hidden');
+    }
+
+    /* =====================================================================
+     * 8. SETUP & EVENT LISTENERS
+     * ===================================================================== */
+    function renderNameInputs() {
+      els.playerNamesGrid.innerHTML = '';
+      for (let i = 0; i < state.playerCount; i++) {
+        const card = document.createElement('div');
+        card.className = 'name-card';
+        card.innerHTML = `
+          <label style="color:${PLAYER_COLORS[i]}">Player ${i + 1}</label>
+          <input type="text" maxlength="16" value="${state.players[i].name}" placeholder="Player ${i + 1}" />
+        `;
+        card.querySelector('input').addEventListener('input', e => { state.players[i].name = e.target.value; });
+        els.playerNamesGrid.appendChild(card);
+      }
+    }
+
+    function wirePills(container, attr, cb) {
+      container.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          SoundFX.click();
+          container.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          cb(btn.getAttribute(attr));
+        });
+      });
+    }
+
+    wirePills(els.playerCountGroup, 'data-count', val => {
+      state.playerCount = Number(val);
+      renderNameInputs();
+    });
+    wirePills(els.categoryGroup, 'data-cat', val => {
+      state.selectedCat = val;
+      els.roundsSection.classList.toggle('hidden', val !== 'ALL');
+    });
+    wirePills(els.tourLengthGroup, 'data-len', val => { state.tourLength = Number(val); });
+
+    els.soundToggleBtn.addEventListener('click', () => {
+      const on = SoundFX.toggle();
+      els.soundIcon.textContent = on ? '🔊' : '🔇';
+      els.soundLabel.textContent = on ? 'Sound On' : 'Muted';
+    });
+
+    function buildPlaylist() {
+      if (state.selectedCat !== 'ALL') {
+        return CHALLENGES.filter(c => c.cat === state.selectedCat).sort((a, b) => a.level - b.level);
+      }
+      if (state.tourLength === 15) return [...CHALLENGES];
+      // Progressive mix: L1s, then L2s, then L3s
+      const l1 = CHALLENGES.filter(c => c.level === 1);
+      const l2 = CHALLENGES.filter(c => c.level === 2);
+      const l3 = CHALLENGES.filter(c => c.level === 3);
+      if (state.tourLength === 3) {
+        return [
+          l1[Math.floor(Math.random() * l1.length)],
+          l2[Math.floor(Math.random() * l2.length)],
+          l3[Math.floor(Math.random() * l3.length)]
+        ];
+      }
+      return [l1[0], l1[2], l2[1], l2[4], l3[2]];
+    }
+
+    function startArena() {
+      SoundFX.click();
+      for (let i = 0; i < state.playerCount; i++) {
+        state.players[i].name = state.players[i].name.trim() || `Player ${i + 1}`;
+        state.players[i].score = 0;
+        state.players[i].stars = 0;
+        state.players[i].clears = 0;
+      }
+      state.playlist = buildPlaylist();
+      state.curPos = 0;
+      state.activeIdx = 0;
+
+      els.setupScreen.classList.add('hidden');
+      els.vicModal.classList.add('hidden');
+      els.clearModal.classList.add('hidden');
+      els.headerSetupBtn.classList.remove('hidden');
+
+      if (state.playerCount > 1) showTransitionScreen();
+      else {
+        els.gameScreen.classList.remove('hidden');
+        loadTurn();
+      }
+    }
+
+    els.startArenaBtn.addEventListener('click', startArena);
+    els.playAgainBtn.addEventListener('click', startArena);
+    els.beginTurnBtn.addEventListener('click', () => {
+      SoundFX.click();
+      els.transScreen.classList.add('hidden');
+      els.gameScreen.classList.remove('hidden');
+      loadTurn();
+    });
+
+    function returnToSetup() {
+      stopTimer(); SoundFX.click();
+      els.clearModal.classList.add('hidden');
+      els.vicModal.classList.add('hidden');
+      els.transScreen.classList.add('hidden');
+      els.gameScreen.classList.add('hidden');
+      els.headerSetupBtn.classList.add('hidden');
+      els.setupScreen.classList.remove('hidden');
+    }
+    els.headerSetupBtn.addEventListener('click', returnToSetup);
+    els.newSetupModalBtn.addEventListener('click', returnToSetup);
+
+    els.toolGroup.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        SoundFX.click();
+        els.toolGroup.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.tool = btn.getAttribute('data-tool');
+        state.pendingFirstPtId = null;
+        els.canvasPillLeft.textContent = `Tool: ${btn.textContent.trim()}`;
+        draw();
+      });
+    });
+
+    els.undoBtn.addEventListener('click', () => {
+      if (state.undoStack.length === 0) return;
+      SoundFX.click();
+      state.redoStack.push({
+        points: state.points.map(p => ({ ...p })),
+        shapes: state.shapes.map(s => ({ ...s })),
+        moves: state.moves, nextPtCode: state.nextPtCode
+      });
+      const snap = state.undoStack.pop();
+      state.points = snap.points; state.shapes = snap.shapes;
+      state.moves = snap.moves; state.nextPtCode = snap.nextPtCode;
+      state.pendingFirstPtId = null;
+      updateUndoRedo(); updateHUD(); draw();
+    });
+
+    els.redoBtn.addEventListener('click', () => {
+      if (state.redoStack.length === 0) return;
+      SoundFX.click();
+      state.undoStack.push({
+        points: state.points.map(p => ({ ...p })),
+        shapes: state.shapes.map(s => ({ ...s })),
+        moves: state.moves, nextPtCode: state.nextPtCode
+      });
+      const snap = state.redoStack.pop();
+      state.points = snap.points; state.shapes = snap.shapes;
+      state.moves = snap.moves; state.nextPtCode = snap.nextPtCode;
+      state.pendingFirstPtId = null;
+      updateUndoRedo(); updateHUD(); draw();
+    });
+
+    els.resetBtn.addEventListener('click', () => {
+      SoundFX.click();
+      const ch = getCurrentChallenge();
+      const rng = seedToRand(state.currentSeed + '_' + state.activeIdx + '_' + ch.id);
+      const built = ch.build(rng);
+      state.points = built.points.map(p => ({ ...p }));
+      state.shapes = built.shapes.map(s => ({ ...s }));
+      state.pendingFirstPtId = null;
+      state.undoStack = []; state.redoStack = [];
+      state.moves = 0; state.nextPtCode = 0;
+      updateUndoRedo(); updateHUD(); draw();
+    });
+
+    els.hintBtn.addEventListener('click', () => {
+      SoundFX.hint();
+      state.hintUsed = true;
+      els.hintBanner.textContent = `💡 Hint: ${getCurrentChallenge().hint}`;
+      els.hintBanner.classList.remove('hidden');
+      els.hintBtn.disabled = true;
+    });
+
+    els.checkBtn.addEventListener('click', () => checkConstruction(false));
+    els.skipTurnBtn.addEventListener('click', advanceTurn);
+    els.clearNextBtn.addEventListener('click', advanceTurn);
+
+    // Canvas Pointer Events
+    function getPointerWorld(e) {
+      const rect = els.geoCanvas.getBoundingClientRect();
+      const cx = e.touches ? e.touches[0].clientX : e.clientX;
+      const cy = e.touches ? e.touches[0].clientY : e.clientY;
+      return screenToWorld(cx - rect.left, cy - rect.top);
+    }
+
+    els.geoCanvas.addEventListener('pointerdown', e => {
+      const wPos = getPointerWorld(e);
+      if (state.tool === 'select') {
+        const hit = findSnap(wPos);
+        if (hit && hit.existingId) {
+          const pt = getPt(hit.existingId);
+          if (pt && !pt.fixed) { saveSnapshot(); state.draggingPtId = pt.id; }
+        }
+        return;
+      }
+      handleCanvasClick(wPos);
+    });
+
+    els.geoCanvas.addEventListener('pointermove', e => {
+      const wPos = getPointerWorld(e);
+      state.hoverPos = wPos;
+      els.coordPill.textContent = `(${wPos.x.toFixed(1)}, ${wPos.y.toFixed(1)})`;
+
+      if (state.draggingPtId) {
+        const pt = getPt(state.draggingPtId);
+        if (pt && !pt.fixed) { pt.x = wPos.x; pt.y = wPos.y; draw(); }
+        return;
+      }
+
+      const prevSnap = state.snappedInfo;
+      state.snappedInfo = findSnap(wPos);
+      if (state.snappedInfo && (!prevSnap || dist(prevSnap, state.snappedInfo) > 0.05)) {
+        SoundFX.snap();
+      }
+      draw();
+    });
+
+    window.addEventListener('pointerup', () => { state.draggingPtId = null; });
+
+    // Initial render
+    renderNameInputs();
+  </script>
+<script src="https://cvms12.github.io/cobrowser/cb-mirror.js?v=20270101b"></script>
+</body>
+</html>
