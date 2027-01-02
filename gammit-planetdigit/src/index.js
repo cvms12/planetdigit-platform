@@ -67,7 +67,7 @@ export default {
       if (ct.includes('text/html') && upstream.status === 200) {
         let html = await upstream.text();
         if (!html.includes('gammit-linked-guard.js')) {
-          html = html.replace(/<\/body>/i, '<script src="/js/gammit-linked-guard.js?v=20270102a"></script>\n</body>');
+          html = html.replace(/<\/body>/i, '<script src="/js/gammit-linked-guard.js?v=20270102b"></script>\n</body>');
         }
         h.delete('content-length');
         return new Response(html, { status: upstream.status, statusText: upstream.statusText, headers: h });

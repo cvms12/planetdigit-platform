@@ -3,22 +3,50 @@
   window.__gammitLinkedGuardLoaded = true;
 
   const SESSION_TOKEN_KEY = 'gammit_session_token_v1';
+  const TRIAL_STORAGE_KEY = 'gammit_trial_v1';
   const DAILY_LIMIT = 900;
   let unlimited = false;
+  let secondsUsed = 0;
   let remaining = DAILY_LIMIT;
   let locked = false;
+  let trialChannel = null;
+  try { trialChannel = new BroadcastChannel('gammit_trial_sync_v1'); } catch {}
+
+  function getTodayUtc() {
+    return new Date().toISOString().slice(0, 10);
+  }
+
+  function getLocalTrialUsed() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(TRIAL_STORAGE_KEY) || 'null');
+      if (!raw || raw.utcDate !== getTodayUtc()) return 0;
+      return Math.min(DAILY_LIMIT, Math.max(0, Number(raw.secondsUsed || 0)));
+    } catch { return 0; }
+  }
+
+  function saveLocalTrialUsed(used, broadcast = true) {
+    const clamped = Math.min(DAILY_LIMIT, Math.max(0, Math.floor(used)));
+    try {
+      localStorage.setItem(TRIAL_STORAGE_KEY, JSON.stringify({
+        utcDate: getTodayUtc(),
+        secondsUsed: clamped,
+      }));
+    } catch {}
+    if (broadcast && trialChannel) {
+      try { trialChannel.postMessage({ type: 'trial_sync', utcDate: getTodayUtc(), secondsUsed: clamped }); } catch {}
+    }
+  }
 
   function getFP() {
     try {
-      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-      const raw = `${screen.width}x${screen.height}x${screen.colorDepth}|${navigator.language || 'en'}|${tz}|${navigator.hardwareConcurrency || 2}`;
-      let h = 0x811c9dc5;
-      for (let i = 0; i < raw.length; i++) {
-        h ^= raw.charCodeAt(i);
-        h = Math.imul(h, 0x01000193);
-      }
-      return (h >>> 0).toString(16);
-    } catch { return '0'; }
+      const parts = [
+        navigator.language || '',
+        screen.width + 'x' + screen.height,
+        Intl.DateTimeFormat().resolvedOptions().timeZone || '',
+        navigator.hardwareConcurrency || '',
+      ];
+      return btoa(parts.join('|')).slice(0, 32);
+    } catch { return 'fp-default'; }
   }
 
   function getTok() {
@@ -90,11 +118,25 @@
   }
 
   async function syncMe() {
+    const localUsed = getLocalTrialUsed();
+    if (localUsed > 0) {
+      secondsUsed = localUsed;
+      remaining = Math.max(0, DAILY_LIMIT - secondsUsed);
+      render();
+    }
     try {
       const data = await api('/api/auth/me', 'GET');
       if (data && data.trial) {
         unlimited = Boolean(data.trial.unlimited);
-        remaining = typeof data.trial.secondsRemaining === 'number' ? data.trial.secondsRemaining : DAILY_LIMIT;
+        if (unlimited) {
+          render();
+          return;
+        }
+        const serverUsed = Number(data.trial.secondsUsed || 0);
+        const mergedUsed = data.user ? serverUsed : Math.max(getLocalTrialUsed(), serverUsed);
+        secondsUsed = Math.min(DAILY_LIMIT, Math.max(0, mergedUsed));
+        remaining = Math.max(0, (data.trial.dailyLimit || DAILY_LIMIT) - secondsUsed);
+        if (!data.user) saveLocalTrialUsed(secondsUsed, false);
         render();
       }
     } catch {}
@@ -106,7 +148,12 @@
       const data = await api('/api/trial/heartbeat', 'POST');
       if (data && typeof data.secondsRemaining === 'number') {
         unlimited = Boolean(data.unlimited);
-        remaining = data.secondsRemaining;
+        if (!unlimited) {
+          const mergedUsed = Math.max(secondsUsed, Number(data.secondsUsed || 0));
+          secondsUsed = Math.min(DAILY_LIMIT, mergedUsed);
+          remaining = Math.max(0, DAILY_LIMIT - secondsUsed);
+          saveLocalTrialUsed(secondsUsed, true);
+        }
         render();
       }
     } catch {}
@@ -115,17 +162,45 @@
   syncMe();
   setInterval(() => {
     if (!unlimited && !document.hidden && remaining > 0) {
-      remaining = Math.max(0, remaining - 1);
+      secondsUsed = Math.min(DAILY_LIMIT, secondsUsed + 1);
+      remaining = Math.max(0, DAILY_LIMIT - secondsUsed);
+      saveLocalTrialUsed(secondsUsed, true);
       render();
+      if (remaining === 0) heartbeat();
     }
   }, 1000);
-  setInterval(heartbeat, 15000);
+  setInterval(heartbeat, 20000);
 
-  try {
-    const ch = new BroadcastChannel('gammit_trial_sync_v1');
-    ch.onmessage = () => syncMe();
-  } catch {}
+  window.addEventListener('pagehide', () => {
+    if (!unlimited) {
+      saveLocalTrialUsed(secondsUsed, true);
+      if (navigator.sendBeacon) navigator.sendBeacon('/api/trial/heartbeat', '{}');
+    }
+  });
+
+  if (trialChannel) {
+    trialChannel.onmessage = (ev) => {
+      if (ev.data?.type === 'auth_sync') {
+        syncMe();
+      } else if (ev.data?.type === 'trial_sync' && ev.data.utcDate === getTodayUtc() && !unlimited) {
+        const syncedUsed = Number(ev.data.secondsUsed || 0);
+        if (syncedUsed > secondsUsed) {
+          secondsUsed = Math.min(DAILY_LIMIT, syncedUsed);
+          remaining = Math.max(0, DAILY_LIMIT - secondsUsed);
+          render();
+        }
+      }
+    };
+  }
   window.addEventListener('storage', (e) => {
     if (e.key === SESSION_TOKEN_KEY) syncMe();
+    if (e.key === TRIAL_STORAGE_KEY && !unlimited) {
+      const localUsed = getLocalTrialUsed();
+      if (localUsed > secondsUsed) {
+        secondsUsed = localUsed;
+        remaining = Math.max(0, DAILY_LIMIT - secondsUsed);
+        render();
+      }
+    }
   });
 })();
