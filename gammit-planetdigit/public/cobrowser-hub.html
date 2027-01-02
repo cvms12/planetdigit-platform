@@ -347,7 +347,7 @@
     <iframe id="hub-iframe" class="w-full flex-1 border-0 bg-slate-950" allow="autoplay; fullscreen"></iframe>
   </div>
 
-  <script src="https://cvms12.github.io/cobrowser/cb-mirror.js?v=20270101b"></script>
+  <script src="https://cvms12.github.io/cobrowser/cb-mirror.js?v=20270101b" onerror="window.__cbScriptError=true;if(typeof updateSyncDot==='function')updateSyncDot();"></script>
   <script>
     const HUB_CATS = ['All', 'Math World', 'Wordle', 'Numberle', 'Word Arcade'];
     let activeCat = 'All';
@@ -430,7 +430,8 @@
     function updateSyncDot() {
       const dot = document.getElementById('cb-sync-dot');
       if (!dot) return;
-      const ok = navigator.onLine && Boolean(window.__cbSync);
+      const inFrame = window.self !== window.top;
+      const ok = navigator.onLine && !window.__cbScriptError && (!inFrame || Boolean(window.__cbSync));
       dot.className = ok
         ? 'w-3.5 h-3.5 rounded-full bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.75)] transition-colors'
         : 'w-3.5 h-3.5 rounded-full bg-rose-500 shadow-[0_0_10px_rgba(244,63,94,0.85)] transition-colors';
